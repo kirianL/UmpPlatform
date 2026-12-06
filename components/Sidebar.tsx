@@ -106,6 +106,7 @@ export function getDefaultHomeHref(
   if (userRole === "produccion") return "/inventario";
   if (userRole === "directorio") return "/notas";
   if (userRole === "actores") return "/calendario-actores";
+  if (userRole === "artista") return "/notas";
   return "/";
 }
 
@@ -150,6 +151,9 @@ export function getVisibleNavItems(
         item.href === "/tareas" ||
         item.href === "/notas"
       );
+    }
+    if (userRole === "artista") {
+      return item.href === "/notas";
     }
     if (userRole === "produccion") {
       return (

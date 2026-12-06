@@ -158,6 +158,9 @@ function getDefaultRoute(
     if (role === "actores" && allowedRoutes.includes("/calendario-actores")) {
       return "/calendario-actores";
     }
+    if (role === "artista" && allowedRoutes.includes("/notas")) {
+      return "/notas";
+    }
     return allowedRoutes[0];
   }
 
@@ -167,6 +170,7 @@ function getDefaultRoute(
   if (role === "produccion") return "/inventario";
   if (role === "directorio") return "/notas";
   if (role === "actores") return "/calendario-actores";
+  if (role === "artista") return "/notas";
   return "/";
 }
 
@@ -315,6 +319,15 @@ export async function middleware(request: NextRequest) {
 
       if (!isAllowedPath) {
         return NextResponse.redirect(new URL("/calendario-actores", request.url));
+      }
+    }
+
+    if (userRole === "artista") {
+      const isAllowedPath =
+        pathname.startsWith("/notas") || pathname.startsWith("/api/");
+
+      if (!isAllowedPath) {
+        return NextResponse.redirect(new URL("/notas", request.url));
       }
     }
 

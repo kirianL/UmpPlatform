@@ -40,6 +40,7 @@ import type * as seed from "../seed.js";
 import type * as socialMediaGoals from "../socialMediaGoals.js";
 import type * as socialMediaPosts from "../socialMediaPosts.js";
 import type * as tasks from "../tasks.js";
+import type * as timeEntries from "../timeEntries.js";
 import type * as transactions from "../transactions.js";
 import type * as users from "../users.js";
 
@@ -82,6 +83,7 @@ declare const fullApi: ApiFromModules<{
   socialMediaGoals: typeof socialMediaGoals;
   socialMediaPosts: typeof socialMediaPosts;
   tasks: typeof tasks;
+  timeEntries: typeof timeEntries;
   transactions: typeof transactions;
   users: typeof users;
 }>;

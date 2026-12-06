@@ -11,6 +11,7 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   CheckIcon,
+  ClockIcon,
   DownloadSimpleIcon,
   FileArchiveIcon,
   FileArrowUpIcon,
@@ -30,6 +31,7 @@ import {
   PlayIcon,
   PlusIcon,
   SpinnerGapIcon,
+  SquaresFourIcon,
   TableIcon,
   TextAaIcon,
   TextTIcon,
@@ -43,6 +45,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { isMusicProject } from "@/components/notes/hours-utils";
 import {
   downloadFile,
   formatFileSize,
@@ -50,11 +53,16 @@ import {
   pluralize,
   useNotesAuth,
 } from "@/components/notes/notes-helpers";
+import ProjectHoursPanel from "@/components/notes/ProjectHoursPanel";
 import RichTextBlockEditor from "@/components/notes/RichTextBlockEditor";
 import { type AudioTrack, isAudioFile } from "@/components/public/audio-utils";
 import ConfirmModal from "@/components/public/ConfirmModal";
 import EmptyState from "@/components/public/EmptyState";
 import PageContainer from "@/components/public/PageContainer";
+import {
+  SegmentedControl,
+  type Segmento,
+} from "@/components/ui/SegmentedControl";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/helpers/classname-helper";
@@ -68,6 +76,11 @@ const FullscreenAudioPlayer = dynamic(
   () => import("@/components/public/FullscreenAudioPlayer"),
   { ssr: false },
 );
+
+const MUSIC_PROJECT_TABS: Segmento<"board" | "hours">[] = [
+  { id: "board", label: "Tablero", icon: SquaresFourIcon },
+  { id: "hours", label: "Registro de horas", icon: ClockIcon },
+];
 
 type TableData = {
   columns: string[];
@@ -187,11 +200,18 @@ function AutoResizeTextarea({
 export default function NoteBoardPage() {
   const params = useParams<{ id: string }>();
   const noteId = params.id as Id<"notes">;
-  const { userEmail, isAdmin, authArgs } = useNotesAuth();
+  const { userEmail, userName, isAdmin, authArgs } = useNotesAuth();
 
   const board = useQuery(
     api.notes.getBoard,
     userEmail ? { id: noteId, viewerEmail: userEmail, isAdmin } : "skip",
+  );
+  const musicProjectActive = isMusicProject(board?.note);
+  const hoursData = useQuery(
+    api.timeEntries.listByNote,
+    board?.note && musicProjectActive && userEmail
+      ? { noteId: board.note._id, viewerEmail: userEmail, isAdmin }
+      : "skip",
   );
 
   const updateMeta = useMutation(api.notes.updateMeta);
@@ -212,6 +232,8 @@ export default function NoteBoardPage() {
   const [deleteId, setDeleteId] = useState<Id<"noteBlocks"> | null>(null);
   const [accessModalOpen, setAccessModalOpen] = useState(false);
   const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
+  const [activeView, setActiveView] = useState<"board" | "hours">("board");
+  const [hasSwitchedView, setHasSwitchedView] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [canBoardUndo, setCanBoardUndo] = useState(false);
@@ -313,6 +335,8 @@ export default function NoteBoardPage() {
 
   const activeAudioIdRef = useRef<string | null>(null);
   activeAudioIdRef.current = activeAudioId;
+
+  const currentViewRef = useRef<"board" | "hours">("board");
 
   const audioTracks = useMemo<AudioTrack[]>(() => {
     const list: AudioTrack[] = [];
@@ -531,7 +555,12 @@ export default function NoteBoardPage() {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (activeAudioIdRef.current !== null) return;
+      if (
+        activeAudioIdRef.current !== null ||
+        currentViewRef.current === "hours"
+      ) {
+        return;
+      }
       const target = e.target as HTMLElement | null;
       if (
         target?.closest("input, textarea, [contenteditable='true']") ||
@@ -653,7 +682,12 @@ export default function NoteBoardPage() {
   // Pegar archivos o imagenes desde el portapapeles en cualquier parte del tablero.
   useEffect(() => {
     function onPaste(e: ClipboardEvent) {
-      if (activeAudioIdRef.current !== null) return;
+      if (
+        activeAudioIdRef.current !== null ||
+        currentViewRef.current === "hours"
+      ) {
+        return;
+      }
       const target = e.target as HTMLElement | null;
       if (target?.closest("input, textarea")) return;
       const files = [...(e.clipboardData?.files ?? [])];
@@ -711,21 +745,28 @@ export default function NoteBoardPage() {
   }
 
   const note = board?.note;
+  const showHoursTracker = isMusicProject(note);
+  const currentView = showHoursTracker ? activeView : "board";
+  currentViewRef.current = currentView;
 
   return (
     <PageContainer size="wide">
       <div
         className="relative flex flex-col gap-5 sm:gap-6 pb-[max(2rem,env(safe-area-inset-bottom))]"
         onDragEnter={(e) => {
+          if (currentView === "hours") return;
           if (e.dataTransfer.types.includes("Files")) setFileDragging(true);
         }}
         onDragOver={(e) => {
+          if (currentView === "hours") return;
           if (e.dataTransfer.types.includes("Files")) e.preventDefault();
         }}
         onDragLeave={(e) => {
+          if (currentView === "hours") return;
           if (e.currentTarget === e.target) setFileDragging(false);
         }}
         onDrop={(e) => {
+          if (currentView === "hours") return;
           if (!e.dataTransfer.types.includes("Files")) return;
           e.preventDefault();
           setFileDragging(false);
@@ -870,193 +911,229 @@ export default function NoteBoardPage() {
           )}
         </header>
 
-        <div
-          role="toolbar"
-          aria-label="Agregar al tablero"
-          className="sticky top-14 z-20 -mx-1 flex items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--card-border)] bg-grayscale-1/95 p-1.5 shadow-[0_6px_20px_-12px_rgba(28,22,16,0.16)] backdrop-blur-md [scrollbar-width:none] xl:top-2 dark:border-white/[0.09] dark:bg-[#1b1b1a]/95 dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.65)] [&::-webkit-scrollbar]:hidden"
-        >
-          <span className="section-label hidden px-2.5 font-mono uppercase tracking-[0.06em] sm:inline">
-            Agregar
-          </span>
-          {BLOCK_TYPES.map(({ type, label, icon: Icon }) => (
-            <button
-              key={type}
-              id={`add-block-${type}`}
-              type="button"
-              disabled={!note}
-              onClick={() => void handleAdd(type)}
-              className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-transparent px-2.5 text-[12px] font-medium text-grayscale-11 transition-[background-color,border-color,color,transform] duration-150 hover:border-grayscale-4 hover:bg-grayscale-2 hover:text-grayscale-12 active:scale-[0.97] disabled:opacity-50 sm:px-3 sm:text-[12.5px] dark:hover:border-white/[0.1] dark:hover:bg-[#252522]"
-            >
-              <Icon size={15} className="text-grayscale-10" aria-hidden />
-              {label}
-            </button>
-          ))}
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            {uploads > 0 && (
-              <span
-                role="status"
-                className="section-label flex shrink-0 items-center gap-1.5 px-2.5 font-mono uppercase tracking-[0.06em] text-grayscale-11"
-              >
-                <SpinnerGapIcon
-                  size={13}
-                  className="animate-spin"
-                  aria-hidden
-                />
-                Subiendo {uploads}
-              </span>
-            )}
-            <button
-              type="button"
-              disabled={!canBoardUndo}
-              onClick={() => void handleBoardUndo()}
-              title="Deshacer último cambio (Ctrl+Z)"
-              aria-label="Deshacer último cambio"
-              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-transparent text-grayscale-11 transition-[background-color,border-color,color,opacity] duration-150 hover:border-grayscale-4 hover:bg-grayscale-2 hover:text-grayscale-12 disabled:pointer-events-none disabled:opacity-40 dark:hover:border-white/[0.1] dark:hover:bg-[#252522]"
-            >
-              <ArrowUUpLeftIcon size={15} aria-hidden />
-            </button>
-            <button
-              type="button"
-              disabled={!canBoardRedo}
-              onClick={() => void handleBoardRedo()}
-              title="Rehacer último cambio (Ctrl+Shift+Z)"
-              aria-label="Rehacer último cambio"
-              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-transparent text-grayscale-11 transition-[background-color,border-color,color,opacity] duration-150 hover:border-grayscale-4 hover:bg-grayscale-2 hover:text-grayscale-12 disabled:pointer-events-none disabled:opacity-40 dark:hover:border-white/[0.1] dark:hover:bg-[#252522]"
-            >
-              <ArrowUUpRightIcon size={15} aria-hidden />
-            </button>
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              void uploadFiles([...(e.target.files ?? [])], "image");
-              e.target.value = "";
-            }}
-          />
-          <input
-            ref={genericFileInputRef}
-            type="file"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              void uploadFiles([...(e.target.files ?? [])], "file");
-              e.target.value = "";
-            }}
-          />
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="flex items-center justify-between gap-3 rounded-xl border border-red-6 bg-red-2 px-3.5 py-2.5 text-xs font-medium text-red-11 dark:border-red-7/60 dark:bg-red-3/40"
-          >
-            {error}
-            <button
-              type="button"
-              onClick={() => setError(null)}
-              aria-label="Cerrar aviso"
-              className="flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-red-3"
-            >
-              <XIcon size={12} weight="bold" />
-            </button>
+        {note && showHoursTracker && (
+          <div className="flex items-center">
+            <SegmentedControl
+              items={MUSIC_PROJECT_TABS}
+              value={currentView}
+              onChange={(nextView) => {
+                setHasSwitchedView(true);
+                setActiveView(nextView);
+              }}
+              ariaLabel="Vistas del proyecto"
+            />
           </div>
         )}
 
-        {note && blocks.length === 0 && uploads === 0 ? (
-          <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-grayscale-5 bg-grayscale-2/60 px-6 py-14 text-center dark:border-white/[0.12] dark:bg-[#131312]/70">
-            <div className="flex flex-col gap-1">
-              <p className="text-sm font-semibold text-grayscale-12">
-                El tablero está vacío
-              </p>
-              <p className="text-[13px] text-grayscale-10 text-pretty">
-                Empezá con una celda de texto, o arrastrá y pegá archivos o
-                imágenes acá.
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-2">
+        {note && showHoursTracker && currentView === "hours" ? (
+          <ProjectHoursPanel
+            noteId={note._id}
+            noteOwnerEmail={note.ownerEmail}
+            viewerEmail={userEmail || ""}
+            viewerName={userName}
+            isAdmin={isAdmin}
+            data={hoursData}
+          />
+        ) : (
+          <div
+            className={cn(
+              "flex flex-col gap-5 sm:gap-6",
+              showHoursTracker && hasSwitchedView && "list-fade-enter",
+            )}
+          >
+            <div
+              role="toolbar"
+              aria-label="Agregar al tablero"
+              className="sticky top-14 z-20 -mx-1 flex items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--card-border)] bg-grayscale-1/95 p-1.5 shadow-[0_6px_20px_-12px_rgba(28,22,16,0.16)] backdrop-blur-md [scrollbar-width:none] xl:top-2 dark:border-white/[0.09] dark:bg-[#1b1b1a]/95 dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.65)] [&::-webkit-scrollbar]:hidden"
+            >
+              <span className="section-label hidden px-2.5 font-mono uppercase tracking-[0.06em] sm:inline">
+                Agregar
+              </span>
               {BLOCK_TYPES.map(({ type, label, icon: Icon }) => (
                 <button
                   key={type}
+                  id={`add-block-${type}`}
                   type="button"
+                  disabled={!note}
                   onClick={() => void handleAdd(type)}
-                  className="flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-grayscale-4 bg-grayscale-1 px-3 text-xs font-medium text-grayscale-12 shadow-[0_1px_2px_rgba(28,22,16,0.04)] transition-colors hover:border-grayscale-5 hover:bg-grayscale-2 dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:bg-[#252522]"
+                  className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-transparent px-2.5 text-[12px] font-medium text-grayscale-11 transition-[background-color,border-color,color,transform] duration-150 hover:border-grayscale-4 hover:bg-grayscale-2 hover:text-grayscale-12 active:scale-[0.97] disabled:opacity-50 sm:px-3 sm:text-[12.5px] dark:hover:border-white/[0.1] dark:hover:bg-[#252522]"
                 >
                   <Icon size={15} className="text-grayscale-10" aria-hidden />
                   {label}
                 </button>
               ))}
-            </div>
-          </div>
-        ) : (
-          <ul className="grid grid-flow-row-dense grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {blocks.map((block, index) => (
-              <BoardBlock
-                key={block._id}
-                block={block}
-                isFirst={index === 0}
-                isLast={index === blocks.length - 1}
-                autoFocus={focusId === block._id}
-                dragging={dragId === block._id}
-                dropTarget={overId === block._id && dragId !== block._id}
-                onDragStart={() => setDragId(block._id)}
-                onDragEnd={() => {
-                  setDragId(null);
-                  setOverId(null);
-                }}
-                onDragOverBlock={() => dragId && setOverId(block._id)}
-                onDropBlock={() => {
-                  dropOn(block._id);
-                  setDragId(null);
-                  setOverId(null);
-                }}
-                onMove={(delta) => moveBlock(block._id, delta)}
-                onDelete={() => setDeleteId(block._id)}
-                onUpdate={(patch) => handleUpdateBlock(block, patch)}
-                onPlayAudio={
-                  playableAudioIds.has(block._id)
-                    ? () => setActiveAudioId(block._id)
-                    : undefined
-                }
-              />
-            ))}
-            {Array.from({ length: uploads }, (_, i) => (
-              <li
-                key={`upload-${i}`}
-                className="flex aspect-[4/3] items-center justify-center rounded-2xl border border-dashed border-grayscale-5 bg-grayscale-2 text-grayscale-8 dark:border-white/[0.12] dark:bg-[#131312]"
-              >
-                <SpinnerGapIcon
-                  size={20}
-                  className="animate-spin"
-                  aria-hidden
-                />
-                <span className="sr-only">Subiendo archivo</span>
-              </li>
-            ))}
-            {note && (
-              <li>
+              <div className="ml-auto flex shrink-0 items-center gap-1">
+                {uploads > 0 && (
+                  <span
+                    role="status"
+                    className="section-label flex shrink-0 items-center gap-1.5 px-2.5 font-mono uppercase tracking-[0.06em] text-grayscale-11"
+                  >
+                    <SpinnerGapIcon
+                      size={13}
+                      className="animate-spin"
+                      aria-hidden
+                    />
+                    Subiendo {uploads}
+                  </span>
+                )}
                 <button
                   type="button"
-                  onClick={() => void handleAdd("text")}
-                  className="flex min-h-24 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-grayscale-5 bg-grayscale-2/40 p-4 text-xs font-medium text-grayscale-10 transition-colors hover:border-grayscale-6 hover:bg-grayscale-2 hover:text-grayscale-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8 dark:border-white/[0.12] dark:bg-[#131312]/50 dark:hover:bg-[#1b1b1a]"
+                  disabled={!canBoardUndo}
+                  onClick={() => void handleBoardUndo()}
+                  title="Deshacer último cambio (Ctrl+Z)"
+                  aria-label="Deshacer último cambio"
+                  className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-transparent text-grayscale-11 transition-[background-color,border-color,color,opacity] duration-150 hover:border-grayscale-4 hover:bg-grayscale-2 hover:text-grayscale-12 disabled:pointer-events-none disabled:opacity-40 dark:hover:border-white/[0.1] dark:hover:bg-[#252522]"
                 >
-                  <PlusIcon size={15} weight="bold" aria-hidden />
-                  Nueva celda
+                  <ArrowUUpLeftIcon size={15} aria-hidden />
                 </button>
-              </li>
-            )}
-          </ul>
-        )}
+                <button
+                  type="button"
+                  disabled={!canBoardRedo}
+                  onClick={() => void handleBoardRedo()}
+                  title="Rehacer último cambio (Ctrl+Shift+Z)"
+                  aria-label="Rehacer último cambio"
+                  className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-transparent text-grayscale-11 transition-[background-color,border-color,color,opacity] duration-150 hover:border-grayscale-4 hover:bg-grayscale-2 hover:text-grayscale-12 disabled:pointer-events-none disabled:opacity-40 dark:hover:border-white/[0.1] dark:hover:bg-[#252522]"
+                >
+                  <ArrowUUpRightIcon size={15} aria-hidden />
+                </button>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  void uploadFiles([...(e.target.files ?? [])], "image");
+                  e.target.value = "";
+                }}
+              />
+              <input
+                ref={genericFileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  void uploadFiles([...(e.target.files ?? [])], "file");
+                  e.target.value = "";
+                }}
+              />
+            </div>
 
-        {fileDragging && (
-          <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-2xl border-2 border-dashed border-accent-8 bg-accent-2/70 backdrop-blur-sm animate-audio-backdrop">
-            <p className="flex items-center gap-2 font-mono text-sm font-bold uppercase text-accent-11">
-              <FileArrowUpIcon size={18} aria-hidden />
-              Soltá para agregar archivos o imágenes
-            </p>
+            {error && (
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-3 rounded-xl border border-red-6 bg-red-2 px-3.5 py-2.5 text-xs font-medium text-red-11 dark:border-red-7/60 dark:bg-red-3/40"
+              >
+                {error}
+                <button
+                  type="button"
+                  onClick={() => setError(null)}
+                  aria-label="Cerrar aviso"
+                  className="flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-red-3"
+                >
+                  <XIcon size={12} weight="bold" />
+                </button>
+              </div>
+            )}
+
+            {note && blocks.length === 0 && uploads === 0 ? (
+              <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-grayscale-5 bg-grayscale-2/60 px-6 py-14 text-center dark:border-white/[0.12] dark:bg-[#131312]/70">
+                <div className="flex flex-col gap-1">
+                  <p className="text-sm font-semibold text-grayscale-12">
+                    El tablero está vacío
+                  </p>
+                  <p className="text-[13px] text-grayscale-10 text-pretty">
+                    Empezá con una celda de texto, o arrastrá y pegá archivos o
+                    imágenes acá.
+                  </p>
+                </div>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {BLOCK_TYPES.map(({ type, label, icon: Icon }) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => void handleAdd(type)}
+                      className="flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-grayscale-4 bg-grayscale-1 px-3 text-xs font-medium text-grayscale-12 shadow-[0_1px_2px_rgba(28,22,16,0.04)] transition-colors hover:border-grayscale-5 hover:bg-grayscale-2 dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:bg-[#252522]"
+                    >
+                      <Icon
+                        size={15}
+                        className="text-grayscale-10"
+                        aria-hidden
+                      />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <ul className="grid grid-flow-row-dense grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                {blocks.map((block, index) => (
+                  <BoardBlock
+                    key={block._id}
+                    block={block}
+                    isFirst={index === 0}
+                    isLast={index === blocks.length - 1}
+                    autoFocus={focusId === block._id}
+                    dragging={dragId === block._id}
+                    dropTarget={overId === block._id && dragId !== block._id}
+                    onDragStart={() => setDragId(block._id)}
+                    onDragEnd={() => {
+                      setDragId(null);
+                      setOverId(null);
+                    }}
+                    onDragOverBlock={() => dragId && setOverId(block._id)}
+                    onDropBlock={() => {
+                      dropOn(block._id);
+                      setDragId(null);
+                      setOverId(null);
+                    }}
+                    onMove={(delta) => moveBlock(block._id, delta)}
+                    onDelete={() => setDeleteId(block._id)}
+                    onUpdate={(patch) => handleUpdateBlock(block, patch)}
+                    onPlayAudio={
+                      playableAudioIds.has(block._id)
+                        ? () => setActiveAudioId(block._id)
+                        : undefined
+                    }
+                  />
+                ))}
+                {Array.from({ length: uploads }, (_, i) => (
+                  <li
+                    key={`upload-${i}`}
+                    className="flex aspect-[4/3] items-center justify-center rounded-2xl border border-dashed border-grayscale-5 bg-grayscale-2 text-grayscale-8 dark:border-white/[0.12] dark:bg-[#131312]"
+                  >
+                    <SpinnerGapIcon
+                      size={20}
+                      className="animate-spin"
+                      aria-hidden
+                    />
+                    <span className="sr-only">Subiendo archivo</span>
+                  </li>
+                ))}
+                {note && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => void handleAdd("text")}
+                      className="flex min-h-24 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-grayscale-5 bg-grayscale-2/40 p-4 text-xs font-medium text-grayscale-10 transition-colors hover:border-grayscale-6 hover:bg-grayscale-2 hover:text-grayscale-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8 dark:border-white/[0.12] dark:bg-[#131312]/50 dark:hover:bg-[#1b1b1a]"
+                    >
+                      <PlusIcon size={15} weight="bold" aria-hidden />
+                      Nueva celda
+                    </button>
+                  </li>
+                )}
+              </ul>
+            )}
+
+            {fileDragging && (
+              <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-2xl border-2 border-dashed border-accent-8 bg-accent-2/70 backdrop-blur-sm animate-audio-backdrop">
+                <p className="flex items-center gap-2 font-mono text-sm font-bold uppercase text-accent-11">
+                  <FileArrowUpIcon size={18} aria-hidden />
+                  Soltá para agregar archivos o imágenes
+                </p>
+              </div>
+            )}
           </div>
         )}
 
@@ -1152,6 +1229,7 @@ export default function NoteBoardPage() {
               projectTitle={note.title}
               currentVisibility={note.visibility}
               currentSharedWith={note.sharedWith}
+              currentHoursTrackingEnabled={showHoursTracker}
               actorEmail={userEmail || ""}
               isAdmin={isAdmin}
             />

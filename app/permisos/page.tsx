@@ -34,7 +34,10 @@ import PageContainer from "@/components/public/PageContainer";
 import Select from "@/components/public/Select";
 import { Switch } from "@/components/public/Switch";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import {
+  SegmentedControl,
+  type Segmento,
+} from "@/components/ui/SegmentedControl";
 import { SlotNumber } from "@/components/ui/SlotNumber";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -159,10 +162,27 @@ const PRESET_ROLES = [
   { value: "produccion", label: "Producción" },
   { value: "directorio", label: "Directorio" },
   { value: "actores", label: "Actores / Elenco" },
+  { value: "artista", label: "Artista" },
   { value: "ventas", label: "Comercial / Ventas" },
   { value: "bryan", label: "Bryan (Personalizado)" },
   { value: "personalizado", label: "Personalizado" },
 ];
+
+type MusicHoursScope = "own" | "all";
+
+const MUSIC_HOURS_SCOPE_ITEMS: Segmento<MusicHoursScope>[] = [
+  { id: "own", label: "Solo sus horas" },
+  { id: "all", label: "Todos los artistas" },
+];
+
+function isUserMarkedAsArtist(
+  u?: { role?: string; isArtist?: boolean } | null,
+): boolean {
+  if (!u) return false;
+  if (u.isArtist === true) return true;
+  if (u.isArtist === false) return false;
+  return u.role === "artista";
+}
 
 export default function PermisosPage() {
   const { userEmail: currentEmail } = useAuth();
@@ -193,6 +213,7 @@ export default function PermisosPage() {
   const [newUserName, setNewUserName] = useState("");
   const [newUserPassword, setNewUserPassword] = useState("");
   const [newUserRole, setNewUserRole] = useState("produccion");
+  const [newUserIsArtist, setNewUserIsArtist] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -301,6 +322,9 @@ export default function PermisosPage() {
     if (activeUser.role === "actores") {
       return ["/calendario-actores", "/personal", "/tareas", "/notas"];
     }
+    if (activeUser.role === "artista") {
+      return ["/notas"];
+    }
     if (activeUser.role === "ventas") {
       return ["/clientes", "/calendario", "/calendario-actores", "/noticias"];
     }
@@ -327,6 +351,25 @@ export default function PermisosPage() {
       "/brainstorm",
     ];
   }, [activeUser]);
+
+  const activeUserIsAdmin = useMemo(() => {
+    if (!activeUser) return false;
+    const email = activeUser.email.toLowerCase();
+    return (
+      activeUser.role === "admin" ||
+      activeUser.role === "programador" ||
+      email === "admin@ultimate.cr" ||
+      email === "kirian@ultimate.cr"
+    );
+  }, [activeUser]);
+
+  const activeMusicHoursScope = useMemo<MusicHoursScope>(() => {
+    if (!activeUser) return "own";
+    if (activeUserIsAdmin) return "all";
+    return activeUser.musicHoursScope === "all" ? "all" : "own";
+  }, [activeUser, activeUserIsAdmin]);
+
+  const activeIsArtist = isUserMarkedAsArtist(activeUser);
 
   const displayedRoutes = useMemo(() => {
     if (selectedCategory === "all") return AVAILABLE_ROUTES;
@@ -413,14 +456,71 @@ export default function PermisosPage() {
 
   async function handleRoleChange(newRole: string) {
     if (!activeUser) return;
+    const nextRoutes =
+      newRole === "artista"
+        ? activeRoutes.includes("/notas")
+          ? activeRoutes
+          : [...activeRoutes, "/notas"]
+        : activeRoutes;
+    const nextMusicHoursScope: MusicHoursScope =
+      newRole === "admin" || newRole === "programador"
+        ? "all"
+        : newRole === "artista"
+          ? "own"
+          : activeMusicHoursScope;
+    const nextIsArtist =
+      newRole === "artista"
+        ? true
+        : activeUser.role === "artista"
+          ? false
+          : activeIsArtist;
+
     try {
       await updatePermissionsMutation({
         userId: activeUser._id as Id<"users">,
         role: newRole,
-        allowedRoutes: activeRoutes,
+        allowedRoutes: nextRoutes,
         personalTabs: activePersonalTabs,
+        musicHoursScope: nextMusicHoursScope,
+        isArtist: nextIsArtist,
       });
       setSaveStatus("Rol actualizado");
+      setTimeout(() => setSaveStatus(null), 2000);
+    } catch (err: any) {
+      alert(`Error: ${err.message}`);
+    }
+  }
+
+  async function handleToggleIsArtist(nextValue: boolean) {
+    if (!activeUser) return;
+    const nextRoutes =
+      nextValue && activeRoutes.length === 0 ? ["/notas"] : activeRoutes;
+    try {
+      await updatePermissionsMutation({
+        userId: activeUser._id as Id<"users">,
+        allowedRoutes: nextRoutes,
+        personalTabs: activePersonalTabs,
+        isArtist: nextValue,
+        musicHoursScope:
+          nextValue && !activeUserIsAdmin ? "own" : activeMusicHoursScope,
+      });
+      setSaveStatus("Guardado");
+      setTimeout(() => setSaveStatus(null), 2000);
+    } catch (err: any) {
+      alert(`Error: ${err.message}`);
+    }
+  }
+
+  async function handleMusicHoursScopeChange(scope: MusicHoursScope) {
+    if (!activeUser || activeUserIsAdmin) return;
+    try {
+      await updatePermissionsMutation({
+        userId: activeUser._id as Id<"users">,
+        allowedRoutes: activeRoutes,
+        personalTabs: activePersonalTabs,
+        musicHoursScope: scope,
+      });
+      setSaveStatus("Guardado");
       setTimeout(() => setSaveStatus(null), 2000);
     } catch (err: any) {
       alert(`Error: ${err.message}`);
@@ -493,7 +593,16 @@ export default function PermisosPage() {
           name: newUserName,
           role: newUserRole,
           allowedRoutes:
-            newUserRole === "admin" ? AVAILABLE_ROUTES.map((r) => r.href) : [],
+            newUserRole === "admin" || newUserRole === "programador"
+              ? AVAILABLE_ROUTES.map((r) => r.href)
+              : newUserRole === "artista" || newUserIsArtist
+                ? ["/notas"]
+                : [],
+          musicHoursScope:
+            newUserRole === "admin" || newUserRole === "programador"
+              ? "all"
+              : "own",
+          isArtist: newUserIsArtist,
         }),
       });
 
@@ -507,6 +616,7 @@ export default function PermisosPage() {
       setNewUserName("");
       setNewUserPassword("");
       setNewUserRole("produccion");
+      setNewUserIsArtist(false);
       setSaveStatus("Usuario creado");
       setTimeout(() => setSaveStatus(null), 2000);
     } catch (err: any) {
@@ -592,6 +702,8 @@ export default function PermisosPage() {
                 variant="primary"
                 onClick={() => {
                   setCreateError(null);
+                  setNewUserRole("produccion");
+                  setNewUserIsArtist(false);
                   setCreateModalOpen(true);
                 }}
               >
@@ -641,9 +753,11 @@ export default function PermisosPage() {
                     const userAllowedCount =
                       u.allowedRoutes && Array.isArray(u.allowedRoutes)
                         ? u.allowedRoutes.length
-                        : u.role === "admin"
+                        : u.role === "admin" || u.role === "programador"
                           ? AVAILABLE_ROUTES.length
-                          : 4;
+                          : u.role === "artista"
+                            ? 1
+                            : 4;
 
                     const initials = getUserInitials(u.name || u.email);
 
@@ -672,9 +786,16 @@ export default function PermisosPage() {
                           </div>
 
                           <div className="flex min-w-0 flex-col">
-                            <span className="truncate text-[13px] font-medium leading-tight text-grayscale-12">
-                              {u.name || u.email.split("@")[0]}
-                            </span>
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span className="truncate text-[13px] font-medium leading-tight text-grayscale-12">
+                                {u.name || u.email.split("@")[0]}
+                              </span>
+                              {isUserMarkedAsArtist(u) && (
+                                <span className="shrink-0 rounded border border-grayscale-4 bg-grayscale-2 px-1.5 py-0.5 font-mono text-[9.5px] font-medium uppercase tracking-wider text-grayscale-10 dark:border-white/[0.1] dark:bg-grayscale-3">
+                                  Artista
+                                </span>
+                              )}
+                            </div>
                             <span className="truncate text-[11.5px] text-grayscale-9">
                               {u.email}
                             </span>
@@ -790,7 +911,12 @@ export default function PermisosPage() {
                   <div className="px-5 py-2.5 text-[11.5px] text-grayscale-9">
                     {activeRoutes.length} de {AVAILABLE_ROUTES.length} módulos
                     activos | {activePersonalTabs.length} de{" "}
-                    {personalTabOptions.length} vistas de Personal
+                    {personalTabOptions.length} vistas de Personal | Horas
+                    música:{" "}
+                    {activeMusicHoursScope === "all"
+                      ? "Todos los artistas"
+                      : "Solo sus horas"}
+                    {activeIsArtist ? " | Artista" : ""}
                   </div>
                 </div>
 
@@ -997,6 +1123,87 @@ export default function PermisosPage() {
                     </div>
                   </div>
                 </div>
+
+                {/* Card 4: Registro de horas (Proyecto Música) */}
+                <div className="card-shell">
+                  <div className="card-panel space-y-4 px-5 py-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h2 className="text-[15px] font-semibold tracking-tight text-grayscale-12">
+                            Registro de horas (Proyecto Música)
+                          </h2>
+                          <Badge
+                            variant={
+                              activeMusicHoursScope === "all"
+                                ? "accent"
+                                : "gray"
+                            }
+                          >
+                            {activeMusicHoursScope === "all"
+                              ? "Todos los artistas"
+                              : "Solo sus horas"}
+                          </Badge>
+                        </div>
+                        <p className="text-[12.5px] text-grayscale-9">
+                          Define si este usuario ve solo sus propias
+                          estadísticas o puede filtrar y consultar las de
+                          cualquier artista.
+                        </p>
+                      </div>
+                    </div>
+
+                    {!activeRoutes.includes("/notas") && !activeUserIsAdmin && (
+                      <div className="surface-soft rounded-xl px-3.5 py-2.5 text-[12px] text-grayscale-10">
+                        El módulo Proyectos no está habilitado arriba. Actívalo
+                        para que este usuario pueda entrar al Proyecto Música.
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--card-divider)] bg-grayscale-2/40 px-3.5 py-3 dark:bg-grayscale-2/25">
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-medium text-grayscale-12">
+                          Es artista (Proyecto Música)
+                        </p>
+                        <p className="text-[12px] text-grayscale-9">
+                          Muestra a este usuario en el selector de artistas para
+                          consultar sus estadísticas.
+                        </p>
+                      </div>
+                      <Switch.Composed
+                        checked={activeIsArtist}
+                        onCheckedChange={(checked) =>
+                          void handleToggleIsArtist(checked)
+                        }
+                        aria-label="Identificar usuario como artista"
+                        className="shrink-0"
+                      />
+                    </div>
+
+                    {activeUserIsAdmin ? (
+                      <div className="surface-soft rounded-xl px-3.5 py-2.5 text-[12.5px] text-grayscale-10">
+                        Los administradores siempre tienen acceso para filtrar y
+                        revisar las estadísticas individuales de cada artista.
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <SegmentedControl
+                          items={MUSIC_HOURS_SCOPE_ITEMS}
+                          value={activeMusicHoursScope}
+                          onChange={(nextScope) =>
+                            void handleMusicHoursScopeChange(nextScope)
+                          }
+                          ariaLabel="Visibilidad del registro de horas en Proyecto Música"
+                        />
+                        <p className="text-[12px] text-grayscale-9">
+                          {activeMusicHoursScope === "all"
+                            ? "Puede usar el selector por artista y ver totales consolidados."
+                            : "Solo ve y registra sus propias horas y movimientos."}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </>
             ) : null}
           </div>
@@ -1043,8 +1250,30 @@ export default function PermisosPage() {
             label="Rol de usuario"
             options={PRESET_ROLES}
             value={newUserRole}
-            onChange={(e) => setNewUserRole(e.target.value)}
+            onChange={(e) => {
+              const nextRole = e.target.value;
+              setNewUserRole(nextRole);
+              setNewUserIsArtist(nextRole === "artista");
+            }}
           />
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--card-divider)] bg-grayscale-2/40 px-3.5 py-2.5 dark:bg-grayscale-2/25">
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-grayscale-12">
+                Identificar como artista
+              </p>
+              <p className="text-[11.5px] text-grayscale-9">
+                Aparece en el selector de artistas del Proyecto Música y ve solo
+                sus propias horas.
+              </p>
+            </div>
+            <Switch.Composed
+              checked={newUserIsArtist}
+              onCheckedChange={setNewUserIsArtist}
+              aria-label="Identificar como artista"
+              className="shrink-0"
+            />
+          </div>
 
           {createError && (
             <div className="flex items-center gap-2 rounded-md border border-red-5 bg-red-3/40 p-2 text-xs text-red-11">

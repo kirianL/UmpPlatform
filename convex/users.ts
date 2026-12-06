@@ -1,5 +1,7 @@
-import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { mutation, query } from "./_generated/server";
+
+const musicHoursScopeValidator = v.union(v.literal("own"), v.literal("all"));
 
 export const list = query({
   args: {},
@@ -12,6 +14,8 @@ export const list = query({
       role: u.role || "produccion",
       allowedRoutes: u.allowedRoutes,
       personalTabs: u.personalTabs,
+      musicHoursScope: u.musicHoursScope,
+      isArtist: u.isArtist,
     }));
   },
 });
@@ -35,6 +39,8 @@ export const create = mutation({
     role: v.optional(v.string()),
     allowedRoutes: v.optional(v.array(v.string())),
     personalTabs: v.optional(v.array(v.string())),
+    musicHoursScope: v.optional(musicHoursScopeValidator),
+    isArtist: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const email = args.email.trim().toLowerCase();
@@ -62,6 +68,8 @@ export const upsert = mutation({
     role: v.optional(v.string()),
     allowedRoutes: v.optional(v.array(v.string())),
     personalTabs: v.optional(v.array(v.string())),
+    musicHoursScope: v.optional(musicHoursScopeValidator),
+    isArtist: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const email = args.email.trim().toLowerCase();
@@ -81,6 +89,10 @@ export const upsert = mutation({
         ...(args.personalTabs !== undefined
           ? { personalTabs: args.personalTabs }
           : {}),
+        ...(args.musicHoursScope !== undefined
+          ? { musicHoursScope: args.musicHoursScope }
+          : {}),
+        ...(args.isArtist !== undefined ? { isArtist: args.isArtist } : {}),
       });
       return existing._id;
     }
@@ -98,12 +110,26 @@ export const updatePermissions = mutation({
     allowedRoutes: v.array(v.string()),
     role: v.optional(v.string()),
     personalTabs: v.optional(v.array(v.string())),
+    musicHoursScope: v.optional(musicHoursScopeValidator),
+    isArtist: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    const updateData: any = { allowedRoutes: args.allowedRoutes };
+    const updateData: {
+      allowedRoutes: string[];
+      role?: string;
+      personalTabs?: string[];
+      musicHoursScope?: "own" | "all";
+      isArtist?: boolean;
+    } = { allowedRoutes: args.allowedRoutes };
     if (args.role) updateData.role = args.role;
     if (args.personalTabs !== undefined) {
       updateData.personalTabs = args.personalTabs;
+    }
+    if (args.musicHoursScope !== undefined) {
+      updateData.musicHoursScope = args.musicHoursScope;
+    }
+    if (args.isArtist !== undefined) {
+      updateData.isArtist = args.isArtist;
     }
     await ctx.db.patch(args.userId, updateData);
     return true;

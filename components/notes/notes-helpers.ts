@@ -11,7 +11,7 @@ export const SYSTEM_ACCOUNTS = [
 ];
 
 export function useNotesAuth() {
-  const { userRole, userEmail } = useAuth();
+  const { userRole, userEmail, userName: authUserName } = useAuth();
   const email = userEmail?.toLowerCase() ?? "";
   const isAdmin =
     userRole === "admin" ||
@@ -20,6 +20,7 @@ export function useNotesAuth() {
     email === "kirian@ultimate.cr";
 
   const userName =
+    authUserName?.trim() ||
     SYSTEM_ACCOUNTS.find((account) => account.email === email)?.name ||
     userEmail ||
     "Usuario";
@@ -53,7 +54,8 @@ export function formatFileSize(bytes?: number): string {
   if (!bytes || bytes <= 0) return "";
   if (bytes < 1024) return `${bytes}\u00A0B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}\u00A0KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}\u00A0MB`;
+  if (bytes < 1024 * 1024 * 1024)
+    return `${(bytes / (1024 * 1024)).toFixed(1)}\u00A0MB`;
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)}\u00A0GB`;
 }
 
@@ -73,7 +75,9 @@ export async function downloadFile(url: string, filename?: string) {
         else if (mime.includes("gif")) ext = "gif";
         else if (mime.includes("pdf")) ext = "pdf";
       }
-      const finalName = safeName.includes(".") ? safeName : `${safeName}.${ext}`;
+      const finalName = safeName.includes(".")
+        ? safeName
+        : `${safeName}.${ext}`;
       const link = document.createElement("a");
       link.href = url;
       link.download = finalName;
@@ -103,4 +107,3 @@ export async function downloadFile(url: string, filename?: string) {
     document.body.removeChild(link);
   }
 }
-

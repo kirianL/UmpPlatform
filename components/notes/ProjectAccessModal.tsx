@@ -3,6 +3,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import {
   CheckIcon,
+  ClockIcon,
   GlobeSimpleIcon,
   LockKeyIcon,
   MagnifyingGlassIcon,
@@ -16,6 +17,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { SYSTEM_ACCOUNTS } from "@/components/notes/notes-helpers";
 import Button from "@/components/public/Button";
+import { Switch } from "@/components/public/Switch";
 import {
   SegmentedControl,
   type Segmento,
@@ -33,6 +35,7 @@ type ProjectAccessModalProps = {
   projectTitle: string;
   currentVisibility?: Visibility;
   currentSharedWith?: string[];
+  currentHoursTrackingEnabled?: boolean;
   actorEmail: string;
   isAdmin: boolean;
 };
@@ -54,6 +57,7 @@ export default function ProjectAccessModal({
   projectTitle,
   currentVisibility = "private",
   currentSharedWith = [],
+  currentHoursTrackingEnabled = false,
   actorEmail,
   isAdmin,
 }: ProjectAccessModalProps) {
@@ -66,6 +70,9 @@ export default function ProjectAccessModal({
   const [selectedEmails, setSelectedEmails] = useState<string[]>(
     currentSharedWith ?? [],
   );
+  const [hoursEnabled, setHoursEnabled] = useState<boolean>(
+    Boolean(currentHoursTrackingEnabled),
+  );
   const [memberSearch, setMemberSearch] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,10 +84,11 @@ export default function ProjectAccessModal({
           (currentSharedWith?.length ? "selected" : "private"),
       );
       setSelectedEmails(currentSharedWith ?? []);
+      setHoursEnabled(Boolean(currentHoursTrackingEnabled));
       setMemberSearch("");
       setError(null);
     }
-  }, [open, currentVisibility, currentSharedWith]);
+  }, [open, currentVisibility, currentSharedWith, currentHoursTrackingEnabled]);
 
   // Unificar usuarios del sistema con usuarios de base de datos
   const allMembers = useMemo(() => {
@@ -143,6 +151,10 @@ export default function ProjectAccessModal({
         id: projectId,
         visibility,
         sharedWith: visibility === "selected" ? selectedEmails : [],
+        hoursTrackingEnabled:
+          hoursEnabled !== Boolean(currentHoursTrackingEnabled)
+            ? hoursEnabled
+            : undefined,
         actorEmail,
         isAdmin,
       });
@@ -382,6 +394,36 @@ export default function ProjectAccessModal({
                     )}
                   </div>
                 )}
+
+                {/* Hours Tracking Toggle */}
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--card-border)] bg-[var(--card-shell-bg)] px-3.5 py-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <ClockIcon
+                      size={15}
+                      weight="bold"
+                      className="shrink-0 text-grayscale-10"
+                      aria-hidden
+                    />
+                    <div className="flex min-w-0 flex-col">
+                      <label
+                        htmlFor="project-hours-toggle"
+                        className="cursor-pointer text-[12.5px] font-medium text-grayscale-12"
+                      >
+                        Registro de horas
+                      </label>
+                      <span className="truncate text-[11px] text-grayscale-9">
+                        Estudio, Marketing, Producción y Práctica en este
+                        proyecto
+                      </span>
+                    </div>
+                  </div>
+                  <Switch.Composed
+                    id="project-hours-toggle"
+                    size={18}
+                    checked={hoursEnabled}
+                    onCheckedChange={setHoursEnabled}
+                  />
+                </div>
               </div>
             </div>
 

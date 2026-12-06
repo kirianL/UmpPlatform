@@ -273,6 +273,7 @@ export const updateAccess = mutation({
     id: v.id("notes"),
     visibility: visibilityValidator,
     sharedWith: v.optional(v.array(v.string())),
+    hoursTrackingEnabled: v.optional(v.boolean()),
     ...authArgs,
   },
   handler: async (ctx, args) => {
@@ -281,11 +282,15 @@ export const updateAccess = mutation({
     if (!args.isAdmin && note.ownerEmail !== normalizeEmail(args.actorEmail)) {
       throw new Error("Solo el administrador o creador pueden definir el acceso");
     }
-    await ctx.db.patch(args.id, {
+    const patch: Partial<Doc<"notes">> = {
       visibility: args.visibility,
       sharedWith: args.sharedWith?.map(normalizeEmail) ?? [],
       updatedAt: new Date().toISOString(),
-    });
+    };
+    if (args.hoursTrackingEnabled !== undefined) {
+      patch.hoursTrackingEnabled = args.hoursTrackingEnabled;
+    }
+    await ctx.db.patch(args.id, patch);
   },
 });
 
@@ -377,6 +382,13 @@ export const remove = mutation({
     for (const block of blocks) {
       if (block.storageId) await ctx.storage.delete(block.storageId);
       await ctx.db.delete(block._id);
+    }
+    const entries = await ctx.db
+      .query("timeEntries")
+      .withIndex("by_noteId", (q) => q.eq("noteId", args.id))
+      .collect();
+    for (const entry of entries) {
+      await ctx.db.delete(entry._id);
     }
     await ctx.db.delete(args.id);
   },

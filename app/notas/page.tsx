@@ -20,6 +20,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 
+import { isMusicProject } from "@/components/notes/hours-utils";
 import {
   formatShortDate,
   pluralize,
@@ -514,6 +515,7 @@ export default function NotasPage() {
             projectTitle={accessProject.title}
             currentVisibility={accessProject.visibility}
             currentSharedWith={accessProject.sharedWith}
+            currentHoursTrackingEnabled={isMusicProject(accessProject)}
             actorEmail={userEmail || ""}
             isAdmin={isAdmin}
           />

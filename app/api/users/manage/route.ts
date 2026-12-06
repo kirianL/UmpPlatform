@@ -8,8 +8,18 @@ const convex = new ConvexHttpClient(CONVEX_URL);
 
 export async function POST(request: Request) {
   try {
-    const { action, email, password, name, role, allowedRoutes, personalTabs, userId } =
-      await request.json();
+    const {
+      action,
+      email,
+      password,
+      name,
+      role,
+      allowedRoutes,
+      personalTabs,
+      musicHoursScope,
+      isArtist,
+      userId,
+    } = await request.json();
 
     if (action === "create") {
       if (!email || !password) {
@@ -26,6 +36,11 @@ export async function POST(request: Request) {
         role: role || "produccion",
         allowedRoutes: allowedRoutes || [],
         personalTabs: personalTabs || undefined,
+        musicHoursScope:
+          musicHoursScope === "all" || musicHoursScope === "own"
+            ? musicHoursScope
+            : undefined,
+        isArtist: typeof isArtist === "boolean" ? isArtist : undefined,
       });
       return NextResponse.json({ success: true });
     }

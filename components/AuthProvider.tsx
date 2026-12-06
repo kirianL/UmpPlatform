@@ -11,6 +11,8 @@ interface AuthContextValue {
   userName: string;
   allowedRoutes?: string[];
   personalTabs?: string[];
+  musicHoursScope?: "own" | "all";
+  canViewAllMusicHours: boolean;
   isAdmin: boolean;
   isLoading: boolean;
   canAccess: (route: string) => boolean;
@@ -21,6 +23,7 @@ const AuthContext = createContext<AuthContextValue>({
   userRole: "produccion",
   userEmail: "",
   userName: "",
+  canViewAllMusicHours: false,
   isAdmin: false,
   isLoading: false,
   canAccess: () => true,
@@ -90,16 +93,20 @@ export function AuthProvider({
     if (!isAllowed) {
       const lowerEmail = userEmail.toLowerCase();
       const target =
-        lowerEmail.includes("michelle") && allowedRoutes.includes("/notas")
+        effectiveRole === "artista" && allowedRoutes.includes("/notas")
           ? "/notas"
-          : lowerEmail.includes("ginger") && allowedRoutes.includes("/clientes")
-            ? "/clientes"
-            : allowedRoutes[0];
+          : lowerEmail.includes("michelle") && allowedRoutes.includes("/notas")
+            ? "/notas"
+            : lowerEmail.includes("ginger") && allowedRoutes.includes("/clientes")
+              ? "/clientes"
+              : allowedRoutes[0];
       router.replace(target);
     }
-  }, [isLoading, isAdmin, pathname, allowedRoutes, userEmail, router]);
+  }, [isLoading, isAdmin, pathname, allowedRoutes, userEmail, effectiveRole, router]);
 
   const personalTabs = userDoc?.personalTabs;
+  const musicHoursScope = userDoc?.musicHoursScope;
+  const canViewAllMusicHours = isAdmin || musicHoursScope === "all";
 
   const value = useMemo<AuthContextValue>(() => {
     return {
@@ -108,6 +115,8 @@ export function AuthProvider({
       userName: userDoc?.name || "",
       allowedRoutes,
       personalTabs,
+      musicHoursScope,
+      canViewAllMusicHours,
       isAdmin,
       isLoading,
       canAccessPersonalTab: (tab: string) => {
@@ -148,6 +157,9 @@ export function AuthProvider({
         if (effectiveRole === "actores") {
           return ["/calendario-actores", "/personal", "/tareas", "/notas"].includes(route);
         }
+        if (effectiveRole === "artista") {
+          return route === "/notas";
+        }
         if (effectiveRole === "produccion") {
           const list = ["/inventario", "/calendario", "/guiones", "/calendario-actores", "/tareas", "/notas", "/brainstorm"];
           if (userEmail.toLowerCase().includes("eymar")) list.push("/noticias");
@@ -159,7 +171,7 @@ export function AuthProvider({
         return true;
       },
     };
-  }, [effectiveRole, userEmail, userDoc?.name, allowedRoutes, personalTabs, isAdmin, isLoading]);
+  }, [effectiveRole, userEmail, userDoc?.name, allowedRoutes, personalTabs, musicHoursScope, canViewAllMusicHours, isAdmin, isLoading]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

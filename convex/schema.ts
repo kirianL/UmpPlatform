@@ -266,6 +266,8 @@ export default defineSchema({
     role: v.optional(v.string()),
     allowedRoutes: v.optional(v.array(v.string())),
     personalTabs: v.optional(v.array(v.string())),
+    musicHoursScope: v.optional(v.union(v.literal("own"), v.literal("all"))),
+    isArtist: v.optional(v.boolean()),
   }).index("by_email", ["email"]),
   scripts: defineTable({
     title: v.string(),
@@ -441,6 +443,7 @@ export default defineSchema({
     ),
     sharedWith: v.optional(v.array(v.string())),
     coverStorageId: v.optional(v.id("_storage")),
+    hoursTrackingEnabled: v.optional(v.boolean()),
     ownerEmail: v.string(),
     ownerName: v.optional(v.string()),
     createdAt: v.string(),
@@ -718,4 +721,22 @@ export default defineSchema({
     .index("by_benefitId", ["benefitId"])
     .index("by_period", ["period"])
     .index("by_redeemedAt", ["redeemedAt"]),
+  timeEntries: defineTable({
+    noteId: v.id("notes"),
+    category: v.union(
+      v.literal("estudio"),
+      v.literal("marketing"),
+      v.literal("produccion"),
+      v.literal("practica"),
+    ),
+    hours: v.number(),
+    date: v.string(), // YYYY-MM-DD
+    note: v.optional(v.string()),
+    authorEmail: v.string(),
+    authorName: v.string(),
+    createdAt: v.string(),
+  })
+    .index("by_noteId", ["noteId"])
+    .index("by_noteId_date", ["noteId", "date"])
+    .index("by_authorEmail", ["authorEmail"]),
 });
