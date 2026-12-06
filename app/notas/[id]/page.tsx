@@ -466,7 +466,6 @@ export default function NoteBoardPage() {
           entry,
         ];
         syncHistoryFlags();
-        showUndoToast({ message: "Cambio deshecho" });
       } else {
         const newId = await addBlock({
           noteId,
@@ -505,7 +504,6 @@ export default function NoteBoardPage() {
           { ...entry, deletedId: newId },
         ];
         syncHistoryFlags();
-        showUndoToast({ message: "Celda restaurada" });
       }
     } catch {
       setError("No se pudo deshacer el cambio.");
@@ -535,7 +533,6 @@ export default function NoteBoardPage() {
           entry,
         ];
         syncHistoryFlags();
-        showUndoToast({ message: "Cambio rehecho" });
       } else {
         const currentIndex = blocksRef.current.findIndex(
           (b) => b._id === entry.deletedId,
@@ -549,7 +546,6 @@ export default function NoteBoardPage() {
           },
         ];
         syncHistoryFlags();
-        showUndoToast({ message: "Celda eliminada", canUndo: true });
       }
     } catch {
       setError("No se pudo rehacer el cambio.");
