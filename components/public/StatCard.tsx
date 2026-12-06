@@ -55,6 +55,14 @@ export default function StatCard({
         ? "bg-amber-9"
         : "bg-grayscale-8";
 
+  const valorLargo = String(value).length;
+  const valorClass =
+    valorLargo >= 9
+      ? "text-[17px] min-[400px]:text-[19px] sm:text-[23px]"
+      : valorLargo >= 7
+        ? "text-[19px] min-[400px]:text-[20px] sm:text-[23px]"
+        : "text-[21px] sm:text-[23px]";
+
   return (
     <div
       className={cn(
@@ -63,21 +71,21 @@ export default function StatCard({
       )}
       style={style}
     >
-      <div className="card-panel flex min-w-0 flex-1 flex-col justify-between px-4 py-3.5">
-        <div className="flex items-center justify-between gap-2.5">
+      <div className="card-panel flex min-w-0 flex-1 flex-col justify-between px-3 py-3 sm:px-4 sm:py-3.5">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2.5">
           <div className="flex min-w-0 items-center gap-1.5">
             <span
               aria-hidden
               className={cn("size-1.5 shrink-0 rounded-full", dotClass)}
             />
-            <span className="truncate font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-grayscale-9">
+            <span className="truncate font-mono text-[10px] font-medium uppercase tracking-[0.03em] text-grayscale-9 sm:text-[11px] sm:tracking-[0.06em]">
               {label}
             </span>
           </div>
           {icon && (
             <span
               aria-hidden
-              className="flex size-6.5 shrink-0 items-center justify-center rounded-full border border-grayscale-3/90 bg-grayscale-1 text-grayscale-10 shadow-2xs dark:border-grayscale-4/70 dark:bg-grayscale-3"
+              className="flex size-5.5 shrink-0 items-center justify-center rounded-full border border-grayscale-3/90 bg-grayscale-1 text-grayscale-10 shadow-2xs sm:size-6.5 dark:border-grayscale-4/70 dark:bg-grayscale-3"
             >
               {icon}
             </span>
@@ -85,13 +93,21 @@ export default function StatCard({
         </div>
 
         <div className="mt-2.5 flex min-w-0 flex-col gap-2.5">
-          <div className="flex min-w-0 items-end justify-between gap-2">
-            <p className="num min-w-0 truncate py-1 font-mono text-[21px] sm:text-[23px] 2xl:text-[26px] font-bold leading-tight tracking-tight text-grayscale-12 tabular-nums">
+          <div className="flex min-w-0 items-end justify-between gap-1.5 sm:gap-2">
+            <p
+              className={cn(
+                "num min-w-0 truncate py-1 font-mono 2xl:text-[26px] font-bold leading-tight tracking-tight text-grayscale-12 tabular-nums",
+                valorClass,
+              )}
+            >
               {value}
             </p>
             <div
               aria-hidden
-              className="flex h-6 shrink-0 items-end gap-[2.5px]"
+              className={cn(
+                "flex h-6 shrink-0 items-end gap-[2.5px]",
+                valorLargo >= 9 && "max-sm:hidden",
+              )}
             >
               {SPARK_BARS.map((bar) => (
                 <span
@@ -124,7 +140,7 @@ export default function StatCard({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 px-4 py-2 text-[11px] text-grayscale-9">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 text-[10px] text-grayscale-9 sm:px-4 sm:text-[11px]">
         <span className="truncate font-medium">{detail || "Resumen"}</span>
         <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.04em] text-grayscale-8">
           Período

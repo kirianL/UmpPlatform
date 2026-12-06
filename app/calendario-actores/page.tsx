@@ -548,7 +548,7 @@ export default function CalendarioActoresPage() {
                       type="button"
                       onClick={() => setSelectedDate(dateString)}
                       className={cn(
-                        "relative flex flex-col gap-1 rounded-lg border p-1 text-left min-h-[76px] transition-[background-color,border-color,color,box-shadow,transform] cursor-pointer transform-gpu hover:scale-[1.02]",
+                        "relative flex flex-col gap-1 rounded-lg border p-1 text-left min-h-[54px] sm:min-h-[76px] transition-[background-color,border-color,color,box-shadow,transform] cursor-pointer transform-gpu hover:scale-[1.02]",
                         isCurrentMonth
                           ? isSelected
                             ? "border-accent-7 bg-accent-2/10 shadow-sm"

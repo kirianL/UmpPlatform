@@ -360,7 +360,7 @@ export default function NotasPage() {
                           {project.description}
                         </p>
                       )}
-                      <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 font-mono text-[11px] uppercase text-grayscale-10 tabular-nums">
+                      <div className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-2 font-mono text-[10.5px] uppercase text-grayscale-10 tabular-nums sm:text-[11px]">
                         <span>
                           {pluralize(
                             project.blockCount,
@@ -410,13 +410,13 @@ export default function NotasPage() {
                           </span>
                         )}
                         {isAdmin && (
-                          <span className="truncate normal-case">
+                          <span className="max-w-[42%] truncate normal-case">
                             {project.ownerName || project.ownerEmail}
                           </span>
                         )}
                         <time
                           dateTime={project.updatedAt || project.createdAt}
-                          className="ml-auto"
+                          className="ml-auto shrink-0"
                         >
                           {formatShortDate(
                             project.updatedAt || project.createdAt,

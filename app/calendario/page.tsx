@@ -500,7 +500,7 @@ export default function CalendarioPage() {
                       type="button"
                       onClick={() => setSelectedDate(dateString)}
                       className={cn(
-                        "relative flex flex-col gap-1 rounded-lg border p-1 text-left min-h-[72px] transition-[background-color,border-color,color,box-shadow,transform] cursor-pointer transform-gpu hover:scale-[1.02] hover:z-10",
+                        "relative flex flex-col gap-1 rounded-lg border p-1 text-left min-h-[52px] sm:min-h-[72px] transition-[background-color,border-color,color,box-shadow,transform] cursor-pointer transform-gpu hover:scale-[1.02] hover:z-10",
                         isCurrentMonth
                           ? isSelected
                             ? "border-accent-7 bg-accent-2/10 shadow-sm"

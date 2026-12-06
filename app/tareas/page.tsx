@@ -674,7 +674,7 @@ export default function TareasPage() {
         />
 
         {/* Métricas */}
-        <section className="stagger grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <section className="stagger grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
           <MetricCard
             label="Pendientes e Ideas"
             valor={pendingTasks.length}

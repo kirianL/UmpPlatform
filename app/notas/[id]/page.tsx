@@ -733,10 +733,10 @@ export default function NoteBoardPage() {
         }}
       >
         <header className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <Link
               href="/notas"
-              className="group inline-flex w-fit items-center gap-1.5 rounded-md py-1 text-[12px] font-medium text-grayscale-10 transition-colors duration-150 hover:text-grayscale-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
+              className="group inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md py-1 text-[12px] font-medium text-grayscale-10 transition-colors duration-150 hover:text-grayscale-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
             >
               <ArrowLeftIcon
                 size={12}
@@ -747,13 +747,13 @@ export default function NoteBoardPage() {
               Proyectos
             </Link>
 
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-full max-sm:[&>*]:min-w-0 max-sm:[&>*]:flex-1 max-sm:[&>*]:justify-center">
               {note && (isAdmin || note.ownerEmail === userEmail) && (
                 <button
                   type="button"
                   onClick={() => coverFileInputRef.current?.click()}
                   disabled={uploadingCover}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 font-mono text-[11.5px] font-medium text-grayscale-11 shadow-[0_1px_2px_rgba(28,22,16,0.04)] transition-[background-color,border-color,color,transform] duration-150 hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 active:scale-[0.97] disabled:opacity-50 dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:border-white/[0.18] dark:hover:bg-[#252522]"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 font-mono text-[11.5px] font-medium text-grayscale-11 shadow-[0_1px_2px_rgba(28,22,16,0.04)] transition-[background-color,border-color,color,transform] duration-150 hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 active:scale-[0.97] disabled:opacity-50 max-sm:px-2.5 dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:border-white/[0.18] dark:hover:bg-[#252522]"
                   title={
                     note.coverUrl
                       ? "Cambiar foto de portada"
@@ -765,7 +765,9 @@ export default function NoteBoardPage() {
                   ) : (
                     <CameraIcon size={14} />
                   )}
-                  <span>{note.coverUrl ? "Cambiar portada" : "Portada"}</span>
+                  <span className="truncate">
+                    {note.coverUrl ? "Cambiar portada" : "Portada"}
+                  </span>
                 </button>
               )}
 
@@ -773,7 +775,7 @@ export default function NoteBoardPage() {
                 <button
                   type="button"
                   onClick={() => setAccessModalOpen(true)}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 font-mono text-[11.5px] font-medium text-grayscale-11 shadow-[0_1px_2px_rgba(28,22,16,0.04)] transition-[background-color,border-color,color,transform] duration-150 hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 active:scale-[0.97] dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:border-white/[0.18] dark:hover:bg-[#252522]"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 font-mono text-[11.5px] font-medium text-grayscale-11 shadow-[0_1px_2px_rgba(28,22,16,0.04)] transition-[background-color,border-color,color,transform] duration-150 hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 active:scale-[0.97] max-sm:px-2.5 dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:border-white/[0.18] dark:hover:bg-[#252522]"
                   title="Configurar permisos de visibilidad"
                 >
                   {note.visibility === "all" ? (
@@ -783,7 +785,7 @@ export default function NoteBoardPage() {
                         className="text-grayscale-11"
                         aria-hidden
                       />
-                      <span>Equipo</span>
+                      <span className="truncate">Equipo</span>
                     </>
                   ) : note.visibility === "selected" ? (
                     <>
@@ -792,7 +794,9 @@ export default function NoteBoardPage() {
                         className="text-accent-11"
                         aria-hidden
                       />
-                      <span>Compartido ({note.sharedWith?.length ?? 0})</span>
+                      <span className="truncate">
+                        Compartido ({note.sharedWith?.length ?? 0})
+                      </span>
                     </>
                   ) : (
                     <>
@@ -801,7 +805,7 @@ export default function NoteBoardPage() {
                         className="text-grayscale-10"
                         aria-hidden
                       />
-                      <span>Privado</span>
+                      <span className="truncate">Privado</span>
                     </>
                   )}
                 </button>
@@ -869,7 +873,7 @@ export default function NoteBoardPage() {
         <div
           role="toolbar"
           aria-label="Agregar al tablero"
-          className="sticky top-14 z-20 -mx-1 flex items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--card-border)] bg-grayscale-1/95 p-1.5 shadow-[0_6px_20px_-12px_rgba(28,22,16,0.16)] backdrop-blur-md xl:top-2 dark:border-white/[0.09] dark:bg-[#1b1b1a]/95 dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.65)]"
+          className="sticky top-14 z-20 -mx-1 flex items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--card-border)] bg-grayscale-1/95 p-1.5 shadow-[0_6px_20px_-12px_rgba(28,22,16,0.16)] backdrop-blur-md [scrollbar-width:none] xl:top-2 dark:border-white/[0.09] dark:bg-[#1b1b1a]/95 dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.65)] [&::-webkit-scrollbar]:hidden"
         >
           <span className="section-label hidden px-2.5 font-mono uppercase tracking-[0.06em] sm:inline">
             Agregar
@@ -881,7 +885,7 @@ export default function NoteBoardPage() {
               type="button"
               disabled={!note}
               onClick={() => void handleAdd(type)}
-              className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-transparent px-3 text-[12.5px] font-medium text-grayscale-11 transition-[background-color,border-color,color,transform] duration-150 hover:border-grayscale-4 hover:bg-grayscale-2 hover:text-grayscale-12 active:scale-[0.97] disabled:opacity-50 dark:hover:border-white/[0.1] dark:hover:bg-[#252522]"
+              className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-transparent px-2.5 text-[12px] font-medium text-grayscale-11 transition-[background-color,border-color,color,transform] duration-150 hover:border-grayscale-4 hover:bg-grayscale-2 hover:text-grayscale-12 active:scale-[0.97] disabled:opacity-50 sm:px-3 sm:text-[12.5px] dark:hover:border-white/[0.1] dark:hover:bg-[#252522]"
             >
               <Icon size={15} className="text-grayscale-10" aria-hidden />
               {label}
@@ -1305,7 +1309,7 @@ function BoardBlock({
                 e.currentTarget.blur();
               }
             }}
-            className="min-w-0 flex-1 cursor-text select-text bg-transparent text-[12.5px] font-semibold tracking-[-0.01em] text-grayscale-12 placeholder:font-mono placeholder:text-[11px] placeholder:font-medium placeholder:uppercase placeholder:tracking-[0.06em] placeholder:text-grayscale-9 outline-none"
+            className="min-w-0 flex-1 cursor-text select-text bg-transparent text-[11.5px] font-semibold tracking-[-0.01em] text-grayscale-12 placeholder:font-mono placeholder:text-[11px] placeholder:font-medium placeholder:uppercase placeholder:tracking-[0.06em] placeholder:text-grayscale-9 outline-none sm:text-[12.5px]"
           />
         ) : (
           <span
@@ -2159,7 +2163,7 @@ function FileBlockCard({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="surface-soft group/file relative flex items-center gap-2.5 p-2.5 transition-colors hover:border-grayscale-5">
+      <div className="surface-soft group/file relative flex items-center gap-2 p-2 transition-colors hover:border-grayscale-5 sm:gap-2.5 sm:p-2.5">
         {isAudio && onPlayAudio ? (
           <button
             type="button"
@@ -2252,7 +2256,7 @@ function FileBlockCard({
                 onClick={onPlayAudio}
                 title={`Reproducir ${displayName}`}
                 aria-label={`Reproducir ${displayName}`}
-                className="flex size-7.5 cursor-pointer items-center justify-center rounded-lg bg-grayscale-12 text-grayscale-1 shadow-2xs transition-[background-color,transform] duration-150 hover:bg-grayscale-11 active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-lg bg-grayscale-12 text-grayscale-1 shadow-2xs transition-[background-color,transform] duration-150 hover:bg-grayscale-11 active:scale-[0.95] sm:size-7.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
               >
                 <PlayIcon size={13} weight="fill" aria-hidden />
               </button>
@@ -2262,7 +2266,10 @@ function FileBlockCard({
               onClick={() => void downloadFile(url, displayName)}
               title="Descargar archivo"
               aria-label={`Descargar ${displayName}`}
-              className="flex size-7.5 cursor-pointer items-center justify-center rounded-lg border border-grayscale-4 bg-grayscale-1 text-grayscale-11 shadow-2xs transition-colors hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:bg-[#252522] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
+              className={cn(
+                "flex size-8 cursor-pointer items-center justify-center rounded-lg border border-grayscale-4 bg-grayscale-1 text-grayscale-11 shadow-2xs transition-colors hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 sm:size-7.5 dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:bg-[#252522] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8",
+                isAudio && onPlayAudio && "max-sm:hidden",
+              )}
             >
               <DownloadSimpleIcon size={14} weight="bold" />
             </button>
@@ -2272,7 +2279,7 @@ function FileBlockCard({
               rel="noreferrer"
               title="Abrir en pestaña nueva"
               aria-label={`Abrir ${displayName} en pestaña nueva`}
-              className="flex size-7.5 cursor-pointer items-center justify-center rounded-lg border border-grayscale-4 bg-grayscale-1 text-grayscale-11 shadow-2xs transition-colors hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:bg-[#252522] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
+              className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-grayscale-4 bg-grayscale-1 text-grayscale-11 shadow-2xs transition-colors hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 sm:size-7.5 dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:bg-[#252522] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
             >
               <ArrowSquareOutIcon size={14} />
             </a>
