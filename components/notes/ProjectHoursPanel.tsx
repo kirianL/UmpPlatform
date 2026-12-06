@@ -354,7 +354,7 @@ export default function ProjectHoursPanel({
   return (
     <section
       aria-label="Registro de horas del proyecto"
-      className="list-fade-enter flex flex-col gap-6"
+      className="list-fade-enter flex w-full min-w-0 flex-col gap-6"
     >
       {/* Resumen superior y periodo */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -388,7 +388,7 @@ export default function ProjectHoursPanel({
 
       {/* Selector por artista solo para administradores y usuarios autorizados */}
       {canViewAll && (
-        <div className="card-shell">
+        <div className="card-shell w-full min-w-0">
           <div className="card-panel flex min-h-[54px] flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 sm:px-4">
             <span className="section-label font-mono uppercase tracking-[0.06em]">
               Artista
@@ -543,9 +543,9 @@ export default function ProjectHoursPanel({
       </div>
 
       {/* Espacio de trabajo en 2 columnas: Grafico + Formulario */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+      <div className="grid w-full min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Grafico de actividad apilado */}
-        <section className="card-shell lg:col-span-7">
+        <section className="card-shell min-w-0 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
             <span className="section-label font-mono uppercase tracking-[0.06em]">
               Actividad
@@ -739,7 +739,7 @@ export default function ProjectHoursPanel({
         </section>
 
         {/* Formulario rapido: Sumar horas */}
-        <section className="card-shell lg:col-span-5">
+        <section className="card-shell min-w-0 lg:col-span-5">
           <div className="flex items-center justify-between gap-2 px-4 py-2.5">
             <span className="section-label font-mono uppercase tracking-[0.06em]">
               Sumar horas
