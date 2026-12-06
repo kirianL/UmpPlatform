@@ -965,12 +965,12 @@ export default function NoteBoardPage() {
                         {childFolders.length === 1 ? "carpeta" : "carpetas"}
                       </span>
                     </div>
-                    <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pt-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       {childFolders.map((child) => (
                         <li key={child._id} className="shrink-0">
                           <Link
                             href={`/notas/${child._id}`}
-                            className="card card-hover group flex items-center gap-2.5 py-1.5 pr-3 pl-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
+                            className="group flex items-center gap-2.5 rounded-xl border border-[var(--card-border)] bg-[var(--card-panel-bg)] py-1.5 pr-3 pl-1.5 transition-[background-color,border-color] duration-150 ease-[var(--ease-out-soft)] hover:border-grayscale-5 hover:bg-grayscale-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8 dark:hover:bg-white/[0.04]"
                           >
                             {child.coverUrl ? (
                               // biome-ignore lint/performance/noImgElement: imagen de Convex storage con URL firmada
