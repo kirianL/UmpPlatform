@@ -14,7 +14,8 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
 import Badge from "@/components/public/Badge";
 import Button from "@/components/public/Button";
 import Input from "@/components/public/Input";
@@ -123,6 +124,15 @@ function formatMonthYear(year: number, month: number): string {
   return date.toLocaleDateString("es-MX", { month: "long", year: "numeric" });
 }
 
+function normalizePersonName(value?: string): string {
+  return (value ?? "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ");
+}
+
 function formatDate(iso: string): string {
   return new Date(iso + "T00:00:00").toLocaleDateString("es-MX", {
     day: "numeric",
@@ -180,8 +190,49 @@ const EMPTY_EVENT = {
 };
 
 export default function CalendarioPage() {
+  const auth = useAuth();
   const events = useQuery(api.events.get) ?? [];
   const actorSchedules = useQuery(api.actorSchedules.get) ?? [];
+
+  // El artista con alcance propio solo ve sus llamados asignados, no la agenda del sistema.
+  const normalizedViewerEmail = (auth?.userEmail ?? "").trim().toLowerCase();
+  const isScopedArtist = Boolean(
+    auth &&
+      !auth.isAdmin &&
+      !auth.canViewAllMusicHours &&
+      auth.userRole === "artista" &&
+      normalizedViewerEmail,
+  );
+  const allActors = useQuery(api.actors.get, isScopedArtist ? {} : "skip") as
+    | { _id: string; name: string; email: string }[]
+    | undefined;
+
+  const scopedActorSchedules = useMemo(() => {
+    if (!isScopedArtist) return actorSchedules;
+    const myActors = (allActors ?? []).filter(
+      (actor) => actor.email?.trim().toLowerCase() === normalizedViewerEmail,
+    );
+    const myActorIds = new Set(myActors.map((actor) => String(actor._id)));
+    const myActorNames = new Set(
+      myActors.map((actor) => normalizePersonName(actor.name)),
+    );
+    const viewerName = normalizePersonName(auth?.userName);
+    if (viewerName) myActorNames.add(viewerName);
+    return actorSchedules.filter((schedule) => {
+      if (schedule.actorId && myActorIds.has(String(schedule.actorId))) {
+        return true;
+      }
+      return myActorNames.has(normalizePersonName(schedule.actorName));
+    });
+  }, [
+    isScopedArtist,
+    actorSchedules,
+    allActors,
+    normalizedViewerEmail,
+    auth?.userName,
+  ]);
+
+  const scopedEvents = isScopedArtist ? [] : events;
 
   const createEvent = useMutation(api.events.create);
   const updateEvent = useMutation(api.events.update);
@@ -200,12 +251,18 @@ export default function CalendarioPage() {
     "all",
   );
 
+  useEffect(() => {
+    if (isScopedArtist && activeFilter === "events") {
+      setActiveFilter("all");
+    }
+  }, [isScopedArtist, activeFilter]);
+
   // Combine events and actor schedules based on filter
   const combinedItems = useMemo(() => {
     const list: UnifiedCalendarItem[] = [];
 
     if (activeFilter === "all" || activeFilter === "events") {
-      for (const ev of events) {
+      for (const ev of scopedEvents) {
         list.push({
           id: ev._id,
           source: "event",
@@ -221,7 +278,7 @@ export default function CalendarioPage() {
     }
 
     if (activeFilter === "all" || activeFilter === "actors") {
-      for (const s of actorSchedules) {
+      for (const s of scopedActorSchedules) {
         list.push({
           id: s._id,
           source: "actor",
@@ -244,7 +301,7 @@ export default function CalendarioPage() {
     }
 
     return list;
-  }, [events, actorSchedules, activeFilter]);
+  }, [scopedEvents, scopedActorSchedules, activeFilter]);
 
   // Group items by date for rendering in calendar cells
   const itemsByDate = useMemo(() => {
@@ -388,11 +445,32 @@ export default function CalendarioPage() {
     removeEvent({ id: id as any });
   }
 
-  const filterItems: Segmento<"all" | "events" | "actors">[] = [
-    { id: "all", label: "Todos", count: events.length + actorSchedules.length },
-    { id: "events", label: "Eventos", count: events.length },
-    { id: "actors", label: "Agenda Actores", count: actorSchedules.length },
-  ];
+  const filterItems: Segmento<"all" | "events" | "actors">[] = isScopedArtist
+    ? [
+        {
+          id: "all",
+          label: "Todos",
+          count: scopedActorSchedules.length,
+        },
+        {
+          id: "actors",
+          label: "Mis llamados",
+          count: scopedActorSchedules.length,
+        },
+      ]
+    : [
+        {
+          id: "all",
+          label: "Todos",
+          count: events.length + actorSchedules.length,
+        },
+        { id: "events", label: "Eventos", count: events.length },
+        {
+          id: "actors",
+          label: "Agenda Actores",
+          count: actorSchedules.length,
+        },
+      ];
 
   return (
     <PageContainer size="wide">
@@ -401,7 +479,11 @@ export default function CalendarioPage() {
         <PageHeader
           eyebrow="Operación"
           titulo="Calendario"
-          descripcion="Agenda general de rodajes, llamados de actores, reuniones y post-producción."
+          descripcion={
+            isScopedArtist
+              ? "Tus llamados y actividades asignadas."
+              : "Agenda general de rodajes, llamados de actores, reuniones y post-producción."
+          }
         />
 
         {/* Toolbar & Filters */}
@@ -420,16 +502,18 @@ export default function CalendarioPage() {
               />
             </div>
 
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
-              <Link
-                href="/calendario-actores"
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 font-mono text-xs font-medium text-grayscale-11 transition-colors hover:bg-grayscale-2 hover:text-grayscale-12 sm:w-auto dark:border-grayscale-4 dark:bg-grayscale-2 dark:hover:bg-grayscale-3"
-              >
-                <UsersThreeIcon size={14} />
-                <span>Gestionar Agenda de Actores</span>
-                <ArrowSquareOutIcon size={12} className="text-grayscale-9" />
-              </Link>
-            </div>
+            {!isScopedArtist && (
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+                <Link
+                  href="/calendario-actores"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 font-mono text-xs font-medium text-grayscale-11 transition-colors hover:bg-grayscale-2 hover:text-grayscale-12 sm:w-auto dark:border-grayscale-4 dark:bg-grayscale-2 dark:hover:bg-grayscale-3"
+                >
+                  <UsersThreeIcon size={14} />
+                  <span>Gestionar Agenda de Actores</span>
+                  <ArrowSquareOutIcon size={12} className="text-grayscale-9" />
+                </Link>
+              </div>
+            )}
           </div>
         </div>
 
@@ -554,30 +638,34 @@ export default function CalendarioPage() {
 
             {/* Legend */}
             <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-grayscale-10">
-              <div className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-red-9" />
-                <span>Rodaje</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-orange-9" />
-                <span>Pre-producción</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-violet-9" />
-                <span>Post-producción</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-accent-9" />
-                <span>Reunión</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-green-9" />
-                <span>Entrega</span>
-              </div>
+              {!isScopedArtist && (
+                <>
+                  <div className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-red-9" />
+                    <span>Rodaje</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-orange-9" />
+                    <span>Pre-producción</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-violet-9" />
+                    <span>Post-producción</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-accent-9" />
+                    <span>Reunión</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-green-9" />
+                    <span>Entrega</span>
+                  </div>
+                </>
+              )}
               <div className="flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-indigo-9" />
                 <span className="font-semibold text-indigo-11 dark:text-indigo-9">
-                  Agenda Actores
+                  {isScopedArtist ? "Mis llamados" : "Agenda Actores"}
                 </span>
               </div>
             </div>
@@ -595,14 +683,16 @@ export default function CalendarioPage() {
                   </>
                 )}
               </h2>
-              <Button
-                variant="primary"
-                className="text-xs"
-                onClick={openCreate}
-              >
-                <PlusIcon size={14} weight="bold" />
-                Evento
-              </Button>
+              {!isScopedArtist && (
+                <Button
+                  variant="primary"
+                  className="text-xs"
+                  onClick={openCreate}
+                >
+                  <PlusIcon size={14} weight="bold" />
+                  Evento
+                </Button>
+              )}
             </div>
 
             <div className="flex flex-col gap-3.5 max-h-[500px] overflow-y-auto no-scrollbar pt-1.5">
@@ -670,13 +760,15 @@ export default function CalendarioPage() {
                             ? `Rodaje: ${format12Hour(item.startTime)} - ${format12Hour(item.endTime)}`
                             : "Llamado de elenco"}
                         </span>
-                        <Link
-                          href="/calendario-actores"
-                          className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-indigo-11 hover:text-indigo-12 hover:underline dark:text-indigo-9"
-                        >
-                          <span>Ver en Agenda</span>
-                          <ArrowSquareOutIcon size={12} />
-                        </Link>
+                        {!isScopedArtist && (
+                          <Link
+                            href="/calendario-actores"
+                            className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-indigo-11 hover:text-indigo-12 hover:underline dark:text-indigo-9"
+                          >
+                            <span>Ver en Agenda</span>
+                            <ArrowSquareOutIcon size={12} />
+                          </Link>
+                        )}
                       </div>
                     </div>
                   );
