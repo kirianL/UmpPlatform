@@ -230,7 +230,7 @@ export default function ProjectHoursPanel({
 
   const visibleEntries = useMemo(() => {
     if (showAllHistory) return rangedEntries;
-    return rangedEntries.slice(0, 10);
+    return rangedEntries.slice(0, 6);
   }, [rangedEntries, showAllHistory]);
 
   const groupedHistory = useMemo(() => {
@@ -354,7 +354,7 @@ export default function ProjectHoursPanel({
   return (
     <section
       aria-label="Registro de horas del proyecto"
-      className="list-fade-enter flex w-full min-w-0 flex-col gap-6"
+      className="list-fade-enter flex w-full min-w-0 flex-col gap-4"
     >
       {/* Resumen superior y periodo */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -364,7 +364,7 @@ export default function ProjectHoursPanel({
               value={Math.round(grandTotal * 10) / 10}
               decimals={grandTotalDecimals}
               animateOnMount={false}
-              className="font-mono text-2xl font-bold tracking-tight tabular-nums text-grayscale-12"
+              className="font-mono text-xl font-bold tracking-tight tabular-nums text-grayscale-12"
             />
             <span className="font-mono text-xs font-medium text-grayscale-9">
               h
@@ -389,7 +389,7 @@ export default function ProjectHoursPanel({
       {/* Selector por artista solo para administradores y usuarios autorizados */}
       {canViewAll && (
         <div className="card-shell w-full min-w-0">
-          <div className="card-panel flex min-h-[54px] flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 sm:px-4">
+          <div className="card-panel flex min-h-11 flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 sm:px-4">
             <span className="section-label font-mono uppercase tracking-[0.06em]">
               Artista
             </span>
@@ -479,7 +479,7 @@ export default function ProjectHoursPanel({
       )}
 
       {/* 4 tarjetas editoriales base-main sin cajas de iconos ni efectos neon */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {HOURS_CATEGORIES.map((category) => {
           const value = Math.round(categoryTotals[category.id] * 10) / 10;
           const decimals = Number.isInteger(value) ? 0 : 1;
@@ -491,7 +491,7 @@ export default function ProjectHoursPanel({
 
           return (
             <div key={category.id} className="card-shell flex min-w-0 flex-col">
-              <div className="card-panel flex min-w-0 flex-1 flex-col justify-between gap-3 px-3.5 py-3.5 sm:px-4 sm:py-4">
+              <div className="card-panel flex min-w-0 flex-1 flex-col justify-between gap-2 px-3 py-2.5 sm:px-3.5 sm:py-3">
                 <div className="flex min-w-0 items-center gap-2">
                   <span
                     aria-hidden
@@ -510,7 +510,7 @@ export default function ProjectHoursPanel({
                     value={value}
                     decimals={decimals}
                     animateOnMount={false}
-                    className="font-mono text-2xl font-bold leading-tight tracking-tight tabular-nums text-grayscale-12 sm:text-[26px]"
+                    className="font-mono text-xl font-bold leading-tight tracking-tight tabular-nums text-grayscale-12 sm:text-2xl"
                   />
                   <span className="font-mono text-xs font-medium text-grayscale-9">
                     h
@@ -531,7 +531,7 @@ export default function ProjectHoursPanel({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 px-3.5 py-2 font-mono text-[11px] tabular-nums text-grayscale-9 sm:px-4">
+              <div className="flex items-center justify-between gap-2 px-3 py-1.5 font-mono text-[10.5px] tabular-nums text-grayscale-9 sm:px-3.5">
                 <span>{sharePct}%</span>
                 <span>
                   {movCount} {movCount === 1 ? "registro" : "registros"}
@@ -543,10 +543,10 @@ export default function ProjectHoursPanel({
       </div>
 
       {/* Espacio de trabajo en 2 columnas: Grafico + Formulario */}
-      <div className="grid w-full min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-12">
+      <div className="grid w-full min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-12">
         {/* Grafico de actividad apilado */}
         <section className="card-shell min-w-0 lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
             <span className="section-label font-mono uppercase tracking-[0.06em]">
               Actividad
             </span>
@@ -588,7 +588,7 @@ export default function ProjectHoursPanel({
             </div>
           </div>
 
-          <figure className="card-panel flex flex-col gap-5 p-4 sm:p-5">
+          <figure className="card-panel flex flex-col gap-3 p-3.5 sm:p-4">
             <figcaption className="sr-only">
               Distribución de horas en el periodo seleccionado:{" "}
               {HOURS_CATEGORIES.map(
@@ -673,7 +673,7 @@ export default function ProjectHoursPanel({
                           : ""}
                       </span>
 
-                      <div className="flex h-32 w-full max-w-10 items-end justify-center sm:h-36">
+                      <div className="flex h-24 w-full max-w-10 items-end justify-center sm:h-28">
                         {bucket.total > 0 ? (
                           <div
                             style={{ height: `${barPct}%` }}
@@ -740,7 +740,7 @@ export default function ProjectHoursPanel({
 
         {/* Formulario rapido: Sumar horas */}
         <section className="card-shell min-w-0 lg:col-span-5">
-          <div className="flex items-center justify-between gap-2 px-4 py-2.5">
+          <div className="flex items-center justify-between gap-2 px-4 py-2">
             <span className="section-label font-mono uppercase tracking-[0.06em]">
               Sumar horas
             </span>
@@ -753,11 +753,11 @@ export default function ProjectHoursPanel({
             </span>
           </div>
 
-          <div className="card-panel p-4 sm:p-5">
+          <div className="card-panel p-3.5 sm:p-4">
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="flex flex-col gap-4"
+              className="flex flex-col gap-3"
             >
               {canViewAll &&
                 selectedArtist === null &&
@@ -795,7 +795,7 @@ export default function ProjectHoursPanel({
                       <label
                         key={cat.id}
                         className={cn(
-                          "relative flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-[var(--ease-out-soft)] active:scale-[0.96] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sand-8",
+                          "relative flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-[var(--ease-out-soft)] active:scale-[0.96] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sand-8",
                           selected
                             ? "border-transparent bg-grayscale-12 text-grayscale-1"
                             : "border-[var(--card-border)] bg-[var(--card-panel-bg)] text-grayscale-11 hover:border-grayscale-5 hover:text-grayscale-12",
@@ -998,7 +998,7 @@ export default function ProjectHoursPanel({
             </span>
           </div>
 
-          {rangedEntries.length > 10 && (
+          {rangedEntries.length > 6 && (
             <button
               type="button"
               onClick={() => setShowAllHistory((prev) => !prev)}
@@ -1018,7 +1018,7 @@ export default function ProjectHoursPanel({
               <div className="h-9 w-full animate-pulse rounded-md bg-grayscale-3" />
             </div>
           ) : groupedHistory.length === 0 ? (
-            <div className="px-4 py-8 text-center text-xs text-grayscale-9">
+            <div className="px-4 py-6 text-center text-xs text-grayscale-9">
               {selectedArtist
                 ? `${selectedArtist.name} aún no tiene movimientos registrados en este periodo.`
                 : !canViewAll
@@ -1032,7 +1032,7 @@ export default function ProjectHoursPanel({
                   key={group.date}
                   className="border-t border-[var(--card-divider)] first:border-t-0"
                 >
-                  <div className="flex items-center justify-between gap-2 border-b border-[var(--card-divider)] bg-[var(--card-shell-bg)]/60 px-4 py-1.5">
+                  <div className="flex items-center justify-between gap-2 border-b border-[var(--card-divider)] bg-[var(--card-shell-bg)]/60 px-4 py-1">
                     <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.05em] text-grayscale-10">
                       {group.heading}
                     </span>
@@ -1060,7 +1060,7 @@ export default function ProjectHoursPanel({
                       return (
                         <li
                           key={entry._id}
-                          className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-grayscale-2/40 dark:hover:bg-white/[0.02]"
+                          className="flex items-center justify-between gap-3 px-4 py-2 transition-colors hover:bg-grayscale-2/40 dark:hover:bg-white/[0.02]"
                         >
                           <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
