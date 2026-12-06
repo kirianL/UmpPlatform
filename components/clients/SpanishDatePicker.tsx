@@ -96,10 +96,10 @@ export default function SpanishDatePicker({
       <button
         type="button"
         onClick={handleOpenPicker}
-        className="absolute right-2 text-grayscale-9 hover:text-grayscale-12 cursor-pointer p-1"
+        className="absolute right-2 flex size-6 cursor-pointer items-center justify-center rounded-md text-grayscale-9 transition-colors hover:bg-grayscale-3 hover:text-grayscale-12"
         title="Seleccionar fecha (DD-MM-AAAA)"
       >
-        <CalendarDotsIcon size={16} />
+        <CalendarDotsIcon size={15} />
       </button>
       <input
         ref={hiddenInputRef}

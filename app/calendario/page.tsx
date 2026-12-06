@@ -22,6 +22,12 @@ import Modal from "@/components/public/Modal";
 import Select from "@/components/public/Select";
 import { EVENT_TYPE_LABELS } from "@/lib/mock-data";
 import PageContainer from "@/components/public/PageContainer";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import {
+  SegmentedControl,
+  type Segmento,
+} from "@/components/ui/SegmentedControl";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { cn } from "@/helpers/classname-helper";
@@ -382,81 +388,56 @@ export default function CalendarioPage() {
     removeEvent({ id: id as any });
   }
 
+  const filterItems: Segmento<"all" | "events" | "actors">[] = [
+    { id: "all", label: "Todos", count: events.length + actorSchedules.length },
+    { id: "events", label: "Eventos", count: events.length },
+    { id: "actors", label: "Agenda Actores", count: actorSchedules.length },
+  ];
+
   return (
     <PageContainer size="wide">
-      <div className="flex flex-col gap-6">
+      <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-1">
-          <h1 className="font-mono text-xl font-bold uppercase text-grayscale-12">
-            Calendario
-          </h1>
-          <p className="text-sm text-grayscale-10">
-            Agenda general de rodajes, llamados de actores, reuniones y post-producción
-          </p>
-        </div>
+        <PageHeader
+          eyebrow="Operación"
+          titulo="Calendario"
+          descripcion="Agenda general de rodajes, llamados de actores, reuniones y post-producción."
+        />
 
         {/* Toolbar & Filters */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-grayscale-3 bg-grayscale-2 p-3 dark:border-grayscale-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center gap-1 font-mono text-xs font-bold uppercase text-grayscale-10 shrink-0">
-              <FunnelSimpleIcon size={14} />
-              Filtrar:
-            </span>
-            <div className="inline-flex rounded-lg border border-grayscale-4 bg-grayscale-1 p-0.5 dark:border-grayscale-5 dark:bg-grayscale-3">
-              <button
-                type="button"
-                onClick={() => setActiveFilter("all")}
-                className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-mono font-medium transition-colors cursor-pointer",
-                  activeFilter === "all"
-                    ? "bg-grayscale-12 text-grayscale-1 font-bold shadow-xs dark:bg-grayscale-1 dark:text-grayscale-12"
-                    : "text-grayscale-10 hover:text-grayscale-12",
-                )}
+        <div className="card-shell">
+          <div className="card-panel flex flex-col gap-3 px-5 py-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="section-label flex shrink-0 items-center gap-1 font-mono uppercase tracking-[0.06em]">
+                <FunnelSimpleIcon size={14} />
+                Filtrar
+              </span>
+              <SegmentedControl
+                ariaLabel="Filtrar agenda"
+                value={activeFilter}
+                onChange={setActiveFilter}
+                items={filterItems}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+              <Link
+                href="/calendario-actores"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 font-mono text-xs font-medium text-grayscale-11 transition-colors hover:bg-grayscale-2 hover:text-grayscale-12 sm:w-auto dark:border-grayscale-4 dark:bg-grayscale-2 dark:hover:bg-grayscale-3"
               >
-                Todos ({events.length + actorSchedules.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveFilter("events")}
-                className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-mono font-medium transition-colors cursor-pointer",
-                  activeFilter === "events"
-                    ? "bg-grayscale-12 text-grayscale-1 font-bold shadow-xs dark:bg-grayscale-1 dark:text-grayscale-12"
-                    : "text-grayscale-10 hover:text-grayscale-12",
-                )}
-              >
-                Eventos ({events.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveFilter("actors")}
-                className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-mono font-medium transition-colors cursor-pointer",
-                  activeFilter === "actors"
-                    ? "bg-grayscale-12 text-grayscale-1 font-bold shadow-xs dark:bg-grayscale-1 dark:text-grayscale-12"
-                    : "text-grayscale-10 hover:text-grayscale-12",
-                )}
-              >
-                Agenda Actores ({actorSchedules.length})
-              </button>
+                <UsersThreeIcon size={14} />
+                <span>Gestionar Agenda de Actores</span>
+                <ArrowSquareOutIcon size={12} className="text-grayscale-9" />
+              </Link>
             </div>
           </div>
-
-          <Link
-            href="/calendario-actores"
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 text-xs font-mono font-medium text-grayscale-11 transition-colors hover:bg-grayscale-3 hover:text-grayscale-12 dark:border-grayscale-5 dark:bg-grayscale-3 dark:hover:bg-grayscale-4"
-          >
-            <UsersThreeIcon size={14} />
-            <span>Gestionar Agenda de Actores</span>
-            <ArrowSquareOutIcon size={12} className="text-grayscale-9" />
-          </Link>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Calendar Grid Section */}
           <div className="flex flex-col gap-4 lg:col-span-2">
             <div className="flex items-center justify-between">
-              <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-grayscale-10">
+              <h2 className="section-label font-mono uppercase tracking-[0.06em]">
                 {formatMonthYear(year, month)}
               </h2>
               <div className="flex items-center gap-1">
@@ -496,13 +477,13 @@ export default function CalendarioPage() {
             </div>
 
             {/* Calendar Sheet */}
-            <div className="rounded-xl border border-grayscale-3 bg-grayscale-2 p-1 dark:border-grayscale-4">
-              <div className="grid grid-cols-7 text-center font-mono text-[10px] font-bold uppercase text-grayscale-9 py-2 border-b border-grayscale-3 dark:border-grayscale-4/50">
+            <div className="card-shell p-1.5">
+              <div className="grid grid-cols-7 border-b border-grayscale-4 py-2 text-center font-mono text-[10px] font-bold uppercase text-grayscale-9">
                 {WEEKDAYS.map((day) => (
                   <div key={day}>{day}</div>
                 ))}
               </div>
-              <div className="grid grid-cols-7 gap-1 mt-1">
+              <div className="mt-1 grid grid-cols-7 gap-1">
                 {calendarCells.map(({ dateString, dayNum, isCurrentMonth }) => {
                   const dayItems = itemsByDate[dateString] || [];
                   const isSelected = selectedDate === dateString;
@@ -519,7 +500,7 @@ export default function CalendarioPage() {
                       type="button"
                       onClick={() => setSelectedDate(dateString)}
                       className={cn(
-                        "relative flex flex-col gap-1 rounded-lg border p-1 text-left min-h-[72px] transition-all cursor-pointer transform-gpu hover:scale-[1.02] hover:z-10",
+                        "relative flex flex-col gap-1 rounded-lg border p-1 text-left min-h-[72px] transition-[background-color,border-color,color,box-shadow,transform] cursor-pointer transform-gpu hover:scale-[1.02] hover:z-10",
                         isCurrentMonth
                           ? isSelected
                             ? "border-accent-7 bg-accent-2/10 shadow-sm"
@@ -605,8 +586,14 @@ export default function CalendarioPage() {
           {/* Agenda / Events List for Selected Day */}
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-grayscale-10">
-                Agenda {selectedDate && `· ${formatDate(selectedDate)}`}
+              <h2 className="section-label flex items-center gap-2 font-mono uppercase tracking-[0.06em]">
+                <span>Agenda</span>
+                {selectedDate && (
+                  <>
+                    <span aria-hidden className="h-3 w-px bg-grayscale-4" />
+                    <span>{formatDate(selectedDate)}</span>
+                  </>
+                )}
               </h2>
               <Button
                 variant="primary"
@@ -618,13 +605,13 @@ export default function CalendarioPage() {
               </Button>
             </div>
 
-            <div className="flex flex-col gap-3 max-h-[500px] overflow-y-auto no-scrollbar pt-1.5">
+            <div className="flex flex-col gap-3.5 max-h-[500px] overflow-y-auto no-scrollbar pt-1.5">
               {selectedDayItems.map((item) => {
                 if (item.source === "actor") {
                   return (
                     <div
                       key={`actor-${item.id}`}
-                      className="group relative flex flex-col gap-2.5 rounded-xl border border-indigo-6/40 bg-indigo-2/15 p-4 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-6 dark:border-indigo-5/30 dark:bg-indigo-3/10"
+                      className="group relative flex flex-col gap-2.5 rounded-xl border border-indigo-6/40 bg-indigo-2/15 p-4 shadow-xs transition-[background-color,border-color,color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-indigo-6 dark:border-indigo-5/30 dark:bg-indigo-3/10"
                     >
                       <div className="flex items-center justify-between gap-2 border-b border-indigo-4/30 pb-2 dark:border-indigo-5/20">
                         <span className="font-mono text-xs font-bold text-indigo-11 dark:text-indigo-9 flex items-center gap-1">
@@ -698,7 +685,7 @@ export default function CalendarioPage() {
                 return (
                   <div
                     key={item.id}
-                    className="group relative flex flex-col gap-3 rounded-xl border border-grayscale-3 bg-grayscale-1 p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-6 dark:border-grayscale-4 dark:bg-grayscale-3"
+                    className="card card-hover group relative flex flex-col gap-3 p-4"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-xs text-grayscale-9">
@@ -744,18 +731,11 @@ export default function CalendarioPage() {
               })}
 
               {selectedDayItems.length === 0 && (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-grayscale-3 py-16 text-center dark:border-grayscale-4">
-                  <CalendarDotsIcon
-                    size={32}
-                    className="text-grayscale-8 mb-2"
-                  />
-                  <p className="text-xs font-mono uppercase font-bold text-grayscale-8">
-                    Sin eventos
-                  </p>
-                  <p className="text-[11px] text-grayscale-9 mt-1">
-                    No hay eventos o llamados de actores para este día.
-                  </p>
-                </div>
+                <EmptyState
+                  icon={CalendarDotsIcon}
+                  titulo="Sin eventos"
+                  descripcion="No hay eventos o llamados de actores para este día."
+                />
               )}
             </div>
           </div>

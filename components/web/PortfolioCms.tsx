@@ -15,9 +15,9 @@ import { useMemo, useState } from "react";
 import Badge from "@/components/public/Badge";
 import Button from "@/components/public/Button";
 import ConfirmModal from "@/components/public/ConfirmModal";
-import EmptyState from "@/components/public/EmptyState";
 import Input from "@/components/public/Input";
 import Select from "@/components/public/Select";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/helpers/classname-helper";
@@ -258,7 +258,7 @@ export default function PortfolioCms() {
       category: form.category,
       year: form.year,
       client: form.client,
-      deliverables: form.deliverablesList.join(" · "),
+      deliverables: form.deliverablesList.join(", "),
       status: form.status,
       coverStorageId: form.coverStorageId,
       videoYoutubeId: parseVideoSource(form.videoInput).youtubeId || undefined,
@@ -321,12 +321,12 @@ export default function PortfolioCms() {
         </div>
 
         <div className="mb-6">
-          <h2 className="text-xl font-semibold text-grayscale-12">
+          <h2 className="titulo-pagina text-grayscale-12">
             {editingId ? "Editar proyecto" : "Nuevo proyecto"}
           </h2>
-          <p className="mt-1 text-sm text-grayscale-9">
-            Lo que publiques aquí se muestra en la landing en
-            /portfolio/{form.slug || "slug"}.
+          <p className="mt-1 text-sm text-grayscale-10">
+            Lo que publiques aquí se muestra en la landing en /portfolio/
+            {form.slug || "slug"}.
           </p>
         </div>
 
@@ -371,7 +371,7 @@ export default function PortfolioCms() {
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="portfolio-excerpt"
-                className="text-xs font-medium font-mono uppercase text-grayscale-10"
+                className="section-label font-mono uppercase tracking-[0.06em]"
               >
                 Extracto
               </label>
@@ -381,13 +381,13 @@ export default function PortfolioCms() {
                 onChange={(event) => patchForm({ excerpt: event.target.value })}
                 rows={3}
                 placeholder="Una línea para la ficha. Opcional."
-                className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-2 text-sm text-grayscale-12 outline-none transition-all duration-200 focus:border-accent-8 focus:ring-2 focus:ring-accent-8/30 dark:border-grayscale-5 dark:bg-grayscale-3"
+                className="campo w-full px-3 py-2 text-sm text-grayscale-12 outline-none"
               />
             </div>
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="portfolio-lead"
-                className="text-xs font-medium font-mono uppercase text-grayscale-10"
+                className="section-label font-mono uppercase tracking-[0.06em]"
               >
                 Párrafo de apertura
               </label>
@@ -397,13 +397,13 @@ export default function PortfolioCms() {
                 onChange={(event) => patchForm({ lead: event.target.value })}
                 rows={4}
                 placeholder="El texto que abre la ficha del proyecto."
-                className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-2 text-sm text-grayscale-12 outline-none transition-all duration-200 focus:border-accent-8 focus:ring-2 focus:ring-accent-8/30 dark:border-grayscale-5 dark:bg-grayscale-3"
+                className="campo w-full px-3 py-2 text-sm text-grayscale-12 outline-none"
               />
             </div>
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="portfolio-story"
-                className="text-xs font-medium font-mono uppercase text-grayscale-10"
+                className="section-label font-mono uppercase tracking-[0.06em]"
               >
                 Historia
               </label>
@@ -415,13 +415,13 @@ export default function PortfolioCms() {
                 }
                 rows={7}
                 placeholder="Separa cada párrafo con una línea en blanco."
-                className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-2 text-sm text-grayscale-12 outline-none transition-all duration-200 focus:border-accent-8 focus:ring-2 focus:ring-accent-8/30 dark:border-grayscale-5 dark:bg-grayscale-3"
+                className="campo w-full px-3 py-2 text-sm text-grayscale-12 outline-none"
               />
             </div>
 
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-medium font-mono uppercase text-grayscale-10">
+                <p className="section-label font-mono uppercase tracking-[0.06em]">
                   Créditos
                 </p>
                 <button
@@ -490,12 +490,12 @@ export default function PortfolioCms() {
 
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium font-mono uppercase text-grayscale-10">
+              <span className="section-label font-mono uppercase tracking-[0.06em]">
                 Imagen de portada
               </span>
               <label
                 className={cn(
-                  "flex min-h-40 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-grayscale-4 bg-grayscale-2 text-center dark:border-grayscale-5",
+                  "flex min-h-40 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-grayscale-5 bg-grayscale-2 text-center transition-colors hover:border-grayscale-8 dark:border-grayscale-4",
                   form.coverPreview && "border-solid p-0",
                 )}
               >
@@ -504,6 +504,8 @@ export default function PortfolioCms() {
                   <img
                     src={form.coverPreview}
                     alt="Portada del proyecto"
+                    loading="lazy"
+                    decoding="async"
                     className="h-48 w-full object-cover"
                   />
                 ) : (
@@ -557,7 +559,7 @@ export default function PortfolioCms() {
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="portfolio-new-service"
-                  className="text-xs font-medium font-mono uppercase text-grayscale-10"
+                  className="section-label font-mono uppercase tracking-[0.06em]"
                 >
                   Servicios
                 </label>
@@ -581,7 +583,7 @@ export default function PortfolioCms() {
                       <button
                         type="button"
                         onClick={() => removeService(index)}
-                        className="flex size-3.5 cursor-pointer items-center justify-center rounded-full text-grayscale-8 hover:bg-red-3 hover:text-red-11"
+                        className="flex size-3.5 cursor-pointer items-center justify-center rounded-md text-grayscale-8 hover:bg-red-3 hover:text-red-11"
                         aria-label={`Eliminar ${service}`}
                       >
                         <XIcon size={10} weight="bold" />
@@ -605,7 +607,7 @@ export default function PortfolioCms() {
                     }
                   }}
                   placeholder="Ej: Dron, Dirección, Colorización..."
-                  className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-2 text-sm text-grayscale-12 outline-none transition-all duration-200 focus:border-accent-8 focus:ring-2 focus:ring-accent-8/30 dark:border-grayscale-5 dark:bg-grayscale-3"
+                  className="campo w-full px-3 py-2 text-sm text-grayscale-12 outline-none"
                 />
                 <button
                   type="button"
@@ -633,7 +635,7 @@ export default function PortfolioCms() {
                       key={sug}
                       type="button"
                       onClick={() => addService(sug)}
-                      className="cursor-pointer rounded-full border border-dashed border-grayscale-4 px-2 py-0.5 text-[10px] font-mono text-grayscale-9 transition-colors hover:border-grayscale-6 hover:bg-grayscale-2 hover:text-grayscale-12"
+                      className="cursor-pointer rounded-md border border-dashed border-grayscale-4 px-2 py-0.5 text-[10px] font-mono text-grayscale-9 transition-colors hover:border-grayscale-6 hover:bg-grayscale-2 hover:text-grayscale-12"
                     >
                       + {sug}
                     </button>
@@ -680,7 +682,7 @@ export default function PortfolioCms() {
 
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium font-mono uppercase text-grayscale-10">
+                <span className="section-label font-mono uppercase tracking-[0.06em]">
                   Galería
                 </span>
                 <span className="text-[11px] font-mono text-grayscale-8">
@@ -698,6 +700,8 @@ export default function PortfolioCms() {
                       <img
                         src={item.preview}
                         alt={item.alt || `Foto ${index + 1}`}
+                        loading="lazy"
+                        decoding="async"
                         className="h-24 w-full object-cover"
                       />
                       <button
@@ -715,9 +719,7 @@ export default function PortfolioCms() {
               <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-grayscale-4 bg-grayscale-1 px-3 py-5 text-grayscale-8 hover:border-grayscale-5 dark:border-grayscale-5 dark:bg-grayscale-3">
                 <ImageIcon size={16} />
                 <span className="text-xs">
-                  {uploading === "gallery"
-                    ? "Subiendo..."
-                    : "Agregar fotos"}
+                  {uploading === "gallery" ? "Subiendo..." : "Agregar fotos"}
                 </span>
                 <input
                   type="file"
@@ -744,9 +746,9 @@ export default function PortfolioCms() {
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-grayscale-9">
+        <p className="text-sm text-grayscale-10">
           {publishedCount} publicados en la landing
-          {projects ? ` · ${projects.length} en total` : ""}
+          {projects ? ` / ${projects.length} en total` : ""}
         </p>
         <Button type="button" onClick={openCreate}>
           <PlusIcon size={14} weight="bold" />
@@ -759,16 +761,16 @@ export default function PortfolioCms() {
           {Array.from({ length: 3 }).map((_, index) => (
             <div
               key={`skeleton-${index}`}
-              className="h-64 animate-pulse rounded-xl bg-grayscale-3"
+              className="card-shell h-64 animate-pulse"
             />
           ))}
         </div>
       ) : projects.length === 0 ? (
         <EmptyState
-          icon={<SquaresFourIcon size={28} />}
-          title="Todavía no hay proyectos"
-          description="Crea el primero. Al publicarlo, la landing lo mostrará en /portfolio."
-          action={
+          icon={SquaresFourIcon}
+          titulo="Todavía no hay proyectos"
+          descripcion="Crea el primero. Al publicarlo, la landing lo mostrará en /portfolio."
+          accion={
             <Button type="button" onClick={openCreate}>
               Nuevo proyecto
             </Button>
@@ -779,23 +781,25 @@ export default function PortfolioCms() {
           {projects.map((project) => (
             <article
               key={project._id}
-              className="flex flex-col overflow-hidden rounded-xl border border-grayscale-3 bg-grayscale-2 dark:border-grayscale-4"
+              className="card-shell flex flex-col p-1.5"
             >
-              <div className="relative h-40 bg-grayscale-3">
+              <div className="relative h-40 overflow-hidden rounded-lg bg-grayscale-3">
                 {project.coverUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={project.coverUrl}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-grayscale-7">
+                  <div className="flex h-full items-center justify-center text-grayscale-8">
                     <ImageIcon size={28} />
                   </div>
                 )}
               </div>
-              <div className="flex flex-1 flex-col gap-3 p-3.5">
+              <div className="card-panel mt-1.5 flex flex-1 flex-col gap-3 rounded-t-lg p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <Badge
                     variant={
@@ -804,8 +808,10 @@ export default function PortfolioCms() {
                   >
                     {project.status === "publicado" ? "Publicado" : "Borrador"}
                   </Badge>
-                  <span className="text-[11px] font-mono uppercase text-grayscale-8">
-                    {project.category} · {project.year}
+                  <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase text-grayscale-9">
+                    <span>{project.category}</span>
+                    <span aria-hidden className="h-3 w-px bg-grayscale-4" />
+                    <span>{project.year}</span>
                   </span>
                 </div>
                 <h3 className="line-clamp-2 text-sm font-semibold text-grayscale-12">

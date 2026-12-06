@@ -5,6 +5,8 @@ import {
   ArrowSquareOutIcon,
   ArrowsInLineHorizontalIcon,
   ArrowsOutLineHorizontalIcon,
+  ArrowUUpLeftIcon,
+  ArrowUUpRightIcon,
   CameraIcon,
   CaretLeftIcon,
   CaretRightIcon,
@@ -25,6 +27,7 @@ import {
   LinkSimpleIcon,
   ListChecksIcon,
   LockKeyIcon,
+  PlayIcon,
   PlusIcon,
   SpinnerGapIcon,
   TableIcon,
@@ -35,6 +38,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { useMutation, useQuery } from "convex/react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -46,13 +50,24 @@ import {
   pluralize,
   useNotesAuth,
 } from "@/components/notes/notes-helpers";
-import ProjectAccessModal from "@/components/notes/ProjectAccessModal";
+import RichTextBlockEditor from "@/components/notes/RichTextBlockEditor";
+import { type AudioTrack, isAudioFile } from "@/components/public/audio-utils";
 import ConfirmModal from "@/components/public/ConfirmModal";
 import EmptyState from "@/components/public/EmptyState";
 import PageContainer from "@/components/public/PageContainer";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/helpers/classname-helper";
+
+const ProjectAccessModal = dynamic(
+  () => import("@/components/notes/ProjectAccessModal"),
+  { ssr: false },
+);
+
+const FullscreenAudioPlayer = dynamic(
+  () => import("@/components/public/FullscreenAudioPlayer"),
+  { ssr: false },
+);
 
 type TableData = {
   columns: string[];
@@ -66,6 +81,41 @@ type Block = Doc<"noteBlocks"> & {
   tableData?: TableData;
 };
 type ChecklistItem = NonNullable<Doc<"noteBlocks">["checklist"]>[number];
+
+type BlockPatch = {
+  content?: string;
+  fileName?: string;
+  url?: string;
+  checklist?: ChecklistItem[];
+  tableData?: TableData;
+  wide?: boolean;
+};
+
+type BoardHistoryEntry =
+  | {
+      kind: "update";
+      blockId: Id<"noteBlocks">;
+      prev: BlockPatch;
+      next: BlockPatch;
+      label: string;
+    }
+  | {
+      kind: "delete";
+      index: number;
+      deletedId: Id<"noteBlocks">;
+      block: {
+        type: "text" | "heading" | "checklist" | "table" | "link";
+        content?: string;
+        fileName?: string;
+        url?: string;
+        checklist?: ChecklistItem[];
+        tableData?: TableData;
+        wide?: boolean;
+      };
+      label: string;
+    };
+
+const MAX_BOARD_HISTORY = 30;
 
 const BLOCK_TYPES: {
   type: BlockType;
@@ -161,12 +211,57 @@ export default function NoteBoardPage() {
   const [focusId, setFocusId] = useState<Id<"noteBlocks"> | null>(null);
   const [deleteId, setDeleteId] = useState<Id<"noteBlocks"> | null>(null);
   const [accessModalOpen, setAccessModalOpen] = useState(false);
+  const [activeAudioId, setActiveAudioId] = useState<string | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [canBoardUndo, setCanBoardUndo] = useState(false);
+  const [canBoardRedo, setCanBoardRedo] = useState(false);
+  const [undoToast, setUndoToast] = useState<{
+    message: string;
+    canUndo?: boolean;
+  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const genericFileInputRef = useRef<HTMLInputElement>(null);
   const coverFileInputRef = useRef<HTMLInputElement>(null);
   const migratedRef = useRef(false);
+  const boardUndoRef = useRef<BoardHistoryEntry[]>([]);
+  const boardRedoRef = useRef<BoardHistoryEntry[]>([]);
+  const applyingHistoryRef = useRef(false);
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function syncHistoryFlags() {
+    setCanBoardUndo(boardUndoRef.current.length > 0);
+    setCanBoardRedo(boardRedoRef.current.length > 0);
+  }
+
+  function showUndoToast(toast: { message: string; canUndo?: boolean }) {
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+    setUndoToast(toast);
+    toastTimeoutRef.current = setTimeout(() => {
+      toastTimeoutRef.current = null;
+      setUndoToast(null);
+    }, 4000);
+  }
+
+  function pushBoardUndo(entry: BoardHistoryEntry) {
+    const next = [...boardUndoRef.current, entry];
+    if (next.length > MAX_BOARD_HISTORY) {
+      next.shift();
+    }
+    boardUndoRef.current = next;
+    boardRedoRef.current = [];
+    syncHistoryFlags();
+  }
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
+    };
+  }, []);
 
   async function handleCoverFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -212,6 +307,261 @@ export default function NoteBoardPage() {
     const rest = list.filter((b) => !localOrder.includes(b._id));
     return [...ordered, ...rest];
   }, [board?.blocks, localOrder]);
+
+  const blocksRef = useRef<Block[]>(blocks);
+  blocksRef.current = blocks;
+
+  const activeAudioIdRef = useRef<string | null>(null);
+  activeAudioIdRef.current = activeAudioId;
+
+  const audioTracks = useMemo<AudioTrack[]>(() => {
+    const list: AudioTrack[] = [];
+    for (const block of blocks) {
+      if (block.type === "file") {
+        const url = block.fileUrl || block.imageUrl;
+        if (url && isAudioFile(block.fileName, block.fileType, url)) {
+          list.push({
+            id: block._id,
+            url,
+            title: block.fileName || block.content || "Audio adjunto",
+            fileName: block.fileName,
+            fileSize: block.fileSize,
+            fileType: block.fileType,
+            note:
+              block.fileName &&
+              block.content &&
+              block.content !== block.fileName
+                ? block.content
+                : undefined,
+          });
+        }
+      } else if (
+        block.type === "link" &&
+        block.url &&
+        isAudioFile(block.content, undefined, block.url)
+      ) {
+        list.push({
+          id: block._id,
+          url: block.url,
+          title: block.content || hostnameOf(block.url),
+          fileName: block.content || undefined,
+        });
+      }
+    }
+    return list;
+  }, [blocks]);
+
+  const playableAudioIds = useMemo(
+    () => new Set(audioTracks.map((track) => track.id)),
+    [audioTracks],
+  );
+
+  const activeAudioIndex = activeAudioId
+    ? audioTracks.findIndex((track) => track.id === activeAudioId)
+    : -1;
+
+  function handleUpdateBlock(block: Block, patch: BlockPatch) {
+    const prev: BlockPatch = {};
+    if (patch.content !== undefined) {
+      prev.content = block.content ?? "";
+    }
+    if (patch.fileName !== undefined) {
+      prev.fileName = block.fileName ?? "";
+    }
+    if (patch.url !== undefined) {
+      prev.url = block.url ?? "";
+    }
+    if (patch.checklist !== undefined) {
+      prev.checklist = (block.checklist ?? []).map((item) => ({ ...item }));
+    }
+    if (patch.tableData !== undefined) {
+      prev.tableData = block.tableData
+        ? {
+            columns: [...block.tableData.columns],
+            rows: block.tableData.rows.map((r) => [...r]),
+          }
+        : {
+            columns: ["Columna 1", "Columna 2", "Columna 3"],
+            rows: [
+              ["", "", ""],
+              ["", "", ""],
+              ["", "", ""],
+            ],
+          };
+    }
+    if (patch.wide !== undefined) {
+      prev.wide = Boolean(block.wide);
+    }
+
+    if (
+      !applyingHistoryRef.current &&
+      JSON.stringify(prev) !== JSON.stringify(patch)
+    ) {
+      pushBoardUndo({
+        kind: "update",
+        blockId: block._id,
+        prev,
+        next: patch,
+        label: TYPE_LABEL[block.type],
+      });
+    }
+
+    updateBlock({ id: block._id, ...patch, ...authArgs }).catch(() =>
+      setError("No se pudo guardar el cambio."),
+    );
+  }
+
+  async function handleBoardUndo() {
+    if (applyingHistoryRef.current) return;
+    const stack = boardUndoRef.current;
+    if (stack.length === 0) return;
+    const entry = stack[stack.length - 1];
+    boardUndoRef.current = stack.slice(0, -1);
+    syncHistoryFlags();
+
+    applyingHistoryRef.current = true;
+    try {
+      if (entry.kind === "update") {
+        await updateBlock({
+          id: entry.blockId,
+          ...entry.prev,
+          ...authArgs,
+        });
+        boardRedoRef.current = [
+          ...boardRedoRef.current.slice(-(MAX_BOARD_HISTORY - 1)),
+          entry,
+        ];
+        syncHistoryFlags();
+        showUndoToast({ message: "Cambio deshecho" });
+      } else {
+        const newId = await addBlock({
+          noteId,
+          ...entry.block,
+          ...authArgs,
+        });
+        const currentIds = blocksRef.current
+          .map((b) => b._id)
+          .filter((id) => id !== newId);
+        const insertAt = Math.min(entry.index, currentIds.length);
+        const orderedIds = [...currentIds];
+        orderedIds.splice(insertAt, 0, newId);
+
+        setLocalOrder(orderedIds);
+        try {
+          await reorderBlocks({ noteId, orderedIds, ...authArgs });
+        } finally {
+          setLocalOrder(null);
+        }
+
+        const remapEntry = (item: BoardHistoryEntry): BoardHistoryEntry => {
+          if (item.kind === "update" && item.blockId === entry.deletedId) {
+            return { ...item, blockId: newId };
+          }
+          if (item.kind === "delete" && item.deletedId === entry.deletedId) {
+            return { ...item, deletedId: newId };
+          }
+          return item;
+        };
+
+        boardUndoRef.current = boardUndoRef.current.map(remapEntry);
+        boardRedoRef.current = [
+          ...boardRedoRef.current
+            .map(remapEntry)
+            .slice(-(MAX_BOARD_HISTORY - 1)),
+          { ...entry, deletedId: newId },
+        ];
+        syncHistoryFlags();
+        showUndoToast({ message: "Celda restaurada" });
+      }
+    } catch {
+      setError("No se pudo deshacer el cambio.");
+    } finally {
+      applyingHistoryRef.current = false;
+    }
+  }
+
+  async function handleBoardRedo() {
+    if (applyingHistoryRef.current) return;
+    const redoStack = boardRedoRef.current;
+    if (redoStack.length === 0) return;
+    const entry = redoStack[redoStack.length - 1];
+    boardRedoRef.current = redoStack.slice(0, -1);
+    syncHistoryFlags();
+
+    applyingHistoryRef.current = true;
+    try {
+      if (entry.kind === "update") {
+        await updateBlock({
+          id: entry.blockId,
+          ...entry.next,
+          ...authArgs,
+        });
+        boardUndoRef.current = [
+          ...boardUndoRef.current.slice(-(MAX_BOARD_HISTORY - 1)),
+          entry,
+        ];
+        syncHistoryFlags();
+        showUndoToast({ message: "Cambio rehecho" });
+      } else {
+        const currentIndex = blocksRef.current.findIndex(
+          (b) => b._id === entry.deletedId,
+        );
+        await removeBlock({ id: entry.deletedId, ...authArgs });
+        boardUndoRef.current = [
+          ...boardUndoRef.current.slice(-(MAX_BOARD_HISTORY - 1)),
+          {
+            ...entry,
+            index: currentIndex >= 0 ? currentIndex : entry.index,
+          },
+        ];
+        syncHistoryFlags();
+        showUndoToast({ message: "Celda eliminada", canUndo: true });
+      }
+    } catch {
+      setError("No se pudo rehacer el cambio.");
+    } finally {
+      applyingHistoryRef.current = false;
+    }
+  }
+
+  const undoHandlerRef = useRef<() => Promise<void>>(async () => {});
+  const redoHandlerRef = useRef<() => Promise<void>>(async () => {});
+  undoHandlerRef.current = handleBoardUndo;
+  redoHandlerRef.current = handleBoardRedo;
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (activeAudioIdRef.current !== null) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest("input, textarea, [contenteditable='true']") ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.altKey &&
+        e.key.toLowerCase() === "z" &&
+        !e.shiftKey
+      ) {
+        e.preventDefault();
+        void undoHandlerRef.current();
+        return;
+      }
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.altKey &&
+        ((e.key.toLowerCase() === "z" && e.shiftKey) ||
+          e.key.toLowerCase() === "y")
+      ) {
+        e.preventDefault();
+        void redoHandlerRef.current();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   // Proyectos creados con la version anterior: pasar su contenido a bloques.
   useEffect(() => {
@@ -271,8 +621,7 @@ export default function NoteBoardPage() {
     for (const file of files) {
       try {
         const isImage = file.type.startsWith("image/");
-        const targetType: BlockType =
-          forceType ?? (isImage ? "image" : "file");
+        const targetType: BlockType = forceType ?? (isImage ? "image" : "file");
 
         const uploadUrl = await generateUploadUrl();
         const res = await fetch(uploadUrl, {
@@ -304,6 +653,7 @@ export default function NoteBoardPage() {
   // Pegar archivos o imagenes desde el portapapeles en cualquier parte del tablero.
   useEffect(() => {
     function onPaste(e: ClipboardEvent) {
+      if (activeAudioIdRef.current !== null) return;
       const target = e.target as HTMLElement | null;
       if (target?.closest("input, textarea")) return;
       const files = [...(e.clipboardData?.files ?? [])];
@@ -386,9 +736,14 @@ export default function NoteBoardPage() {
           <div className="flex items-center justify-between gap-3">
             <Link
               href="/notas"
-              className="inline-flex w-fit items-center gap-1.5 rounded-md py-1 font-mono text-xs font-semibold uppercase text-grayscale-11 transition-colors hover:text-grayscale-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-8"
+              className="group inline-flex w-fit items-center gap-1.5 rounded-md py-1 text-[12px] font-medium text-grayscale-10 transition-colors duration-150 hover:text-grayscale-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
             >
-              <ArrowLeftIcon size={13} weight="bold" aria-hidden />
+              <ArrowLeftIcon
+                size={12}
+                weight="bold"
+                aria-hidden
+                className="transition-transform duration-150 ease-[var(--ease-out-soft)] group-hover:-translate-x-0.5"
+              />
               Proyectos
             </Link>
 
@@ -398,7 +753,7 @@ export default function NoteBoardPage() {
                   type="button"
                   onClick={() => coverFileInputRef.current?.click()}
                   disabled={uploadingCover}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-grayscale-4 bg-grayscale-1/90 px-3 py-1.5 font-mono text-xs font-medium text-grayscale-11 transition-colors hover:border-grayscale-6 hover:text-grayscale-12 hover:bg-grayscale-2 dark:bg-grayscale-2/90 dark:hover:bg-grayscale-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-8 disabled:opacity-50"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 font-mono text-[11.5px] font-medium text-grayscale-11 shadow-[0_1px_2px_rgba(28,22,16,0.04)] transition-[background-color,border-color,color,transform] duration-150 hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 active:scale-[0.97] disabled:opacity-50 dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:border-white/[0.18] dark:hover:bg-[#252522]"
                   title={
                     note.coverUrl
                       ? "Cambiar foto de portada"
@@ -418,22 +773,34 @@ export default function NoteBoardPage() {
                 <button
                   type="button"
                   onClick={() => setAccessModalOpen(true)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-grayscale-4 bg-grayscale-1/90 px-3 py-1.5 font-mono text-xs font-medium text-grayscale-11 transition-colors hover:border-grayscale-6 hover:text-grayscale-12 hover:bg-grayscale-2 dark:bg-grayscale-2/90 dark:hover:bg-grayscale-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-8"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 font-mono text-[11.5px] font-medium text-grayscale-11 shadow-[0_1px_2px_rgba(28,22,16,0.04)] transition-[background-color,border-color,color,transform] duration-150 hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 active:scale-[0.97] dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:border-white/[0.18] dark:hover:bg-[#252522]"
                   title="Configurar permisos de visibilidad"
                 >
                   {note.visibility === "all" ? (
                     <>
-                      <GlobeSimpleIcon size={14} className="text-grayscale-11" aria-hidden />
+                      <GlobeSimpleIcon
+                        size={14}
+                        className="text-grayscale-11"
+                        aria-hidden
+                      />
                       <span>Equipo</span>
                     </>
                   ) : note.visibility === "selected" ? (
                     <>
-                      <UsersIcon size={14} className="text-accent-11" aria-hidden />
+                      <UsersIcon
+                        size={14}
+                        className="text-accent-11"
+                        aria-hidden
+                      />
                       <span>Compartido ({note.sharedWith?.length ?? 0})</span>
                     </>
                   ) : (
                     <>
-                      <LockKeyIcon size={14} className="text-grayscale-10" aria-hidden />
+                      <LockKeyIcon
+                        size={14}
+                        className="text-grayscale-10"
+                        aria-hidden
+                      />
                       <span>Privado</span>
                     </>
                   )}
@@ -463,7 +830,7 @@ export default function NoteBoardPage() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") e.currentTarget.blur();
                 }}
-                className="w-full rounded-md bg-transparent text-xl sm:text-2xl font-bold text-grayscale-12 tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-accent-8/40"
+                className="titulo-pagina w-full rounded-md bg-transparent text-grayscale-12 outline-none focus-visible:ring-2 focus-visible:ring-sand-7/40"
               />
               <label htmlFor="project-description" className="sr-only">
                 Descripción del proyecto
@@ -482,9 +849,9 @@ export default function NoteBoardPage() {
                     });
                   }
                 }}
-                className="w-full max-w-2xl rounded-md bg-transparent text-sm text-grayscale-11 placeholder:text-grayscale-9 outline-none text-pretty focus-visible:ring-2 focus-visible:ring-accent-8/40"
+                className="w-full max-w-2xl rounded-md bg-transparent text-[13px] leading-relaxed text-grayscale-10 placeholder:text-grayscale-8 outline-none text-pretty focus-visible:ring-2 focus-visible:ring-sand-7/40"
               />
-              <p className="flex flex-wrap gap-x-4 font-mono text-[11px] font-medium uppercase text-grayscale-10 tabular-nums pt-0.5">
+              <p className="section-label flex flex-wrap gap-x-4 pt-0.5 font-mono uppercase tracking-[0.06em] tabular-nums">
                 <span>{pluralize(blocks.length, "elemento", "elementos")}</span>
                 <span>
                   Editado el {formatShortDate(note.updatedAt || note.createdAt)}
@@ -502,9 +869,9 @@ export default function NoteBoardPage() {
         <div
           role="toolbar"
           aria-label="Agregar al tablero"
-          className="sticky top-14 xl:top-2 z-20 -mx-1 flex items-center gap-1.5 overflow-x-auto rounded-xl border border-grayscale-4 bg-grayscale-1/95 p-1.5 shadow-sm backdrop-blur dark:border-grayscale-5 dark:bg-grayscale-2/95"
+          className="sticky top-14 z-20 -mx-1 flex items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--card-border)] bg-grayscale-1/95 p-1.5 shadow-[0_6px_20px_-12px_rgba(28,22,16,0.16)] backdrop-blur-md xl:top-2 dark:border-white/[0.09] dark:bg-[#1b1b1a]/95 dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.65)]"
         >
-          <span className="hidden sm:inline px-2.5 font-mono text-[11px] font-bold uppercase text-grayscale-10">
+          <span className="section-label hidden px-2.5 font-mono uppercase tracking-[0.06em] sm:inline">
             Agregar
           </span>
           {BLOCK_TYPES.map(({ type, label, icon: Icon }) => (
@@ -514,21 +881,47 @@ export default function NoteBoardPage() {
               type="button"
               disabled={!note}
               onClick={() => void handleAdd(type)}
-              className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-3 text-xs font-semibold text-grayscale-12 transition-colors hover:border-grayscale-4 hover:bg-grayscale-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-8 active:scale-[0.97] disabled:opacity-50 dark:hover:border-grayscale-5 dark:hover:bg-grayscale-3"
+              className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-transparent px-3 text-[12.5px] font-medium text-grayscale-11 transition-[background-color,border-color,color,transform] duration-150 hover:border-grayscale-4 hover:bg-grayscale-2 hover:text-grayscale-12 active:scale-[0.97] disabled:opacity-50 dark:hover:border-white/[0.1] dark:hover:bg-[#252522]"
             >
-              <Icon size={16} className="text-grayscale-11" aria-hidden />
+              <Icon size={15} className="text-grayscale-10" aria-hidden />
               {label}
             </button>
           ))}
-          {uploads > 0 && (
-            <span
-              role="status"
-              className="ml-auto flex shrink-0 items-center gap-1.5 px-2.5 font-mono text-[11px] font-bold uppercase text-grayscale-11"
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {uploads > 0 && (
+              <span
+                role="status"
+                className="section-label flex shrink-0 items-center gap-1.5 px-2.5 font-mono uppercase tracking-[0.06em] text-grayscale-11"
+              >
+                <SpinnerGapIcon
+                  size={13}
+                  className="animate-spin"
+                  aria-hidden
+                />
+                Subiendo {uploads}
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={!canBoardUndo}
+              onClick={() => void handleBoardUndo()}
+              title="Deshacer último cambio (Ctrl+Z)"
+              aria-label="Deshacer último cambio"
+              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-transparent text-grayscale-11 transition-[background-color,border-color,color,opacity] duration-150 hover:border-grayscale-4 hover:bg-grayscale-2 hover:text-grayscale-12 disabled:pointer-events-none disabled:opacity-40 dark:hover:border-white/[0.1] dark:hover:bg-[#252522]"
             >
-              <SpinnerGapIcon size={13} className="animate-spin" aria-hidden />
-              Subiendo {uploads}
-            </span>
-          )}
+              <ArrowUUpLeftIcon size={15} aria-hidden />
+            </button>
+            <button
+              type="button"
+              disabled={!canBoardRedo}
+              onClick={() => void handleBoardRedo()}
+              title="Rehacer último cambio (Ctrl+Shift+Z)"
+              aria-label="Rehacer último cambio"
+              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-transparent text-grayscale-11 transition-[background-color,border-color,color,opacity] duration-150 hover:border-grayscale-4 hover:bg-grayscale-2 hover:text-grayscale-12 disabled:pointer-events-none disabled:opacity-40 dark:hover:border-white/[0.1] dark:hover:bg-[#252522]"
+            >
+              <ArrowUUpRightIcon size={15} aria-hidden />
+            </button>
+          </div>
           <input
             ref={fileInputRef}
             type="file"
@@ -555,7 +948,7 @@ export default function NoteBoardPage() {
         {error && (
           <div
             role="alert"
-            className="flex items-center justify-between gap-3 rounded-lg border border-red-6 bg-red-2 px-3 py-2 text-xs font-medium text-red-11"
+            className="flex items-center justify-between gap-3 rounded-xl border border-red-6 bg-red-2 px-3.5 py-2.5 text-xs font-medium text-red-11 dark:border-red-7/60 dark:bg-red-3/40"
           >
             {error}
             <button
@@ -570,13 +963,14 @@ export default function NoteBoardPage() {
         )}
 
         {note && blocks.length === 0 && uploads === 0 ? (
-          <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-grayscale-4 bg-grayscale-2/70 px-6 py-14 text-center dark:bg-grayscale-2/50">
+          <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-grayscale-5 bg-grayscale-2/60 px-6 py-14 text-center dark:border-white/[0.12] dark:bg-[#131312]/70">
             <div className="flex flex-col gap-1">
               <p className="text-sm font-semibold text-grayscale-12">
                 El tablero está vacío
               </p>
-              <p className="text-xs text-grayscale-11 text-pretty">
-                Empezá con una celda de texto, o arrastrá y pegá archivos o imágenes acá.
+              <p className="text-[13px] text-grayscale-10 text-pretty">
+                Empezá con una celda de texto, o arrastrá y pegá archivos o
+                imágenes acá.
               </p>
             </div>
             <div className="flex flex-wrap justify-center gap-2">
@@ -585,9 +979,9 @@ export default function NoteBoardPage() {
                   key={type}
                   type="button"
                   onClick={() => void handleAdd(type)}
-                  className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 text-xs font-semibold text-grayscale-12 transition-colors hover:border-grayscale-6 hover:bg-grayscale-2 dark:bg-grayscale-3"
+                  className="flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-grayscale-4 bg-grayscale-1 px-3 text-xs font-medium text-grayscale-12 shadow-[0_1px_2px_rgba(28,22,16,0.04)] transition-colors hover:border-grayscale-5 hover:bg-grayscale-2 dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:bg-[#252522]"
                 >
-                  <Icon size={15} className="text-grayscale-11" aria-hidden />
+                  <Icon size={15} className="text-grayscale-10" aria-hidden />
                   {label}
                 </button>
               ))}
@@ -617,19 +1011,24 @@ export default function NoteBoardPage() {
                 }}
                 onMove={(delta) => moveBlock(block._id, delta)}
                 onDelete={() => setDeleteId(block._id)}
-                onUpdate={(patch) =>
-                  updateBlock({ id: block._id, ...patch, ...authArgs }).catch(
-                    () => setError("No se pudo guardar el cambio."),
-                  )
+                onUpdate={(patch) => handleUpdateBlock(block, patch)}
+                onPlayAudio={
+                  playableAudioIds.has(block._id)
+                    ? () => setActiveAudioId(block._id)
+                    : undefined
                 }
               />
             ))}
             {Array.from({ length: uploads }, (_, i) => (
               <li
                 key={`upload-${i}`}
-                className="flex aspect-[4/3] items-center justify-center rounded-xl border border-dashed border-grayscale-5 bg-grayscale-2 text-grayscale-8"
+                className="flex aspect-[4/3] items-center justify-center rounded-2xl border border-dashed border-grayscale-5 bg-grayscale-2 text-grayscale-8 dark:border-white/[0.12] dark:bg-[#131312]"
               >
-                <SpinnerGapIcon size={20} className="animate-spin" aria-hidden />
+                <SpinnerGapIcon
+                  size={20}
+                  className="animate-spin"
+                  aria-hidden
+                />
                 <span className="sr-only">Subiendo archivo</span>
               </li>
             ))}
@@ -638,7 +1037,7 @@ export default function NoteBoardPage() {
                 <button
                   type="button"
                   onClick={() => void handleAdd("text")}
-                  className="flex min-h-24 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-grayscale-5 bg-grayscale-1/60 p-4 text-xs font-semibold text-grayscale-11 transition-all hover:border-grayscale-7 hover:bg-grayscale-2 hover:text-grayscale-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-8 dark:bg-grayscale-2/60"
+                  className="flex min-h-24 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-grayscale-5 bg-grayscale-2/40 p-4 text-xs font-medium text-grayscale-10 transition-colors hover:border-grayscale-6 hover:bg-grayscale-2 hover:text-grayscale-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8 dark:border-white/[0.12] dark:bg-[#131312]/50 dark:hover:bg-[#1b1b1a]"
                 >
                   <PlusIcon size={15} weight="bold" aria-hidden />
                   Nueva celda
@@ -649,7 +1048,7 @@ export default function NoteBoardPage() {
         )}
 
         {fileDragging && (
-          <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-2xl border-2 border-dashed border-accent-8 bg-accent-2/70 backdrop-blur-sm animate-backdrop">
+          <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-2xl border-2 border-dashed border-accent-8 bg-accent-2/70 backdrop-blur-sm animate-audio-backdrop">
             <p className="flex items-center gap-2 font-mono text-sm font-bold uppercase text-accent-11">
               <FileArrowUpIcon size={18} aria-hidden />
               Soltá para agregar archivos o imágenes
@@ -667,21 +1066,113 @@ export default function NoteBoardPage() {
           confirmText="Eliminar celda"
           onConfirm={async () => {
             if (!deleteId) return;
+            const currentIndex = blocks.findIndex((b) => b._id === deleteId);
+            const targetBlock =
+              currentIndex >= 0 ? blocks[currentIndex] : undefined;
+            if (
+              targetBlock &&
+              targetBlock.type !== "image" &&
+              targetBlock.type !== "file"
+            ) {
+              pushBoardUndo({
+                kind: "delete",
+                index: currentIndex,
+                deletedId: targetBlock._id,
+                block: {
+                  type: targetBlock.type,
+                  content: targetBlock.content,
+                  fileName: targetBlock.fileName,
+                  url: targetBlock.url,
+                  checklist: targetBlock.checklist
+                    ? targetBlock.checklist.map((item) => ({ ...item }))
+                    : undefined,
+                  tableData: targetBlock.tableData
+                    ? {
+                        columns: [...targetBlock.tableData.columns],
+                        rows: targetBlock.tableData.rows.map((r) => [...r]),
+                      }
+                    : undefined,
+                  wide: targetBlock.wide,
+                },
+                label: TYPE_LABEL[targetBlock.type],
+              });
+              showUndoToast({ message: "Celda eliminada", canUndo: true });
+            }
             await removeBlock({ id: deleteId, ...authArgs });
             setDeleteId(null);
           }}
         />
 
-        {note && (isAdmin || note.ownerEmail === userEmail) && (
-          <ProjectAccessModal
-            open={accessModalOpen}
-            onOpenChange={setAccessModalOpen}
-            projectId={note._id}
-            projectTitle={note.title}
-            currentVisibility={note.visibility}
-            currentSharedWith={note.sharedWith}
-            actorEmail={userEmail || ""}
-            isAdmin={isAdmin}
+        {undoToast && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-5 right-5 z-40 card-shell px-3.5 py-2 flex items-center gap-3 text-xs"
+          >
+            <span className="font-medium text-grayscale-12">
+              {undoToast.message}
+            </span>
+            {undoToast.canUndo && canBoardUndo && (
+              <button
+                type="button"
+                onClick={() => void handleBoardUndo()}
+                className="cursor-pointer font-mono text-[11px] font-bold uppercase tracking-wider text-accent-11 hover:underline underline-offset-2"
+              >
+                Deshacer
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (toastTimeoutRef.current) {
+                  clearTimeout(toastTimeoutRef.current);
+                  toastTimeoutRef.current = null;
+                }
+                setUndoToast(null);
+              }}
+              aria-label="Cerrar aviso"
+              className="flex size-6 cursor-pointer items-center justify-center rounded-md text-grayscale-10 transition-colors hover:bg-grayscale-3 hover:text-grayscale-12 dark:hover:bg-white/[0.08]"
+            >
+              <XIcon size={12} weight="bold" aria-hidden />
+            </button>
+          </div>
+        )}
+
+        {note &&
+          accessModalOpen &&
+          (isAdmin || note.ownerEmail === userEmail) && (
+            <ProjectAccessModal
+              open={accessModalOpen}
+              onOpenChange={setAccessModalOpen}
+              projectId={note._id}
+              projectTitle={note.title}
+              currentVisibility={note.visibility}
+              currentSharedWith={note.sharedWith}
+              actorEmail={userEmail || ""}
+              isAdmin={isAdmin}
+            />
+          )}
+
+        {activeAudioIndex >= 0 && (
+          <FullscreenAudioPlayer
+            open
+            tracks={audioTracks}
+            currentIndex={activeAudioIndex}
+            onSelectIndex={(index) => {
+              const nextTrack = audioTracks[index];
+              if (nextTrack) {
+                setActiveAudioId(nextTrack.id);
+              }
+            }}
+            onClose={() => setActiveAudioId(null)}
+            projectTitle={note?.title}
+            backLabel="Volver"
+            onDownload={(audioTrack) => {
+              void downloadFile(
+                audioTrack.url,
+                audioTrack.fileName || audioTrack.title,
+              );
+            }}
           />
         )}
 
@@ -699,15 +1190,6 @@ export default function NoteBoardPage() {
 
 /* ---------- Celda ---------- */
 
-type BlockPatch = {
-  content?: string;
-  fileName?: string;
-  url?: string;
-  checklist?: ChecklistItem[];
-  tableData?: TableData;
-  wide?: boolean;
-};
-
 function BoardBlock({
   block,
   isFirst,
@@ -722,6 +1204,7 @@ function BoardBlock({
   onMove,
   onDelete,
   onUpdate,
+  onPlayAudio,
 }: {
   block: Block;
   isFirst: boolean;
@@ -736,9 +1219,15 @@ function BoardBlock({
   onMove: (delta: number) => void;
   onDelete: () => void;
   onUpdate: (patch: BlockPatch) => void;
+  onPlayAudio?: () => void;
 }) {
   const [handleArmed, setHandleArmed] = useState(false);
   const isHeading = block.type === "heading";
+  const isTable = block.type === "table";
+  const canEditHeaderTitle = block.type !== "heading" && block.type !== "file";
+  const headerTitleValue = isTable
+    ? (block.content ?? "")
+    : (block.fileName ?? "");
   const canWiden = !isHeading;
 
   return (
@@ -765,32 +1254,69 @@ function BoardBlock({
         onDropBlock();
       }}
       className={cn(
-        "group/block relative flex flex-col rounded-xl transition-[opacity,box-shadow,border-color] duration-150",
+        "group/block relative flex flex-col transition-[opacity,box-shadow,border-color] duration-150",
         isHeading
           ? "col-span-full mt-4 first:mt-0 pt-2"
-          : "border border-grayscale-4 bg-grayscale-1 hover:border-grayscale-6 focus-within:border-grayscale-6 shadow-xs dark:bg-grayscale-2",
+          : "card-shell focus-within:border-grayscale-6 dark:focus-within:border-white/[0.18]",
         block.wide && canWiden && "sm:col-span-2",
         dragging && "opacity-40",
-        dropTarget && "ring-2 ring-accent-8 ring-offset-2 ring-offset-grayscale-1",
+        dropTarget &&
+          "ring-2 ring-sand-8 ring-offset-2 ring-offset-grayscale-1",
       )}
     >
       <div
         onPointerDown={() => setHandleArmed(true)}
         onPointerUp={() => setHandleArmed(false)}
         className={cn(
-          "flex min-h-9 cursor-grab items-center gap-1 pl-3 pr-1 active:cursor-grabbing select-none",
-          isHeading ? "pl-0" : "border-b border-grayscale-3 dark:border-grayscale-4",
+          "flex min-h-9 cursor-grab items-center gap-1 pl-3.5 pr-1.5 active:cursor-grabbing select-none",
+          isHeading && "pl-0",
         )}
         title="Arrastrá para reordenar"
       >
-        <span
-          className={cn(
-            "font-mono text-[10px] font-bold uppercase text-grayscale-10",
-            isHeading && "sr-only",
-          )}
-        >
-          {TYPE_LABEL[block.type]}
-        </span>
+        {canEditHeaderTitle ? (
+          <input
+            type="text"
+            aria-label="Título de la celda"
+            title="Clic para editar el título"
+            draggable={false}
+            key={`${block._id}-title-${block.updatedAt}-${headerTitleValue}`}
+            defaultValue={headerTitleValue}
+            placeholder={TYPE_LABEL[block.type]}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              setHandleArmed(false);
+            }}
+            onMouseDown={(e) => e.stopPropagation()}
+            onDragStart={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            onBlur={(e) => {
+              const trimmed = e.target.value.trim();
+              e.target.value = trimmed;
+              if (trimmed !== headerTitleValue.trim()) {
+                onUpdate(
+                  isTable ? { content: trimmed } : { fileName: trimmed },
+                );
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.currentTarget.blur();
+              }
+            }}
+            className="min-w-0 flex-1 cursor-text select-text bg-transparent text-[12.5px] font-semibold tracking-[-0.01em] text-grayscale-12 placeholder:font-mono placeholder:text-[11px] placeholder:font-medium placeholder:uppercase placeholder:tracking-[0.06em] placeholder:text-grayscale-9 outline-none"
+          />
+        ) : (
+          <span
+            className={cn(
+              "section-label font-mono uppercase tracking-[0.06em]",
+              isHeading && "sr-only",
+            )}
+          >
+            {TYPE_LABEL[block.type]}
+          </span>
+        )}
         <div
           className={cn(
             "ml-auto flex items-center gap-0.5 transition-opacity",
@@ -861,26 +1387,30 @@ function BoardBlock({
         </div>
       </div>
 
-      <div className={cn(!isHeading && "p-3.5")}>
+      <div
+        className={cn(
+          !isHeading &&
+            "rounded-t-[1rem] border-t border-[var(--card-divider)] bg-[var(--card-panel-bg)] p-3.5",
+        )}
+      >
         {block.type === "text" && (
-          <AutoResizeTextarea
-            aria-label="Texto de la celda"
+          <RichTextBlockEditor
+            blockId={block._id}
+            updatedAt={block.updatedAt}
+            content={block.content}
             autoFocus={autoFocus}
-            key={`${block._id}-${block.updatedAt}`}
-            defaultValue={block.content ?? ""}
-            placeholder="Escribí notas o ideas acá..."
-            onBlur={(e) => {
-              if (e.target.value !== (block.content ?? "")) {
-                onUpdate({ content: e.target.value });
-              }
-            }}
-            className="min-h-16 w-full bg-transparent text-sm leading-relaxed text-grayscale-12 placeholder:text-grayscale-9 outline-none whitespace-pre-wrap break-words"
+            onUpdate={onUpdate}
           />
         )}
 
         {block.type === "heading" && (
-          <div className="flex items-center gap-2 border-b-2 border-grayscale-4 pb-2 transition-colors focus-within:border-accent-8 dark:border-grayscale-5">
-            <TextTIcon size={16} weight="bold" className="text-grayscale-10 shrink-0" aria-hidden />
+          <div className="flex items-center gap-2 border-b border-[var(--card-divider)] pb-2 transition-colors focus-within:border-sand-8">
+            <TextTIcon
+              size={16}
+              weight="bold"
+              className="text-grayscale-10 shrink-0"
+              aria-hidden
+            />
             <input
               aria-label="Título de la sección"
               autoFocus={autoFocus}
@@ -923,6 +1453,7 @@ function BoardBlock({
                     src={block.imageUrl}
                     alt={block.content || "Imagen del tablero"}
                     loading="lazy"
+                    decoding="async"
                     draggable={false}
                     className="w-full object-cover transition-transform duration-200 group-hover/img:scale-[1.01]"
                   />
@@ -941,7 +1472,7 @@ function BoardBlock({
                     }}
                     title="Descargar imagen"
                     aria-label="Descargar imagen"
-                    className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-grayscale-4 bg-grayscale-1/90 text-grayscale-11 backdrop-blur shadow-sm transition-colors hover:border-grayscale-6 hover:text-grayscale-12 hover:bg-grayscale-2 dark:bg-grayscale-2/90 dark:hover:bg-grayscale-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-8"
+                    className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-grayscale-4 bg-grayscale-1/90 text-grayscale-11 shadow-sm backdrop-blur transition-colors hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 dark:border-white/[0.1] dark:bg-[#1b1b1a]/90 dark:hover:bg-[#252522] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
                   >
                     <DownloadSimpleIcon size={15} weight="bold" />
                   </button>
@@ -951,7 +1482,7 @@ function BoardBlock({
                     rel="noreferrer"
                     title="Abrir en pestaña nueva"
                     aria-label="Abrir en pestaña nueva"
-                    className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-grayscale-4 bg-grayscale-1/90 text-grayscale-11 backdrop-blur shadow-sm transition-colors hover:border-grayscale-6 hover:text-grayscale-12 hover:bg-grayscale-2 dark:bg-grayscale-2/90 dark:hover:bg-grayscale-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-8"
+                    className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-grayscale-4 bg-grayscale-1/90 text-grayscale-11 shadow-sm backdrop-blur transition-colors hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 dark:border-white/[0.1] dark:bg-[#1b1b1a]/90 dark:hover:bg-[#252522] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
                   >
                     <ArrowSquareOutIcon size={15} />
                   </a>
@@ -999,6 +1530,7 @@ function BoardBlock({
           <FileBlockCard
             block={block}
             onUpdate={(patch) => onUpdate(patch)}
+            onPlayAudio={onPlayAudio}
           />
         )}
 
@@ -1007,14 +1539,12 @@ function BoardBlock({
             block={block}
             autoFocus={autoFocus}
             onChange={(patch) => onUpdate(patch)}
+            onPlayAudio={onPlayAudio}
           />
         )}
 
         {block.type === "table" && (
-          <TableEditor
-            block={block}
-            onChange={(patch) => onUpdate(patch)}
-          />
+          <TableEditor block={block} onChange={(patch) => onUpdate(patch)} />
         )}
       </div>
     </li>
@@ -1045,10 +1575,10 @@ function IconAction({
       onPointerDown={(e) => e.stopPropagation()}
       onClick={onClick}
       className={cn(
-        "flex size-9 sm:size-7 cursor-pointer items-center justify-center rounded-md text-grayscale-11 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-8 disabled:pointer-events-none disabled:opacity-30",
+        "flex size-9 cursor-pointer items-center justify-center rounded-lg text-grayscale-10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8 disabled:pointer-events-none disabled:opacity-30 sm:size-7",
         danger
           ? "hover:bg-red-3 hover:text-red-11"
-          : "hover:bg-grayscale-3 hover:text-grayscale-12 dark:hover:bg-grayscale-4",
+          : "hover:bg-grayscale-3 hover:text-grayscale-12 dark:hover:bg-white/[0.08]",
         className,
       )}
     >
@@ -1090,8 +1620,8 @@ function ChecklistEditor({
             aria-label="Progreso de la lista"
           >
             <div
-              className="h-full rounded-full bg-accent-9 transition-[width] duration-300"
-              style={{ width: `${(done / items.length) * 100}%` }}
+              className="h-full w-full origin-left rounded-full bg-accent-9 transition-transform duration-300"
+              style={{ transform: `scaleX(${done / items.length})` }}
             />
           </div>
           <span className="font-mono text-[11px] font-bold uppercase text-grayscale-11 tabular-nums">
@@ -1157,7 +1687,12 @@ function ChecklistEditor({
         }}
         className="flex items-center gap-2 pt-1"
       >
-        <PlusIcon size={14} weight="bold" className="shrink-0 text-grayscale-10" aria-hidden />
+        <PlusIcon
+          size={14}
+          weight="bold"
+          className="shrink-0 text-grayscale-10"
+          aria-hidden
+        />
         <input
           aria-label="Nuevo elemento de la lista"
           autoFocus={autoFocus}
@@ -1237,35 +1772,24 @@ function TableEditor({
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <input
-          aria-label="Título de la tabla"
-          key={`table-title-${block._id}-${block.content ?? ""}`}
-          defaultValue={block.content ?? ""}
-          placeholder="Nombre de la tabla (opcional)..."
-          onBlur={(e) => {
-            if (e.target.value !== (block.content ?? "")) {
-              onChange({ content: e.target.value });
-            }
-          }}
-          className="bg-transparent text-xs font-semibold text-grayscale-12 placeholder:text-grayscale-9 outline-none flex-1 truncate"
-        />
-        <span className="font-mono text-[10px] uppercase text-grayscale-10 tabular-nums shrink-0">
-          {rows.length} {rows.length === 1 ? "fila" : "filas"} · {columns.length} {columns.length === 1 ? "col" : "cols"}
+      <div className="flex items-center justify-end">
+        <span className="section-label shrink-0 font-mono uppercase tracking-[0.06em] tabular-nums">
+          {rows.length} {rows.length === 1 ? "fila" : "filas"} /{" "}
+          {columns.length} {columns.length === 1 ? "col" : "cols"}
         </span>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-grayscale-4 dark:border-grayscale-5 bg-grayscale-1 dark:bg-grayscale-2 shadow-2xs">
+      <div className="overflow-x-auto rounded-xl border border-[var(--card-border)] bg-[var(--card-panel-bg)] shadow-2xs dark:border-white/[0.1]">
         <table className="w-full border-collapse text-left font-sans text-xs">
           <thead>
-            <tr className="bg-grayscale-2/70 dark:bg-grayscale-3/50 border-b border-grayscale-4 dark:border-grayscale-5">
-              <th className="w-8 min-w-8 p-1 text-center font-mono text-[10px] text-grayscale-9 select-none border-r border-grayscale-4 dark:border-grayscale-5">
+            <tr className="border-b border-[var(--card-divider)] bg-[var(--card-shell-bg)]">
+              <th className="w-8 min-w-8 select-none border-r border-[var(--card-divider)] p-1 text-center font-mono text-[10px] text-grayscale-9">
                 #
               </th>
               {columns.map((col, cIdx) => (
                 <th
                   key={`col-${cIdx}`}
-                  className="group/col relative min-w-28 border-r border-grayscale-4 dark:border-grayscale-5 p-0"
+                  className="group/col relative min-w-28 border-r border-[var(--card-divider)] p-0"
                 >
                   <div className="flex items-center">
                     <input
@@ -1311,9 +1835,9 @@ function TableEditor({
             {rows.map((row, rIdx) => (
               <tr
                 key={`row-${rIdx}`}
-                className="group/row border-b border-grayscale-3 dark:border-grayscale-4 last:border-b-0 hover:bg-grayscale-2/30"
+                className="group/row border-b border-[var(--card-divider)] last:border-b-0 hover:bg-grayscale-2/40 dark:hover:bg-white/[0.03]"
               >
-                <td className="w-8 min-w-8 p-0 text-center font-mono text-[10px] text-grayscale-9 select-none border-r border-grayscale-4 dark:border-grayscale-5 bg-grayscale-2/40 dark:bg-grayscale-3/30">
+                <td className="w-8 min-w-8 select-none border-r border-[var(--card-divider)] bg-[var(--card-shell-bg)] p-0 text-center font-mono text-[10px] text-grayscale-9">
                   <div className="relative flex items-center justify-center size-full py-1.5">
                     <span
                       className={cn(
@@ -1339,7 +1863,7 @@ function TableEditor({
                 {columns.map((_, cIdx) => (
                   <td
                     key={`cell-${rIdx}-${cIdx}`}
-                    className="p-0 border-r border-grayscale-3 dark:border-grayscale-4"
+                    className="border-r border-[var(--card-divider)] p-0"
                   >
                     <input
                       aria-label={`Fila ${rIdx + 1}, columna ${columns[cIdx] || cIdx + 1}`}
@@ -1366,11 +1890,11 @@ function TableEditor({
                           }
                         }
                       }}
-                      className="w-full min-w-28 bg-transparent px-2.5 py-1.5 text-xs text-grayscale-12 outline-none focus:bg-accent-2/30 focus:ring-1 focus:ring-inset focus:ring-accent-8 transition-colors placeholder:text-grayscale-8"
+                      className="w-full min-w-28 bg-transparent px-2.5 py-1.5 text-xs text-grayscale-12 outline-none transition-colors placeholder:text-grayscale-8 focus:bg-grayscale-2/70 focus:ring-1 focus:ring-inset focus:ring-sand-7 dark:focus:bg-white/[0.05]"
                     />
                   </td>
                 ))}
-                <td className="w-8 min-w-8 p-0 bg-grayscale-1 dark:bg-grayscale-2" />
+                <td className="w-8 min-w-8 bg-[var(--card-panel-bg)] p-0" />
               </tr>
             ))}
           </tbody>
@@ -1403,10 +1927,12 @@ function LinkEditor({
   block,
   autoFocus,
   onChange,
+  onPlayAudio,
 }: {
   block: Block;
   autoFocus: boolean;
   onChange: (patch: BlockPatch) => void;
+  onPlayAudio?: () => void;
 }) {
   const [editing, setEditing] = useState(!block.url);
 
@@ -1431,28 +1957,28 @@ function LinkEditor({
           autoFocus={autoFocus || Boolean(block.url)}
           defaultValue={block.url ?? ""}
           placeholder="https://"
-          className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 px-2.5 py-2 text-sm text-grayscale-12 placeholder:text-grayscale-9 outline-none focus-visible:border-accent-8 dark:bg-grayscale-3"
+          className="campo w-full px-2.5 py-2 text-sm text-grayscale-12 outline-none"
         />
         <input
           name="label"
           aria-label="Nombre del enlace"
           defaultValue={block.content ?? ""}
           placeholder="Nombre opcional"
-          className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 px-2.5 py-2 text-sm text-grayscale-12 placeholder:text-grayscale-9 outline-none focus-visible:border-accent-8 dark:bg-grayscale-3"
+          className="campo w-full px-2.5 py-2 text-sm text-grayscale-12 outline-none"
         />
         <div className="flex justify-end gap-1.5">
           {block.url && (
             <button
               type="button"
               onClick={() => setEditing(false)}
-              className="h-9 sm:h-8 cursor-pointer rounded-lg px-3 text-xs font-semibold text-grayscale-11 hover:bg-grayscale-3"
+              className="h-9 cursor-pointer rounded-lg px-3 text-xs font-medium text-grayscale-10 transition-colors hover:bg-grayscale-2 hover:text-grayscale-12 sm:h-8 dark:hover:bg-white/[0.08]"
             >
               Cancelar
             </button>
           )}
           <button
             type="submit"
-            className="h-9 sm:h-8 cursor-pointer rounded-lg bg-grayscale-12 px-3 text-xs font-semibold text-grayscale-1 transition-transform active:scale-[0.97] dark:bg-grayscale-5 dark:text-grayscale-12"
+            className="h-9 cursor-pointer rounded-lg bg-grayscale-12 px-3 text-xs font-medium text-grayscale-1 shadow-[0_1px_2px_rgba(28,22,16,0.14)] transition-[background-color,transform] hover:bg-grayscale-11 active:scale-[0.97] sm:h-8"
           >
             Guardar enlace
           </button>
@@ -1463,7 +1989,7 @@ function LinkEditor({
 
   return (
     <div className="flex items-start gap-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-grayscale-4 bg-grayscale-2 text-grayscale-12 dark:bg-grayscale-3">
+      <div className="icon-tile flex size-9 shrink-0">
         <LinkSimpleIcon size={16} weight="bold" aria-hidden />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -1479,15 +2005,28 @@ function LinkEditor({
           {hostnameOf(block.url)}
         </span>
       </div>
-      <a
-        href={block.url}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Abrir enlace en otra pestaña"
-        className="flex size-9 sm:size-8 shrink-0 items-center justify-center rounded-md text-grayscale-11 transition-colors hover:bg-grayscale-3 hover:text-grayscale-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-8"
-      >
-        <ArrowSquareOutIcon size={15} />
-      </a>
+      <div className="flex shrink-0 items-center gap-1">
+        {onPlayAudio && (
+          <button
+            type="button"
+            onClick={onPlayAudio}
+            title="Reproducir audio"
+            aria-label="Reproducir audio"
+            className="flex size-9 sm:size-8 shrink-0 cursor-pointer items-center justify-center rounded-md bg-grayscale-12 text-grayscale-1 transition-[background-color,transform] duration-150 hover:bg-grayscale-11 active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
+          >
+            <PlayIcon size={13} weight="fill" aria-hidden />
+          </button>
+        )}
+        <a
+          href={block.url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Abrir enlace en otra pestaña"
+          className="flex size-9 sm:size-8 shrink-0 items-center justify-center rounded-md text-grayscale-11 transition-colors hover:bg-grayscale-3 hover:text-grayscale-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-8"
+        >
+          <ArrowSquareOutIcon size={15} />
+        </a>
+      </div>
     </div>
   );
 }
@@ -1546,17 +2085,16 @@ function getFileMeta(fileName?: string, fileType?: string) {
     return {
       Icon: FileVideoIcon,
       label: ext ? ext.toUpperCase() : "VIDEO",
-      badgeColor: "bg-purple-3 text-purple-11 border-purple-5 dark:bg-purple-3/30",
+      badgeColor:
+        "bg-purple-3 text-purple-11 border-purple-5 dark:bg-purple-3/30",
     };
   }
-  if (
-    ["mp3", "wav", "ogg", "m4a", "flac", "aac"].includes(ext) ||
-    type.startsWith("audio/")
-  ) {
+  if (isAudioFile(fileName, fileType)) {
     return {
       Icon: FileAudioIcon,
       label: ext ? ext.toUpperCase() : "AUDIO",
-      badgeColor: "bg-indigo-3 text-indigo-11 border-indigo-5 dark:bg-indigo-3/30",
+      badgeColor:
+        "bg-indigo-3 text-indigo-11 border-indigo-5 dark:bg-indigo-3/30",
     };
   }
   if (
@@ -1602,9 +2140,11 @@ function getFileMeta(fileName?: string, fileType?: string) {
 function FileBlockCard({
   block,
   onUpdate,
+  onPlayAudio,
 }: {
   block: Block;
   onUpdate: (patch: BlockPatch) => void;
+  onPlayAudio?: () => void;
 }) {
   const url = block.fileUrl || block.imageUrl;
   const displayName = block.fileName || block.content || "Archivo adjunto";
@@ -1613,27 +2153,38 @@ function FileBlockCard({
     block.fileType,
   );
   const sizeText = formatFileSize(block.fileSize);
+  const isAudio = Boolean(
+    url && isAudioFile(block.fileName, block.fileType, url) && onPlayAudio,
+  );
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="group/file relative flex items-center gap-2.5 rounded-lg border border-grayscale-4 bg-grayscale-2/50 p-2.5 transition-colors hover:border-grayscale-6 dark:bg-grayscale-3/40">
-        <a
-          href={url || "#"}
-          target="_blank"
-          rel="noreferrer"
-          onClick={(e) => {
-            if (!url) e.preventDefault();
-          }}
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-lg border transition-transform group-hover/file:scale-105",
-            badgeColor,
-          )}
-          title={`Abrir ${displayName}`}
-        >
-          <Icon size={22} weight="duotone" aria-hidden />
-        </a>
-
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
+      <div className="surface-soft group/file relative flex items-center gap-2.5 p-2.5 transition-colors hover:border-grayscale-5">
+        {isAudio && onPlayAudio ? (
+          <button
+            type="button"
+            onClick={onPlayAudio}
+            className={cn(
+              "relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-transform group-hover/file:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8",
+              badgeColor,
+            )}
+            title={`Reproducir ${displayName}`}
+            aria-label={`Reproducir ${displayName}`}
+          >
+            <Icon
+              size={22}
+              weight="duotone"
+              className="transition-[transform,opacity] duration-150 group-hover/file:scale-90 group-hover/file:opacity-0"
+              aria-hidden
+            />
+            <PlayIcon
+              size={18}
+              weight="fill"
+              className="absolute scale-90 opacity-0 transition-[transform,opacity] duration-150 group-hover/file:scale-100 group-hover/file:opacity-100"
+              aria-hidden
+            />
+          </button>
+        ) : (
           <a
             href={url || "#"}
             target="_blank"
@@ -1641,20 +2192,49 @@ function FileBlockCard({
             onClick={(e) => {
               if (!url) e.preventDefault();
             }}
-            className="line-clamp-2 text-xs sm:text-sm font-semibold leading-snug text-grayscale-12 hover:text-accent-11 hover:underline underline-offset-2 break-words"
-            title={displayName}
+            className={cn(
+              "flex size-10 shrink-0 items-center justify-center rounded-lg border transition-transform group-hover/file:scale-105",
+              badgeColor,
+            )}
+            title={`Abrir ${displayName}`}
           >
-            {displayName}
+            <Icon size={22} weight="duotone" aria-hidden />
           </a>
+        )}
 
-          <div className="flex items-center gap-1.5 font-mono text-[10px] text-grayscale-10 whitespace-nowrap overflow-hidden">
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
+          {isAudio && onPlayAudio ? (
+            <button
+              type="button"
+              onClick={onPlayAudio}
+              className="line-clamp-2 cursor-pointer text-left text-xs sm:text-sm font-semibold leading-snug text-grayscale-12 hover:text-accent-11 hover:underline underline-offset-2 break-words rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
+              title={`Reproducir ${displayName}`}
+            >
+              {displayName}
+            </button>
+          ) : (
+            <a
+              href={url || "#"}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(e) => {
+                if (!url) e.preventDefault();
+              }}
+              className="line-clamp-2 text-xs sm:text-sm font-semibold leading-snug text-grayscale-12 hover:text-accent-11 hover:underline underline-offset-2 break-words"
+              title={displayName}
+            >
+              {displayName}
+            </a>
+          )}
+
+          <div className="flex items-center gap-1.5 overflow-hidden whitespace-nowrap font-mono text-[10px] text-grayscale-10">
             <span className="font-bold uppercase tracking-wider shrink-0">
               {label}
             </span>
             {sizeText && (
               <>
-                <span className="text-grayscale-8 shrink-0" aria-hidden>
-                  ·
+                <span className="shrink-0 text-grayscale-7" aria-hidden>
+                  /
                 </span>
                 <span className="whitespace-nowrap shrink-0 tabular-nums font-medium text-grayscale-11">
                   {sizeText}
@@ -1666,12 +2246,23 @@ function FileBlockCard({
 
         {url && (
           <div className="flex shrink-0 items-center gap-1">
+            {isAudio && onPlayAudio && (
+              <button
+                type="button"
+                onClick={onPlayAudio}
+                title={`Reproducir ${displayName}`}
+                aria-label={`Reproducir ${displayName}`}
+                className="flex size-7.5 cursor-pointer items-center justify-center rounded-lg bg-grayscale-12 text-grayscale-1 shadow-2xs transition-[background-color,transform] duration-150 hover:bg-grayscale-11 active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
+              >
+                <PlayIcon size={13} weight="fill" aria-hidden />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void downloadFile(url, displayName)}
               title="Descargar archivo"
               aria-label={`Descargar ${displayName}`}
-              className="flex size-7.5 cursor-pointer items-center justify-center rounded-md border border-grayscale-4 bg-grayscale-1 text-grayscale-11 shadow-2xs transition-colors hover:border-grayscale-6 hover:text-grayscale-12 hover:bg-grayscale-2 dark:bg-grayscale-2 dark:hover:bg-grayscale-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-8"
+              className="flex size-7.5 cursor-pointer items-center justify-center rounded-lg border border-grayscale-4 bg-grayscale-1 text-grayscale-11 shadow-2xs transition-colors hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:bg-[#252522] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
             >
               <DownloadSimpleIcon size={14} weight="bold" />
             </button>
@@ -1681,7 +2272,7 @@ function FileBlockCard({
               rel="noreferrer"
               title="Abrir en pestaña nueva"
               aria-label={`Abrir ${displayName} en pestaña nueva`}
-              className="flex size-7.5 cursor-pointer items-center justify-center rounded-md border border-grayscale-4 bg-grayscale-1 text-grayscale-11 shadow-2xs transition-colors hover:border-grayscale-6 hover:text-grayscale-12 hover:bg-grayscale-2 dark:bg-grayscale-2 dark:hover:bg-grayscale-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-8"
+              className="flex size-7.5 cursor-pointer items-center justify-center rounded-lg border border-grayscale-4 bg-grayscale-1 text-grayscale-11 shadow-2xs transition-colors hover:border-grayscale-5 hover:bg-grayscale-2 hover:text-grayscale-12 dark:border-white/[0.1] dark:bg-[#1b1b1a] dark:hover:bg-[#252522] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
             >
               <ArrowSquareOutIcon size={14} />
             </a>
@@ -1706,4 +2297,3 @@ function FileBlockCard({
     </div>
   );
 }
-

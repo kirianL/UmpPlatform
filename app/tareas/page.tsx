@@ -28,12 +28,14 @@ import { useAuth } from "@/components/AuthProvider";
 import Badge from "@/components/public/Badge";
 import Button from "@/components/public/Button";
 import ConfirmModal from "@/components/public/ConfirmModal";
-import EmptyState from "@/components/public/EmptyState";
 import Input from "@/components/public/Input";
 import Modal from "@/components/public/Modal";
 import PageContainer from "@/components/public/PageContainer";
-import StatCard from "@/components/public/StatCard";
 import { Tabs } from "@/components/public/Tabs";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { MetricCard } from "@/components/ui/MetricCard";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SlotNumber } from "@/components/ui/SlotNumber";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 
@@ -134,6 +136,7 @@ export default function TareasPage() {
   const allTasks = useQuery(api.tasks.get) ?? [];
   const systemUsers = SYSTEM_ACCOUNTS;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: systemUsers es una constante del modulo; se conservan las dependencias originales
   const currentUser = useMemo(() => {
     return systemUsers.find(
       (u) => u.email.toLowerCase() === userEmail?.toLowerCase(),
@@ -268,11 +271,13 @@ export default function TareasPage() {
     });
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: filterList vive en el componente y las dependencias declaradas gobiernan la busqueda
   const filteredPending = useMemo(
     () => filterList(pendingTasks),
     [pendingTasks, search, categoryFilter, priorityFilter, userFilter, isAdmin],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: filterList vive en el componente y las dependencias declaradas gobiernan la busqueda
   const filteredCompleted = useMemo(
     () => filterList(completedTasks),
     [
@@ -285,6 +290,7 @@ export default function TareasPage() {
     ],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: filterList vive en el componente y las dependencias declaradas gobiernan la busqueda
   const filteredAll = useMemo(
     () => filterList(tasks),
     [tasks, search, categoryFilter, priorityFilter, userFilter, isAdmin],
@@ -439,11 +445,11 @@ export default function TareasPage() {
     if (items.length === 0) {
       return (
         <EmptyState
-          icon={<CheckSquareOffsetIcon size={40} weight="duotone" />}
-          title={
+          icon={CheckSquareOffsetIcon}
+          titulo={
             isCompletedTab ? "Sin tareas realizadas" : "Sin pendientes ni ideas"
           }
-          description={
+          descripcion={
             search ||
             categoryFilter !== "all" ||
             priorityFilter !== "all" ||
@@ -453,7 +459,7 @@ export default function TareasPage() {
                 ? "Aún no has marcado ninguna tarea como realizada."
                 : "No tienes tareas ni ideas pendientes. Agrega una nueva para comenzar."
           }
-          action={
+          accion={
             !isCompletedTab && (
               <Button
                 variant="primary"
@@ -470,7 +476,7 @@ export default function TareasPage() {
     }
 
     return (
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-3.5">
         {items.map((t) => {
           const isDone = t.status === "realizada";
           const assignedLabel = t.assignedToName || t.assignedTo;
@@ -479,158 +485,167 @@ export default function TareasPage() {
           return (
             <div
               key={t._id}
-              className={`group relative flex flex-col gap-3 rounded-xl border p-4 transition-all duration-200 ${
+              className={`card-shell group relative flex flex-col transition-[background-color,border-color,color,box-shadow,transform] duration-200 ${
                 isDone
                   ? "border-grayscale-3 bg-grayscale-2/60 dark:border-grayscale-4 dark:bg-grayscale-3/40"
                   : t.pinned
                     ? "border-accent-6 bg-accent-2/30 shadow-xs dark:border-accent-6/50 dark:bg-accent-3/20"
-                    : "border-grayscale-4 bg-grayscale-1 hover:border-grayscale-5 dark:border-grayscale-5 dark:bg-grayscale-2"
+                    : "card-shell-hover border-grayscale-4 dark:border-grayscale-4"
               }`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3 min-w-0">
-                  {/* Status Checkbox Button */}
-                  <button
-                    type="button"
-                    onClick={() => handleToggleStatus(t._id)}
-                    className="mt-0.5 shrink-0 text-grayscale-8 transition-colors hover:text-accent-9 dark:hover:text-accent-10"
-                    title={
-                      isDone ? "Marcar como pendiente" : "Marcar como realizada"
-                    }
-                  >
-                    {isDone ? (
-                      <CheckCircleIcon
-                        size={22}
-                        weight="fill"
-                        className="text-green-11"
-                      />
-                    ) : (
-                      <CircleIcon
-                        size={22}
-                        className="text-grayscale-8 hover:text-accent-10"
-                      />
-                    )}
-                  </button>
-
-                  <div className="flex flex-col gap-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span
-                        className={`font-medium text-sm text-grayscale-12 ${
-                          isDone ? "line-through text-grayscale-9" : ""
-                        }`}
-                      >
-                        {t.title}
-                      </span>
-                      {t.pinned && (
-                        <Badge
-                          variant="accent"
-                          className="flex items-center gap-1 text-[10px]"
-                        >
-                          <PushPinIcon size={10} weight="fill" />
-                          Fijada
-                        </Badge>
-                      )}
-                      {/* Badges de usuarios asignados */}
-                      {t.assignedToUsers && t.assignedToUsers.length > 0 ? (
-                        <div className="flex items-center gap-1 flex-wrap">
-                          {t.assignedToUsers.map((u: any) => (
-                            <span
-                              key={u.email}
-                              className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-accent-11 bg-accent-3/60 dark:bg-accent-4/40 px-2 py-0.5 rounded-md border border-accent-6/40"
-                            >
-                              <UserIcon size={11} />
-                              {u.name}
-                            </span>
-                          ))}
-                        </div>
-                      ) : assignedLabel ? (
-                        <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-accent-11 bg-accent-3/60 dark:bg-accent-4/40 px-2 py-0.5 rounded-md border border-accent-6/40">
-                          <UserIcon size={11} />
-                          {assignedLabel}
-                        </span>
-                      ) : null}
-                      {!isAdmin && t.createdBy && t.createdBy !== userEmail && (
-                        <span className="inline-flex items-center gap-1 font-mono text-[10px] text-grayscale-9 bg-grayscale-3 dark:bg-grayscale-4 px-2 py-0.5 rounded-md">
-                          Asignada por: {createdLabel || "Admin"}
-                        </span>
-                      )}
-                    </div>
-
-                    {t.description && (
-                      <p
-                        className={`text-xs text-grayscale-10 whitespace-pre-wrap ${
-                          isDone ? "text-grayscale-8" : ""
-                        }`}
-                      >
-                        {t.description}
-                      </p>
-                    )}
-
-                    {/* Foto / Imagen adjunta */}
-                    {t.imageUrl && (
-                      <div className="mt-1.5 max-w-xs overflow-hidden rounded-lg border border-grayscale-4 bg-white dark:border-grayscale-5 dark:bg-grayscale-2">
-                        <img
-                          src={t.imageUrl}
-                          alt={t.title}
-                          className="max-h-40 w-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
-                          onClick={() => setSelectedImage(t.imageUrl || null)}
-                          title="Haz clic para ver imagen completa"
+              <div className="card-panel flex flex-col gap-3 px-5 py-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
+                    {/* Status Checkbox Button */}
+                    <button
+                      type="button"
+                      onClick={() => handleToggleStatus(t._id)}
+                      className="mt-0.5 shrink-0 text-grayscale-8 transition-colors hover:text-accent-9 dark:hover:text-accent-10"
+                      title={
+                        isDone
+                          ? "Marcar como pendiente"
+                          : "Marcar como realizada"
+                      }
+                    >
+                      {isDone ? (
+                        <CheckCircleIcon
+                          size={22}
+                          weight="fill"
+                          className="text-green-11"
                         />
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-2 mt-1 flex-wrap text-[11px] text-grayscale-8">
-                      {t.category && (
-                        <span className="inline-flex items-center gap-1 font-mono text-grayscale-9 bg-grayscale-3 dark:bg-grayscale-4 px-2 py-0.5 rounded-md">
-                          <TagIcon size={11} />
-                          {t.category}
-                        </span>
+                      ) : (
+                        <CircleIcon
+                          size={22}
+                          className="text-grayscale-8 hover:text-accent-10"
+                        />
                       )}
-                      {renderPriorityBadge(t.priority)}
-                      <span className="font-mono text-grayscale-8">
-                        {isDone
-                          ? `Realizada: ${formatDate(t.completedAt)}`
-                          : `Creada: ${formatDate(t.createdAt)}`}
-                      </span>
+                    </button>
+
+                    <div className="flex flex-col gap-1.5 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className={`font-medium text-sm text-grayscale-12 ${
+                            isDone ? "line-through text-grayscale-9" : ""
+                          }`}
+                        >
+                          {t.title}
+                        </span>
+                        {t.pinned && (
+                          <Badge
+                            variant="accent"
+                            className="flex items-center gap-1 text-[10px]"
+                          >
+                            <PushPinIcon size={10} weight="fill" />
+                            Fijada
+                          </Badge>
+                        )}
+                        {/* Badges de usuarios asignados */}
+                        {t.assignedToUsers && t.assignedToUsers.length > 0 ? (
+                          <div className="flex items-center gap-1 flex-wrap">
+                            {t.assignedToUsers.map((u: any) => (
+                              <span
+                                key={u.email}
+                                className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-accent-11 bg-accent-3/60 dark:bg-accent-4/40 px-2 py-0.5 rounded-md border border-accent-6/40"
+                              >
+                                <UserIcon size={11} />
+                                {u.name}
+                              </span>
+                            ))}
+                          </div>
+                        ) : assignedLabel ? (
+                          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-accent-11 bg-accent-3/60 dark:bg-accent-4/40 px-2 py-0.5 rounded-md border border-accent-6/40">
+                            <UserIcon size={11} />
+                            {assignedLabel}
+                          </span>
+                        ) : null}
+                        {!isAdmin &&
+                          t.createdBy &&
+                          t.createdBy !== userEmail && (
+                            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-grayscale-9 bg-grayscale-3 dark:bg-grayscale-4 px-2 py-0.5 rounded-md">
+                              Asignada por: {createdLabel || "Admin"}
+                            </span>
+                          )}
+                      </div>
+
+                      {t.description && (
+                        <p
+                          className={`text-xs text-grayscale-10 whitespace-pre-wrap ${
+                            isDone ? "text-grayscale-8" : ""
+                          }`}
+                        >
+                          {t.description}
+                        </p>
+                      )}
+
+                      {/* Foto / Imagen adjunta */}
+                      {t.imageUrl && (
+                        <div className="mt-1.5 max-w-xs overflow-hidden rounded-lg border border-grayscale-4 bg-grayscale-1 dark:border-grayscale-4 dark:bg-grayscale-2">
+                          {/* biome-ignore lint/a11y/useKeyWithClickEvents: la vista previa tambien se cierra con Escape mediante el listener global */}
+                          <img
+                            src={t.imageUrl}
+                            alt={t.title}
+                            loading="lazy"
+                            decoding="async"
+                            className="max-h-40 w-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                            onClick={() => setSelectedImage(t.imageUrl || null)}
+                            title="Haz clic para ver imagen completa"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
-                </div>
 
-                {/* Actions */}
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    title={t.pinned ? "Desmarcar fijada" : "Fijar al inicio"}
-                    onClick={() => handleTogglePinned(t._id)}
-                    className={`flex size-7 cursor-pointer items-center justify-center rounded-md transition-colors ${
-                      t.pinned
-                        ? "text-accent-11 bg-accent-3 dark:bg-accent-4"
-                        : "text-grayscale-8 hover:bg-grayscale-3 hover:text-grayscale-11"
-                    }`}
-                  >
-                    {t.pinned ? (
-                      <PushPinIcon size={15} weight="fill" />
-                    ) : (
-                      <PushPinSlashIcon size={15} />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    title="Editar tarea"
-                    onClick={() => openEdit(t)}
-                    className="flex size-7 cursor-pointer items-center justify-center rounded-md text-grayscale-8 transition-colors hover:bg-grayscale-3 hover:text-grayscale-11"
-                  >
-                    <PencilSimpleIcon size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    title="Eliminar tarea"
-                    onClick={() => setTaskToDeleteId(t._id)}
-                    className="flex size-7 cursor-pointer items-center justify-center rounded-md text-grayscale-8 transition-colors hover:bg-red-3 hover:text-red-11"
-                  >
-                    <TrashIcon size={14} />
-                  </button>
+                  {/* Actions */}
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      title={t.pinned ? "Desmarcar fijada" : "Fijar al inicio"}
+                      onClick={() => handleTogglePinned(t._id)}
+                      className={`flex size-7 cursor-pointer items-center justify-center rounded-md transition-colors ${
+                        t.pinned
+                          ? "text-accent-11 bg-accent-3 dark:bg-accent-4"
+                          : "text-grayscale-8 hover:bg-grayscale-3 hover:text-grayscale-11"
+                      }`}
+                    >
+                      {t.pinned ? (
+                        <PushPinIcon size={15} weight="fill" />
+                      ) : (
+                        <PushPinSlashIcon size={15} />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      title="Editar tarea"
+                      onClick={() => openEdit(t)}
+                      className="flex size-7 cursor-pointer items-center justify-center rounded-md text-grayscale-8 transition-colors hover:bg-grayscale-3 hover:text-grayscale-11"
+                    >
+                      <PencilSimpleIcon size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      title="Eliminar tarea"
+                      onClick={() => setTaskToDeleteId(t._id)}
+                      className="flex size-7 cursor-pointer items-center justify-center rounded-md text-grayscale-8 transition-colors hover:bg-red-3 hover:text-red-11"
+                    >
+                      <TrashIcon size={14} />
+                    </button>
+                  </div>
                 </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 px-5 py-2.5 text-[11px] text-grayscale-8">
+                {t.category && (
+                  <span className="inline-flex items-center gap-1 font-mono text-grayscale-9 bg-grayscale-3 dark:bg-grayscale-4 px-2 py-0.5 rounded-md">
+                    <TagIcon size={11} />
+                    {t.category}
+                  </span>
+                )}
+                {renderPriorityBadge(t.priority)}
+                <span className="font-mono text-grayscale-8">
+                  {isDone
+                    ? `Realizada: ${formatDate(t.completedAt)}`
+                    : `Creada: ${formatDate(t.createdAt)}`}
+                </span>
               </div>
             </div>
           );
@@ -641,91 +656,92 @@ export default function TareasPage() {
 
   return (
     <PageContainer size="wide">
-      <div className="flex flex-col gap-8">
-        {/* Header */}
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-1">
-            <h1 className="font-mono text-xl font-bold uppercase text-grayscale-12">
-              Tareas e Ideas
-            </h1>
-            <p className="text-sm text-grayscale-10">
-              Registra pendientes, ideas y recordatorios sin fecha específica
-              para que no se olviden.
-            </p>
-          </div>
-          <Button
-            variant="primary"
-            className="text-xs shrink-0"
-            onClick={openCreate}
-          >
-            <PlusIcon size={16} weight="bold" />
-            Agregar tarea / idea
-          </Button>
-        </div>
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Operación"
+          titulo="Tareas e Ideas"
+          descripcion="Registra pendientes, ideas y recordatorios sin fecha específica para que no se olviden."
+          acciones={
+            <Button
+              variant="primary"
+              className="text-xs shrink-0"
+              onClick={openCreate}
+            >
+              <PlusIcon size={16} weight="bold" />
+              Agregar tarea / idea
+            </Button>
+          }
+        />
 
-        {/* Stats */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
+        {/* Métricas */}
+        <section className="stagger grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <MetricCard
             label="Pendientes e Ideas"
-            value={pendingTasks.length}
-            detail="Notas activas"
-            icon={<HourglassIcon size={18} weight="fill" />}
-            index={0}
+            valor={pendingTasks.length}
+            detalle="Notas activas"
+            dot="bg-grayscale-8"
+            icon={HourglassIcon}
+            delay={0}
           />
-          <StatCard
+          <MetricCard
             label="Realizadas"
-            value={completedTasks.length}
-            detail="Tareas completadas"
-            icon={<CheckCircleIcon size={18} weight="fill" />}
-            index={1}
+            valor={completedTasks.length}
+            detalle="Tareas completadas"
+            dot="bg-blue-8"
+            tono="blue"
+            icon={CheckCircleIcon}
+            delay={1}
           />
-          <StatCard
+          <MetricCard
             label="Ideas Fijadas"
-            value={pinnedCount}
-            detail="Destacadas al inicio"
-            icon={<StarIcon size={18} weight="fill" />}
-            index={2}
+            valor={pinnedCount}
+            detalle="Destacadas al inicio"
+            dot="bg-amber-8"
+            tono="amber"
+            icon={StarIcon}
+            delay={2}
           />
-          <StatCard
+          <MetricCard
             label="Total Registros"
-            value={tasks.length}
-            detail="Histórico acumulado"
-            icon={<ListChecksIcon size={18} weight="fill" />}
-            index={3}
+            valor={tasks.length}
+            detalle="Histórico acumulado"
+            dot="bg-grayscale-8"
+            icon={ListChecksIcon}
+            delay={3}
           />
-        </div>
+        </section>
 
         {/* Filters & Tabs */}
         <Tabs.Root
           defaultValue="pendientes"
           className="w-full flex flex-col gap-6"
         >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-grayscale-3 dark:border-grayscale-4 pb-2">
-            <Tabs.List className="border-0 pb-0 gap-1.5">
-              <Tabs.Tab
-                value="pendientes"
-                className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-              >
-                Pendientes e Ideas ({pendingTasks.length})
+          <div className="flex flex-col gap-3">
+            <Tabs.List>
+              <Tabs.Tab value="pendientes">
+                Pendientes e Ideas
+                <SlotNumber
+                  value={pendingTasks.length}
+                  className="ml-1 text-[10px]"
+                />
               </Tabs.Tab>
-              <Tabs.Tab
-                value="realizadas"
-                className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-              >
-                Realizadas ({completedTasks.length})
+              <Tabs.Tab value="realizadas">
+                Realizadas
+                <SlotNumber
+                  value={completedTasks.length}
+                  className="ml-1 text-[10px]"
+                />
               </Tabs.Tab>
-              <Tabs.Tab
-                value="todas"
-                className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-              >
-                Todas ({tasks.length})
+              <Tabs.Tab value="todas">
+                Todas
+                <SlotNumber value={tasks.length} className="ml-1 text-[10px]" />
               </Tabs.Tab>
               <Tabs.Indicator />
             </Tabs.List>
 
             {/* Controls: Search, Category, Priority, and User filter (for admin) */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 sm:w-56">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:flex-wrap">
+              <div className="relative flex-1 min-w-0">
                 <MagnifyingGlassIcon
                   size={16}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
@@ -735,7 +751,7 @@ export default function TareasPage() {
                   placeholder="Buscar idea o tarea..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-1.5 pl-9 pr-3 text-xs text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3"
+                  className="campo h-[38px] w-full pl-9 pr-3 text-[13px]"
                 />
               </div>
 
@@ -744,7 +760,7 @@ export default function TareasPage() {
                 <select
                   value={userFilter}
                   onChange={(e) => setUserFilter(e.target.value)}
-                  className="rounded-lg border border-accent-6/50 bg-accent-2/40 dark:bg-accent-3/20 px-2.5 py-1.5 text-xs text-accent-12 outline-none font-mono cursor-pointer font-semibold"
+                  className="campo h-[38px] cursor-pointer px-3 text-[13px] text-grayscale-11"
                 >
                   <option value="all">Todos los usuarios</option>
                   {systemUsers.map((u) => (
@@ -758,7 +774,7 @@ export default function TareasPage() {
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="rounded-lg border border-grayscale-4 bg-grayscale-1 px-2.5 py-1.5 text-xs text-grayscale-12 outline-none dark:border-grayscale-5 dark:bg-grayscale-3 font-mono cursor-pointer"
+                className="campo h-[38px] cursor-pointer px-3 text-[13px]"
               >
                 <option value="all">Todas las categorías</option>
                 {CATEGORIES.map((cat) => (
@@ -771,7 +787,7 @@ export default function TareasPage() {
               <select
                 value={priorityFilter}
                 onChange={(e) => setPriorityFilter(e.target.value)}
-                className="rounded-lg border border-grayscale-4 bg-grayscale-1 px-2.5 py-1.5 text-xs text-grayscale-12 outline-none dark:border-grayscale-5 dark:bg-grayscale-3 font-mono cursor-pointer"
+                className="campo h-[38px] cursor-pointer px-3 text-[13px]"
               >
                 <option value="all">Todas las prioridades</option>
                 <option value="alta">Prioridad Alta</option>
@@ -830,7 +846,7 @@ export default function TareasPage() {
             {systemUsers.length > 0 && (
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] font-semibold uppercase text-grayscale-11">
+                  <span className="section-label font-mono uppercase tracking-[0.06em]">
                     Asignar tarea a ({form.assignedToUsers.length}{" "}
                     {form.assignedToUsers.length === 1 ? "persona" : "personas"}
                     )
@@ -898,7 +914,7 @@ export default function TareasPage() {
                             };
                           });
                         }}
-                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono transition-all cursor-pointer border ${
+                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono transition-[background-color,border-color,color,box-shadow,transform] cursor-pointer border ${
                           isSelected
                             ? "bg-accent-3 border-accent-7 text-accent-12 dark:bg-accent-4/60 dark:border-accent-6 font-semibold shadow-xs"
                             : "bg-grayscale-1 border-grayscale-4 text-grayscale-10 hover:border-grayscale-6 hover:text-grayscale-12 dark:bg-grayscale-2 dark:border-grayscale-5"
@@ -924,7 +940,7 @@ export default function TareasPage() {
             <div className="flex flex-col gap-1">
               <label
                 htmlFor="task-description"
-                className="font-mono text-[11px] font-semibold uppercase text-grayscale-11"
+                className="section-label font-mono uppercase tracking-[0.06em]"
               >
                 Notas o especificaciones (opcional)
               </label>
@@ -936,13 +952,13 @@ export default function TareasPage() {
                   setForm((f) => ({ ...f, description: e.target.value }))
                 }
                 placeholder="Escribe detalles adicionales de la idea..."
-                className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 p-2 text-xs text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3"
+                className="campo w-full p-2 text-xs"
               />
             </div>
 
             {/* Categoría — Opciones en Grid Móvil Compacto */}
             <div className="flex flex-col gap-1">
-              <span className="font-mono text-[11px] font-semibold uppercase text-grayscale-11">
+              <span className="section-label font-mono uppercase tracking-[0.06em]">
                 Categoría (selecciona una)
               </span>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-1 sm:gap-1.5">
@@ -953,7 +969,7 @@ export default function TareasPage() {
                       key={cat}
                       type="button"
                       onClick={() => setForm((f) => ({ ...f, category: cat }))}
-                      className={`rounded-md px-2 py-1 text-[11px] font-mono font-medium transition-all duration-150 cursor-pointer text-center truncate ${
+                      className={`rounded-md px-2 py-1 text-[11px] font-mono font-medium transition-colors duration-150 cursor-pointer text-center truncate ${
                         isSelected
                           ? "bg-grayscale-12 text-grayscale-1 dark:bg-grayscale-5 dark:text-grayscale-12 shadow-xs font-bold"
                           : "bg-grayscale-2 text-grayscale-10 hover:bg-grayscale-3 hover:text-grayscale-12 dark:bg-grayscale-3 dark:hover:bg-grayscale-4"
@@ -968,7 +984,7 @@ export default function TareasPage() {
 
             {/* Prioridad — 3 Botones Compactos */}
             <div className="flex flex-col gap-1">
-              <span className="font-mono text-[11px] font-semibold uppercase text-grayscale-11">
+              <span className="section-label font-mono uppercase tracking-[0.06em]">
                 Prioridad
               </span>
               <div className="flex gap-1.5">
@@ -1003,7 +1019,7 @@ export default function TareasPage() {
                           priority: p.value as "baja" | "media" | "alta",
                         }))
                       }
-                      className={`flex-1 rounded-md border py-1 px-2 text-[11px] font-mono font-bold transition-all duration-150 cursor-pointer text-center ${
+                      className={`flex-1 rounded-md border py-1 px-2 text-[11px] font-mono font-bold transition-[background-color,border-color,color,box-shadow,transform] duration-150 cursor-pointer text-center ${
                         isSelected
                           ? p.value === "alta"
                             ? "bg-red-9 text-white border-red-9 shadow-xs"
@@ -1044,6 +1060,8 @@ export default function TareasPage() {
                     <img
                       src={form.imageUrl}
                       alt="Vista previa"
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                   </div>
@@ -1099,7 +1117,7 @@ export default function TareasPage() {
                       setForm((f) => ({ ...f, imageUrl: e.target.value }))
                     }
                     placeholder="o pega URL..."
-                    className="w-full rounded-md border border-grayscale-4 bg-grayscale-1 py-1 px-2 text-[11px] text-grayscale-12 placeholder:text-grayscale-8 outline-none dark:border-grayscale-5 dark:bg-grayscale-3"
+                    className="campo h-9 w-full px-3 text-[12.5px]"
                   />
                 </div>
               </div>
@@ -1121,7 +1139,6 @@ export default function TareasPage() {
               <Button
                 type="button"
                 variant="secondary"
-                className="text-xs py-1 px-3"
                 disabled={isSaving || isUploadingImage}
                 onClick={() => setModalOpen(false)}
               >
@@ -1130,7 +1147,6 @@ export default function TareasPage() {
               <Button
                 type="submit"
                 variant="primary"
-                className="text-xs py-1 px-3"
                 disabled={isSaving || isUploadingImage}
               >
                 {isSaving
@@ -1154,6 +1170,8 @@ export default function TareasPage() {
               <img
                 src={selectedImage}
                 alt="Imagen amplia"
+                loading="lazy"
+                decoding="async"
                 className="max-h-[70vh] w-auto max-w-full rounded-lg object-contain"
               />
             )}

@@ -18,7 +18,6 @@
   "dependencies": {
     "@base-ui/react": "^1.4.1",
     "@google/genai": "^2.10.0",
-    "@number-flow/react": "^0.6.1",
     "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/colors": "^3.0.0",
     "@react-pdf/renderer": "^4.6.0",
@@ -27,7 +26,6 @@
     "@types/qrcode": "^1.5.6",
     "@visx/curve": "^4.0.1-alpha.0",
     "@visx/event": "^4.0.1-alpha.0",
-    "@visx/gradient": "^4.0.1-alpha.0",
     "@visx/grid": "^4.0.1-alpha.0",
     "@visx/responsive": "^4.0.1-alpha.0",
     "@visx/scale": "^4.0.1-alpha.0",
@@ -37,7 +35,6 @@
     "clsx": "^2.1.1",
     "convex": "^1.42.1",
     "d3-array": "^3.2.4",
-    "lucide-react": "^1.22.0",
     "mammoth": "^1.13.0",
     "motion": "^12.42.2",
     "next": "16.2.6",
@@ -45,11 +42,12 @@
     "pdfjs-dist": "^6.1.200",
     "posthog-js": "^1.373.5",
     "qrcode": "^1.5.4",
-    "radix-ui": "^1.6.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-use-measure": "^2.1.7",
     "shadcn": "^4.12.0",
+    "skullet": "^0.0.3",
+    "slot-text": "^0.3.4",
     "tailwind-merge": "^3.6.0",
     "tw-animate-css": "^1.4.0"
   },
@@ -61,7 +59,6 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
-    "shiki": "^4.0.2",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

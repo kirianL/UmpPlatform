@@ -1,35 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { ViewTransition } from "react";
-import { Inter, JetBrains_Mono, Pirata_One, Geist } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { headers } from "next/headers";
+import { ViewTransition } from "react";
+import "slot-text/style.css";
 import "../styles/globals.css";
-import MobileHeader from "@/components/MobileHeader";
-import Sidebar from "@/components/Sidebar";
-import { ThemeProvider } from "@/components/ThemeProvider";
-import { LanguageProvider } from "@/components/LanguageProvider";
-import ConvexClientProvider from "@/components/ConvexClientProvider";
+import { AppShell } from "@/components/AppShell";
 import { AuthProvider } from "@/components/AuthProvider";
+import ConvexClientProvider from "@/components/ConvexClientProvider";
+import { LanguageProvider } from "@/components/LanguageProvider";
 import PwaRegister from "@/components/PwaRegister";
+import { SkulletSetup } from "@/components/SkulletSetup";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import { cn } from "@/lib/utils";
-
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800"],
+  display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800"],
-});
-
-const pirataOne = Pirata_One({
-  variable: "--font-pirata-one",
-  subsets: ["latin"],
-  weight: ["400"],
+  display: "swap",
 });
 
 export const viewport: Viewport = {
@@ -111,13 +104,11 @@ export default async function RootLayout({
         "antialiased",
         inter.variable,
         jetbrainsMono.variable,
-        pirataOne.variable,
         "font-sans",
-        geist.variable,
       )}
       suppressHydrationWarning
     >
-      <body className="min-h-full bg-grayscale-1 text-grayscale-12">
+      <body className="app-canvas min-h-full text-grayscale-12">
         <ThemeProvider>
           <LanguageProvider>
             <PwaRegister />
@@ -127,19 +118,17 @@ export default async function RootLayout({
                 userEmail={userEmail}
                 initialAllowedRoutes={initialAllowedRoutes}
               >
-                {isPublicPage ? (
-                  children
-                ) : (
-                  <div className="root min-h-screen flex flex-col xl:block">
-                    <MobileHeader userRole={userRole} userEmail={userEmail} />
-                    <Sidebar userRole={userRole} userEmail={userEmail} />
-                    <main className="min-h-screen flex-1 xl:pl-56">
+                <SkulletSetup>
+                  {isPublicPage ? (
+                    children
+                  ) : (
+                    <AppShell userRole={userRole} userEmail={userEmail}>
                       <ViewTransition enter="page-enter" exit="page-exit">
                         {children}
                       </ViewTransition>
-                    </main>
-                  </div>
-                )}
+                    </AppShell>
+                  )}
+                </SkulletSetup>
               </AuthProvider>
             </ConvexClientProvider>
           </LanguageProvider>

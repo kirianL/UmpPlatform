@@ -19,7 +19,7 @@ export function LanguageToggle({ className }: { className?: string }) {
         aria-label="Cambiar idioma a Español"
         aria-pressed={locale === "es"}
         className={cn(
-          "cursor-pointer rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase transition-all duration-150",
+          "cursor-pointer rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase transition-[background-color,color,box-shadow] duration-150",
           locale === "es"
             ? "bg-grayscale-1 text-grayscale-12 shadow-xs dark:bg-grayscale-5 dark:text-grayscale-12"
             : "text-grayscale-9 hover:text-grayscale-12",
@@ -33,7 +33,7 @@ export function LanguageToggle({ className }: { className?: string }) {
         aria-label="Change language to English"
         aria-pressed={locale === "en"}
         className={cn(
-          "cursor-pointer rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase transition-all duration-150",
+          "cursor-pointer rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase transition-[background-color,color,box-shadow] duration-150",
           locale === "en"
             ? "bg-grayscale-1 text-grayscale-12 shadow-xs dark:bg-grayscale-5 dark:text-grayscale-12"
             : "text-grayscale-9 hover:text-grayscale-12",

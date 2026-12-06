@@ -17,9 +17,9 @@ import { useMemo, useState } from "react";
 import Badge from "@/components/public/Badge";
 import Button from "@/components/public/Button";
 import ConfirmModal from "@/components/public/ConfirmModal";
-import EmptyState from "@/components/public/EmptyState";
 import Input from "@/components/public/Input";
 import Select from "@/components/public/Select";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/helpers/classname-helper";
@@ -323,12 +323,12 @@ export default function NewsCms() {
         </div>
 
         <div className="mb-6">
-          <h2 className="text-xl font-semibold text-grayscale-12">
+          <h2 className="titulo-pagina text-grayscale-12">
             {editingId ? "Editar noticia" : "Nueva noticia"}
           </h2>
-          <p className="mt-1 text-sm text-grayscale-9">
-            Lo que publiques aquí se muestra en la landing en
-            /news/{form.slug || "slug"}.
+          <p className="mt-1 text-sm text-grayscale-10">
+            Lo que publiques aquí se muestra en la landing en /news/
+            {form.slug || "slug"}.
           </p>
         </div>
 
@@ -366,7 +366,7 @@ export default function NewsCms() {
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="news-excerpt"
-                className="text-xs font-medium font-mono uppercase text-grayscale-10"
+                className="section-label font-mono uppercase tracking-[0.06em]"
               >
                 Extracto
               </label>
@@ -376,13 +376,13 @@ export default function NewsCms() {
                 onChange={(event) => patchForm({ excerpt: event.target.value })}
                 rows={3}
                 placeholder="Resumen corto que aparece bajo el título."
-                className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-2 text-sm text-grayscale-12 outline-none transition-all duration-200 focus:border-accent-8 focus:ring-2 focus:ring-accent-8/30 dark:border-grayscale-5 dark:bg-grayscale-3"
+                className="campo w-full px-3 py-2 text-sm text-grayscale-12 outline-none"
               />
             </div>
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="news-intro"
-                className="text-xs font-medium font-mono uppercase text-grayscale-10"
+                className="section-label font-mono uppercase tracking-[0.06em]"
               >
                 Introducción
               </label>
@@ -394,13 +394,13 @@ export default function NewsCms() {
                 }
                 rows={6}
                 placeholder="Párrafos iniciales. Separa cada párrafo con una línea en blanco."
-                className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-2 text-sm text-grayscale-12 outline-none transition-all duration-200 focus:border-accent-8 focus:ring-2 focus:ring-accent-8/30 dark:border-grayscale-5 dark:bg-grayscale-3"
+                className="campo w-full px-3 py-2 text-sm text-grayscale-12 outline-none"
               />
             </div>
 
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-medium font-mono uppercase text-grayscale-10">
+                <p className="section-label font-mono uppercase tracking-[0.06em]">
                   Secciones / índice de temas
                 </p>
                 <button
@@ -427,10 +427,7 @@ export default function NewsCms() {
                 </button>
               </div>
               {form.sections.map((section, index) => (
-                <div
-                  key={`section-${index}`}
-                  className="rounded-xl border border-grayscale-3 bg-grayscale-2 p-3 dark:border-grayscale-4"
-                >
+                <div key={`section-${index}`} className="surface-soft p-3">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <p className="text-[11px] font-mono font-bold uppercase text-grayscale-9">
                       Tema {index + 1}
@@ -468,7 +465,7 @@ export default function NewsCms() {
                   <div className="mt-2 flex flex-col gap-1.5">
                     <label
                       htmlFor={`section-body-${index}`}
-                      className="text-xs font-medium font-mono uppercase text-grayscale-10"
+                      className="section-label font-mono uppercase tracking-[0.06em]"
                     >
                       Párrafos
                     </label>
@@ -485,11 +482,11 @@ export default function NewsCms() {
                       }}
                       rows={5}
                       placeholder="Separa cada párrafo con una línea en blanco."
-                      className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-2 text-sm text-grayscale-12 outline-none transition-all duration-200 focus:border-accent-8 focus:ring-2 focus:ring-accent-8/30 dark:border-grayscale-5 dark:bg-grayscale-3"
+                      className="campo w-full px-3 py-2 text-sm text-grayscale-12 outline-none"
                     />
                   </div>
                   <div className="mt-3 flex flex-col gap-1.5">
-                    <span className="text-xs font-medium font-mono uppercase text-grayscale-10">
+                    <span className="section-label font-mono uppercase tracking-[0.06em]">
                       Foto de la sección
                     </span>
                     {section.imagePreview ? (
@@ -500,6 +497,8 @@ export default function NewsCms() {
                           alt={
                             section.title || `Foto de la sección ${index + 1}`
                           }
+                          loading="lazy"
+                          decoding="async"
                           className="h-36 w-full object-cover"
                         />
                         <button
@@ -534,7 +533,7 @@ export default function NewsCms() {
                     )}
                   </div>
                   <div className="mt-3 flex flex-col gap-1.5">
-                    <span className="text-xs font-medium font-mono uppercase text-grayscale-10">
+                    <span className="section-label font-mono uppercase tracking-[0.06em]">
                       Enlace de la sección
                     </span>
                     {section.linkEnabled ? (
@@ -612,12 +611,12 @@ export default function NewsCms() {
 
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium font-mono uppercase text-grayscale-10">
+              <span className="section-label font-mono uppercase tracking-[0.06em]">
                 Imagen de portada
               </span>
               <label
                 className={cn(
-                  "flex min-h-40 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-grayscale-4 bg-grayscale-2 text-center dark:border-grayscale-5",
+                  "flex min-h-40 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-grayscale-5 bg-grayscale-2 text-center transition-colors hover:border-grayscale-8 dark:border-grayscale-4",
                   form.coverPreview && "border-solid p-0",
                 )}
               >
@@ -626,6 +625,8 @@ export default function NewsCms() {
                   <img
                     src={form.coverPreview}
                     alt="Portada de la noticia"
+                    loading="lazy"
+                    decoding="async"
                     className="h-48 w-full object-cover"
                   />
                 ) : (
@@ -673,7 +674,7 @@ export default function NewsCms() {
               }
             />
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium font-mono uppercase text-grayscale-10">
+              <span className="section-label font-mono uppercase tracking-[0.06em]">
                 Autores
               </span>
               <div className="flex flex-col gap-1.5">
@@ -683,10 +684,10 @@ export default function NewsCms() {
                     <div
                       key={person.id}
                       className={cn(
-                        "flex items-center gap-2.5 rounded-xl border px-2.5 py-2",
+                        "flex items-center gap-2.5 rounded-xl border px-2.5 py-2 transition-colors",
                         selected
-                          ? "border-accent-7 bg-accent-2/40 dark:border-accent-8 dark:bg-accent-3/20"
-                          : "border-grayscale-3 bg-grayscale-1 dark:border-grayscale-4 dark:bg-grayscale-2",
+                          ? "border-grayscale-8 bg-grayscale-2 dark:border-grayscale-6 dark:bg-grayscale-3"
+                          : "border-grayscale-4 bg-grayscale-1 dark:border-grayscale-4 dark:bg-grayscale-2",
                       )}
                     >
                       <button
@@ -706,6 +707,8 @@ export default function NewsCms() {
                         <img
                           src={person.cmsPhoto}
                           alt=""
+                          loading="lazy"
+                          decoding="async"
                           className="size-9 rounded-full object-cover"
                         />
                         <span className="min-w-0">
@@ -753,9 +756,9 @@ export default function NewsCms() {
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-grayscale-9">
+        <p className="text-sm text-grayscale-10">
           {publishedCount} publicadas en la landing
-          {articles ? ` · ${articles.length} en total` : ""}
+          {articles ? ` / ${articles.length} en total` : ""}
         </p>
         <Button type="button" onClick={openCreate}>
           <PlusIcon size={14} weight="bold" />
@@ -768,16 +771,16 @@ export default function NewsCms() {
           {Array.from({ length: 3 }).map((_, index) => (
             <div
               key={`skeleton-${index}`}
-              className="h-64 animate-pulse rounded-xl bg-grayscale-3"
+              className="card-shell h-64 animate-pulse"
             />
           ))}
         </div>
       ) : articles.length === 0 ? (
         <EmptyState
-          icon={<NewspaperClippingIcon size={28} />}
-          title="Todavía no hay noticias"
-          description="Crea la primera nota. Al publicarla, la landing la mostrará en /news."
-          action={
+          icon={NewspaperClippingIcon}
+          titulo="Todavía no hay noticias"
+          descripcion="Crea la primera nota. Al publicarla, la landing la mostrará en /news."
+          accion={
             <Button type="button" onClick={openCreate}>
               Nueva noticia
             </Button>
@@ -788,23 +791,25 @@ export default function NewsCms() {
           {articles.map((article) => (
             <article
               key={article._id}
-              className="flex flex-col overflow-hidden rounded-xl border border-grayscale-3 bg-grayscale-2 dark:border-grayscale-4"
+              className="card-shell flex flex-col p-1.5"
             >
-              <div className="relative h-40 bg-grayscale-3">
+              <div className="relative h-40 overflow-hidden rounded-lg bg-grayscale-3">
                 {article.coverUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={article.coverUrl}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-grayscale-7">
+                  <div className="flex h-full items-center justify-center text-grayscale-8">
                     <ImageIcon size={28} />
                   </div>
                 )}
               </div>
-              <div className="flex flex-1 flex-col gap-3 p-3.5">
+              <div className="card-panel mt-1.5 flex flex-1 flex-col gap-3 rounded-t-lg p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <Badge
                     variant={
@@ -813,8 +818,10 @@ export default function NewsCms() {
                   >
                     {article.status === "publicado" ? "Publicado" : "Borrador"}
                   </Badge>
-                  <span className="text-[11px] font-mono uppercase text-grayscale-8">
-                    {article.category} · {formatNewsDate(article.publishedAt)}
+                  <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase text-grayscale-9">
+                    <span>{article.category}</span>
+                    <span aria-hidden className="h-3 w-px bg-grayscale-4" />
+                    <span>{formatNewsDate(article.publishedAt)}</span>
                   </span>
                 </div>
                 <h3 className="line-clamp-2 text-sm font-semibold text-grayscale-12">

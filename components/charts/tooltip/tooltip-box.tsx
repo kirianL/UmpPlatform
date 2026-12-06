@@ -185,7 +185,7 @@ function TooltipBoxInner({
       <motion.div
         animate={{ scale: 1, opacity: 1, x: 0 }}
         className={cn(
-          "min-w-[140px] overflow-hidden rounded-lg text-chart-tooltip-foreground shadow-lg",
+          "min-w-[140px] overflow-hidden rounded-xl border border-black/10 text-chart-tooltip-foreground shadow-[0_10px_28px_-10px_rgba(28,22,16,0.38)] dark:border-white/[0.12] dark:shadow-[0_14px_32px_-12px_rgba(0,0,0,0.75)]",
           panelStyle?.backgroundColor === undefined &&
             backgroundColor === chartCssVars.tooltipBackground &&
             "bg-chart-tooltip-background",

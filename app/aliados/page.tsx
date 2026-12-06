@@ -23,21 +23,28 @@ import {
   UsersIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { useMutation, useQuery } from "convex/react";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { CarnetModal } from "@/components/CarnetModal";
 import Badge from "@/components/public/Badge";
 import Button from "@/components/public/Button";
 import ConfirmModal from "@/components/public/ConfirmModal";
 import DataTable, { type Column } from "@/components/public/DataTable";
-import EmptyState from "@/components/public/EmptyState";
 import Input from "@/components/public/Input";
 import Modal from "@/components/public/Modal";
 import PageContainer from "@/components/public/PageContainer";
 import Select from "@/components/public/Select";
 import StatCard from "@/components/public/StatCard";
 import { Tabs } from "@/components/public/Tabs";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { MetricCard } from "@/components/ui/MetricCard";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+
+const CarnetModal = dynamic(
+  () => import("@/components/CarnetModal").then((mod) => mod.CarnetModal),
+  { ssr: false },
+);
 
 type AllyRecord = {
   _id: Id<"allies">;
@@ -755,7 +762,9 @@ export default function AliadosPage() {
       (acc, payment) => acc + (payment.amount || 0),
       0,
     );
-    const paidAllyIds = new Set(allAllyPayments.map((payment) => payment.allyId));
+    const paidAllyIds = new Set(
+      allAllyPayments.map((payment) => payment.allyId),
+    );
     const legacy = allies
       .filter((ally) => isAllyPaid(ally) && !paidAllyIds.has(ally._id))
       .reduce((acc, ally) => acc + (ally.packageAmount || 0), 0);
@@ -768,26 +777,24 @@ export default function AliadosPage() {
 
   return (
     <PageContainer size="wide">
-      <div className="flex flex-col gap-8">
+      <div className="space-y-6">
         {/* HEADER */}
-        <div className="flex flex-col gap-1">
-          <h1 className="font-mono text-xl font-bold uppercase text-grayscale-12">
-            Comunidad de Aliados y Beneficios
-          </h1>
-          <p className="text-sm text-grayscale-10">
-            Gestión de miembros afiliados, carnet digital, comercios y canje de
-            descuentos.
-          </p>
-        </div>
+        <PageHeader
+          eyebrow="Comercial"
+          titulo="Comunidad de aliados y beneficios"
+          descripcion="Gestión de miembros afiliados, carnet digital, comercios y canje de descuentos."
+        />
 
         {/* STATS CARDS */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <MetricCard
             label="Total Afiliados"
-            value={allies.length}
-            detail={`${vipCount} VIP · ${allies.length - vipCount} Élite`}
-            icon={<UsersIcon size={18} weight="fill" />}
-            index={0}
+            valor={allies.length}
+            detalle={`${vipCount} VIP / ${allies.length - vipCount} Élite`}
+            dot="bg-emerald-600"
+            tono="emerald"
+            icon={UsersIcon}
+            delay={0}
           />
           <StatCard
             label="Recaudación Membresías"
@@ -796,58 +803,47 @@ export default function AliadosPage() {
             icon={<CurrencyDollarIcon size={18} weight="fill" />}
             index={1}
           />
-          <StatCard
+          <MetricCard
             label="Comercios Asociados"
-            value={businesses.length}
-            detail={`${benefits.filter((b) => b.active).length} beneficios activos`}
-            icon={<StorefrontIcon size={18} weight="fill" />}
-            index={2}
+            valor={businesses.length}
+            detalle={`${benefits.filter((b) => b.active).length} beneficios activos`}
+            dot="bg-blue-500"
+            tono="blue"
+            icon={StorefrontIcon}
+            delay={2}
           />
-          <StatCard
+          <MetricCard
             label="Canjes Realizados"
-            value={redemptions.length}
-            detail="Descuentos aplicados en locales"
-            icon={<TagIcon size={18} weight="fill" />}
-            index={3}
+            valor={redemptions.length}
+            detalle="Descuentos aplicados en locales"
+            dot="bg-amber-500"
+            tono="amber"
+            icon={TagIcon}
+            delay={3}
           />
         </div>
 
         {/* MAIN TABS ROOT */}
         <Tabs.Root defaultValue="allies" className="w-full flex flex-col">
           {/* TAB BAR & GLOBAL ACTIONS */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-grayscale-3 dark:border-grayscale-4 pb-2">
-            <Tabs.List className="border-0 pb-0 gap-1.5">
-              <Tabs.Tab
-                value="allies"
-                className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-              >
-                Afiliados ({allies.length})
-              </Tabs.Tab>
-              <Tabs.Tab
-                value="benefits"
-                className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-              >
+          <div className="flex flex-col gap-3">
+            <Tabs.List>
+              <Tabs.Tab value="allies">Afiliados ({allies.length})</Tabs.Tab>
+              <Tabs.Tab value="benefits">
                 Beneficios y Descuentos ({benefits.length})
               </Tabs.Tab>
-              <Tabs.Tab
-                value="businesses"
-                className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-              >
+              <Tabs.Tab value="businesses">
                 Comercios Asociados ({businesses.length})
               </Tabs.Tab>
-              <Tabs.Tab
-                value="redemptions"
-                className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-              >
+              <Tabs.Tab value="redemptions">
                 Historial de Canjes ({redemptions.length})
               </Tabs.Tab>
               <Tabs.Indicator />
             </Tabs.List>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="secondary"
-                className="text-xs font-mono font-bold"
                 onClick={handleCopyLink}
                 disabled={generatingLink}
               >
@@ -864,11 +860,7 @@ export default function AliadosPage() {
                 )}
               </Button>
 
-              <Button
-                variant="primary"
-                className="text-xs font-mono font-bold"
-                onClick={openCreateModal}
-              >
+              <Button variant="primary" onClick={openCreateModal}>
                 <PlusIcon size={14} weight="bold" />
                 <span>Nuevo afiliado</span>
               </Button>
@@ -878,14 +870,14 @@ export default function AliadosPage() {
           {/* ========================================================================= */}
           {/* TAB 1: AFILIADOS */}
           {/* ========================================================================= */}
-          <Tabs.Panel value="allies" className="mt-4 flex flex-col gap-4">
+          <Tabs.Panel value="allies" className="mt-4 flex flex-col gap-6">
             {/* Filters Bar */}
-            <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:flex-wrap">
               {/* Search input */}
-              <div className="relative flex-1 max-w-sm">
+              <div className="relative min-w-0 flex-1">
                 <MagnifyingGlassIcon
                   size={14}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-grayscale-8 pointer-events-none"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8 pointer-events-none"
                 />
                 <input
                   type="text"
@@ -893,20 +885,20 @@ export default function AliadosPage() {
                   placeholder="Buscar por nombre, cédula, celular, ID..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-1.5 pl-8 pr-3 font-mono text-xs text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-all focus:border-grayscale-12 dark:border-grayscale-4 dark:bg-grayscale-3"
+                  className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 placeholder:text-grayscale-8"
                 />
               </div>
 
               {/* Filter selects */}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-mono font-bold uppercase text-grayscale-9 select-none">
+                  <span className="section-label select-none font-mono uppercase tracking-[0.06em]">
                     Paquete:
                   </span>
                   <select
                     value={packageFilter}
                     onChange={(e) => setPackageFilter(e.target.value)}
-                    className="rounded-lg border border-grayscale-4 bg-grayscale-1 px-2.5 py-1.5 font-mono text-xs font-semibold text-grayscale-12 outline-none transition-all hover:bg-grayscale-2 cursor-pointer dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4"
+                    className="campo h-[38px] cursor-pointer px-3 text-[13px] text-grayscale-12"
                   >
                     <option value="all">Todos</option>
                     <option value="vip">VIP (₡12.000)</option>
@@ -915,13 +907,13 @@ export default function AliadosPage() {
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-mono font-bold uppercase text-grayscale-9 select-none">
+                  <span className="section-label select-none font-mono uppercase tracking-[0.06em]">
                     Estado:
                   </span>
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="rounded-lg border border-grayscale-4 bg-grayscale-1 px-2.5 py-1.5 font-mono text-xs font-semibold text-grayscale-12 outline-none transition-all hover:bg-grayscale-2 cursor-pointer dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4"
+                    className="campo h-[38px] cursor-pointer px-3 text-[13px] text-grayscale-12"
                   >
                     <option value="all">Todos</option>
                     <option value="pagado">Vigentes</option>
@@ -935,18 +927,19 @@ export default function AliadosPage() {
             {/* Table */}
             {filteredAllies.length === 0 ? (
               <EmptyState
-                icon={<UsersIcon size={32} />}
-                title="No se encontraron afiliados"
-                description="No hay miembros que coincidan con los filtros aplicados o aún no se han registrado."
-                action={
+                icon={UsersIcon}
+                titulo="No se encontraron afiliados"
+                descripcion="No hay miembros que coincidan con los filtros aplicados o aún no se han registrado."
+                accion={
                   <Button variant="primary" onClick={openCreateModal}>
                     Registrar primer afiliado
                   </Button>
                 }
               />
             ) : (
-              <div className="rounded-xl border border-grayscale-3 bg-grayscale-1 overflow-hidden dark:border-grayscale-4 shadow-xs">
+              <div className="card-shell">
                 <DataTable
+                  className="rounded-none border-0 bg-transparent shadow-none"
                   data={filteredAllies}
                   keyExtractor={(a) => a._id}
                   columns={[
@@ -988,19 +981,19 @@ export default function AliadosPage() {
                       render: (a) => (
                         <div>
                           {a.package === "vip" ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-[11px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-600 border border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25 shadow-2xs">
+                            <span className="inline-flex items-center gap-1.5 rounded-md border border-grayscale-4 bg-grayscale-2 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-grayscale-12 shadow-2xs">
                               <CrownIcon
                                 size={13}
                                 weight="fill"
-                                className="text-amber-500"
+                                className="text-amber-600"
                               />
                               <span>VIP</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-[11px] font-bold uppercase tracking-wider bg-grayscale-3 text-grayscale-12 border border-grayscale-4 dark:bg-grayscale-3/70 dark:text-grayscale-12 dark:border-grayscale-4 shadow-2xs">
+                            <span className="inline-flex items-center gap-1.5 rounded-md border border-grayscale-4 bg-grayscale-2 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-grayscale-11 shadow-2xs">
                               <ShieldCheckIcon
                                 size={13}
-                                className="text-grayscale-11"
+                                className="text-grayscale-10"
                               />
                               <span>Élite</span>
                             </span>
@@ -1131,26 +1124,22 @@ export default function AliadosPage() {
           {/* ========================================================================= */}
           {/* TAB 2: BENEFICIOS Y DESCUENTOS */}
           {/* ========================================================================= */}
-          <Tabs.Panel value="benefits" className="mt-4 flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
-              <div className="relative flex-1 max-w-sm">
+          <Tabs.Panel value="benefits" className="mt-4 flex flex-col gap-6">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:flex-wrap">
+              <div className="relative min-w-0 flex-1">
                 <Input
                   id="search-benefit"
                   placeholder="Buscar beneficio o comercio..."
                   value={searchBenefit}
                   onChange={(e) => setSearchBenefit(e.target.value)}
-                  className="pl-8 text-xs font-mono"
+                  className="h-[38px] pl-9 pr-3 text-[13px]"
                 />
-                <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-grayscale-8 pointer-events-none">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8 pointer-events-none">
                   <MagnifyingGlassIcon size={14} />
                 </div>
               </div>
 
-              <Button
-                variant="primary"
-                className="text-xs font-mono font-bold"
-                onClick={openCreateBenefit}
-              >
+              <Button variant="primary" onClick={openCreateBenefit}>
                 <PlusIcon size={14} weight="bold" />
                 <span>Nuevo beneficio</span>
               </Button>
@@ -1158,18 +1147,19 @@ export default function AliadosPage() {
 
             {filteredBenefits.length === 0 ? (
               <EmptyState
-                icon={<TagIcon size={32} />}
-                title="No hay beneficios registrados"
-                description="Agrega los descuentos aplicables para los miembros en los comercios aliados."
-                action={
+                icon={TagIcon}
+                titulo="No hay beneficios registrados"
+                descripcion="Agrega los descuentos aplicables para los miembros en los comercios aliados."
+                accion={
                   <Button variant="primary" onClick={openCreateBenefit}>
                     Crear primer beneficio
                   </Button>
                 }
               />
             ) : (
-              <div className="rounded-xl border border-grayscale-3 bg-grayscale-1 overflow-hidden dark:border-grayscale-4 shadow-xs">
+              <div className="card-shell">
                 <DataTable
+                  className="rounded-none border-0 bg-transparent shadow-none"
                   data={filteredBenefits}
                   keyExtractor={(b) => b._id}
                   columns={[
@@ -1210,7 +1200,7 @@ export default function AliadosPage() {
                       render: (b) => (
                         <div>
                           {b.applicablePackage === "vip" ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-600 border border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25">
+                            <span className="inline-flex items-center gap-1 rounded-md border border-grayscale-4 bg-grayscale-2 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-grayscale-12">
                               <CrownIcon
                                 size={11}
                                 weight="fill"
@@ -1219,7 +1209,7 @@ export default function AliadosPage() {
                               <span>Solo VIP</span>
                             </span>
                           ) : b.applicablePackage === "elite" ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono text-[10px] font-bold uppercase tracking-wider bg-grayscale-3 text-grayscale-11 border border-grayscale-4 dark:bg-grayscale-3/60 dark:text-grayscale-12 dark:border-grayscale-4">
+                            <span className="inline-flex items-center gap-1 rounded-md border border-grayscale-4 bg-grayscale-2 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-grayscale-11">
                               <ShieldCheckIcon
                                 size={11}
                                 className="text-grayscale-10"
@@ -1227,7 +1217,7 @@ export default function AliadosPage() {
                               <span>Solo Élite</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-400">
+                            <span className="inline-flex items-center gap-1 rounded-md border border-grayscale-4 bg-grayscale-2 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-grayscale-11">
                               <span>Todos</span>
                             </span>
                           )}
@@ -1290,26 +1280,22 @@ export default function AliadosPage() {
           {/* ========================================================================= */}
           {/* TAB 3: COMERCIOS ASOCIADOS */}
           {/* ========================================================================= */}
-          <Tabs.Panel value="businesses" className="mt-4 flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
-              <div className="relative flex-1 max-w-sm">
+          <Tabs.Panel value="businesses" className="mt-4 flex flex-col gap-6">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:flex-wrap">
+              <div className="relative min-w-0 flex-1">
                 <Input
                   id="search-biz"
                   placeholder="Buscar comercio o categoría..."
                   value={searchBusiness}
                   onChange={(e) => setSearchBusiness(e.target.value)}
-                  className="pl-8 text-xs font-mono"
+                  className="h-[38px] pl-9 pr-3 text-[13px]"
                 />
-                <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-grayscale-8 pointer-events-none">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8 pointer-events-none">
                   <MagnifyingGlassIcon size={14} />
                 </div>
               </div>
 
-              <Button
-                variant="primary"
-                className="text-xs font-mono font-bold"
-                onClick={openCreateBusiness}
-              >
+              <Button variant="primary" onClick={openCreateBusiness}>
                 <PlusIcon size={14} weight="bold" />
                 <span>Nuevo comercio</span>
               </Button>
@@ -1317,18 +1303,19 @@ export default function AliadosPage() {
 
             {filteredBusinesses.length === 0 ? (
               <EmptyState
-                icon={<StorefrontIcon size={32} />}
-                title="No hay comercios asociados"
-                description="Registra los establecimientos participantes y asígnales su PIN de 4 dígitos para autorizar canjes."
-                action={
+                icon={StorefrontIcon}
+                titulo="No hay comercios asociados"
+                descripcion="Registra los establecimientos participantes y asígnales su PIN de 4 dígitos para autorizar canjes."
+                accion={
                   <Button variant="primary" onClick={openCreateBusiness}>
                     Registrar primer comercio
                   </Button>
                 }
               />
             ) : (
-              <div className="rounded-xl border border-grayscale-3 bg-grayscale-1 overflow-hidden dark:border-grayscale-4 shadow-xs">
+              <div className="card-shell">
                 <DataTable
+                  className="rounded-none border-0 bg-transparent shadow-none"
                   data={filteredBusinesses}
                   keyExtractor={(b) => b._id}
                   columns={[
@@ -1413,28 +1400,27 @@ export default function AliadosPage() {
           {/* ========================================================================= */}
           {/* TAB 4: HISTORIAL DE CANJES */}
           {/* ========================================================================= */}
-          <Tabs.Panel value="redemptions" className="mt-4 flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
-              <div className="relative flex-1 max-w-sm">
+          <Tabs.Panel value="redemptions" className="mt-4 flex flex-col gap-6">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:flex-wrap">
+              <div className="relative min-w-0 flex-1">
                 <Input
                   id="search-redemption"
                   placeholder="Buscar por afiliado, beneficio o comercio..."
                   value={searchRedemption}
                   onChange={(e) => setSearchRedemption(e.target.value)}
-                  className="pl-8 text-xs font-mono"
+                  className="h-[38px] pl-9 pr-3 text-[13px]"
                 />
-                <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-grayscale-8 pointer-events-none">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8 pointer-events-none">
                   <MagnifyingGlassIcon size={14} />
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-grayscale-10">
                   Total de canjes auditados: {redemptions.length}
                 </span>
                 <Button
                   variant="secondary"
-                  className="text-xs font-mono font-bold"
                   onClick={() => setResetAllOpen(true)}
                   disabled={redemptions.length === 0}
                 >
@@ -1446,13 +1432,14 @@ export default function AliadosPage() {
 
             {filteredRedemptions.length === 0 ? (
               <EmptyState
-                icon={<TagIcon size={32} />}
-                title="Sin canjes registrados"
-                description="Aquí aparecerá el historial en tiempo real cada vez que un comercio aplique un beneficio a un afiliado."
+                icon={TagIcon}
+                titulo="Sin canjes registrados"
+                descripcion="Aquí aparecerá el historial en tiempo real cada vez que un comercio aplique un beneficio a un afiliado."
               />
             ) : (
-              <div className="rounded-xl border border-grayscale-3 bg-grayscale-1 overflow-hidden dark:border-grayscale-4 shadow-xs">
+              <div className="card-shell">
                 <DataTable
+                  className="rounded-none border-0 bg-transparent shadow-none"
                   data={filteredRedemptions}
                   keyExtractor={(r) => r._id}
                   columns={[
@@ -1787,10 +1774,13 @@ export default function AliadosPage() {
               : "Registrar pago"
           }
         >
-          <form onSubmit={handleRegisterPayment} className="flex flex-col gap-4">
+          <form
+            onSubmit={handleRegisterPayment}
+            className="flex flex-col gap-4"
+          >
             {paymentAlly ? (
-              <div className="rounded-xl border border-grayscale-3 bg-grayscale-2 px-3 py-2.5 dark:border-grayscale-4 dark:bg-grayscale-3">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-grayscale-9">
+              <div className="surface-soft px-3 py-2.5">
+                <p className="section-label font-mono uppercase tracking-[0.06em]">
                   Membresía actual
                 </p>
                 <p className="mt-1 text-sm font-semibold text-grayscale-12">
@@ -1809,7 +1799,10 @@ export default function AliadosPage() {
                   en Finanzas. Nueva vigencia:{" "}
                   <span className="font-mono font-semibold text-grayscale-12">
                     {formatDate(
-                      nextPaidUntilFor(paymentAlly, paymentForm.date || todayYmd()),
+                      nextPaidUntilFor(
+                        paymentAlly,
+                        paymentForm.date || todayYmd(),
+                      ),
                     )}
                   </span>
                 </p>
@@ -1886,14 +1879,14 @@ export default function AliadosPage() {
                 {allyPayments.map((payment) => (
                   <div
                     key={payment._id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-grayscale-3 bg-grayscale-1 px-3 py-2 dark:border-grayscale-4"
+                    className="surface-soft flex items-center justify-between gap-3 px-3 py-2"
                   >
                     <div>
                       <p className="text-sm font-semibold text-grayscale-12">
                         {formatCurrency(payment.amount)}
                       </p>
                       <p className="font-mono text-[11px] text-grayscale-10">
-                        {formatDate(payment.date)} · vigente hasta{" "}
+                        {formatDate(payment.date)} / vigente hasta{" "}
                         {formatDate(payment.validUntil)}
                       </p>
                     </div>
@@ -1923,11 +1916,13 @@ export default function AliadosPage() {
         />
 
         {/* Carnet Modal */}
-        <CarnetModal
-          open={carnetModalOpen}
-          onOpenChange={setCarnetModalOpen}
-          ally={carnetAlly}
-        />
+        {carnetModalOpen && (
+          <CarnetModal
+            open={carnetModalOpen}
+            onOpenChange={setCarnetModalOpen}
+            ally={carnetAlly}
+          />
+        )}
 
         {/* Create/Edit Benefit Modal */}
         <Modal
@@ -1949,9 +1944,9 @@ export default function AliadosPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-grayscale-9 mb-1 block">
+                <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
                   Comercio Asociado
-                </label>
+                </span>
                 {businesses.length > 0 ? (
                   <select
                     value={benefitForm.businessName}
@@ -1965,7 +1960,7 @@ export default function AliadosPage() {
                         businessId: selected?._id,
                       }));
                     }}
-                    className="w-full bg-grayscale-1 border border-grayscale-4 rounded-xl px-3 py-2 text-xs font-mono text-grayscale-12 dark:bg-grayscale-3"
+                    className="campo h-[38px] w-full px-3 text-[13px] text-grayscale-12"
                   >
                     {businesses.map((biz) => (
                       <option key={biz._id} value={biz.name}>

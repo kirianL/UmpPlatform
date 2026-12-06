@@ -18,23 +18,29 @@ import {
   UserPlusIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { useMutation, useQuery } from "convex/react";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-
+import { useAuth } from "@/components/AuthProvider";
 import ClientLogo from "@/components/clients/ClientLogo";
-import ClientSocialMediaModal from "@/components/clients/ClientSocialMediaModal";
 import Badge from "@/components/public/Badge";
 import Button from "@/components/public/Button";
 import ConfirmModal from "@/components/public/ConfirmModal";
 import DataTable, { type Column } from "@/components/public/DataTable";
-import EmptyState from "@/components/public/EmptyState";
 import Input from "@/components/public/Input";
 import Modal from "@/components/public/Modal";
 import PageContainer from "@/components/public/PageContainer";
 import Select from "@/components/public/Select";
 import StatCard from "@/components/public/StatCard";
 import { Tabs } from "@/components/public/Tabs";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { MetricCard } from "@/components/ui/MetricCard";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { api } from "@/convex/_generated/api";
-import { useAuth } from "@/components/AuthProvider";
+
+const ClientSocialMediaModal = dynamic(
+  () => import("@/components/clients/ClientSocialMediaModal"),
+  { ssr: false },
+);
 
 function formatCurrency(n: number): string {
   const formatted = new Intl.NumberFormat("es-CR", {
@@ -229,9 +235,7 @@ export default function ClientesPage() {
       .filter((s: any) => activeIds.has(s.clientId))
       .reduce((sum: number, s: any) => sum + (s.amount || 0), 0);
     const paid = allPayments
-      .filter(
-        (p: any) => p.status === "paid" && activeIds.has(p.clientId),
-      )
+      .filter((p: any) => p.status === "paid" && activeIds.has(p.clientId))
       .reduce((sum: number, p: any) => sum + (p.amount || 0), 0);
     return Math.max(0, contracted - paid);
   }, [allServices, allPayments, clients]);
@@ -637,24 +641,23 @@ export default function ClientesPage() {
 
   return (
     <PageContainer size="wide">
-      <div className="flex flex-col gap-5 sm:gap-8">
+      <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-1">
-          <h1 className="font-mono text-xl font-bold uppercase text-grayscale-12">
-            {isGinger ? "Clientes potenciales" : "Directorio de clientes"}
-          </h1>
-          <p className="text-sm text-grayscale-10">
-            {isGinger
+        <PageHeader
+          eyebrow="Comercial"
+          titulo={isGinger ? "Clientes potenciales" : "Directorio de clientes"}
+          descripcion={
+            isGinger
               ? "Gestión y seguimiento de clientes potenciales y cotizaciones."
               : hidePrices
                 ? "Administra clientes activos, potenciales clientes y sus servicios contratados."
-                : "Administra clientes activos, potenciales clientes, sus servicios contratados y registro de pagos sincronizado con finanzas."}
-          </p>
-        </div>
+                : "Administra clientes activos, potenciales clientes, sus servicios contratados y registro de pagos sincronizado con finanzas."
+          }
+        />
 
         {/* Stats */}
         <div
-          className={`grid grid-cols-1 gap-3 ${
+          className={`grid grid-cols-1 gap-4 ${
             isGinger
               ? "sm:grid-cols-2"
               : hidePrices
@@ -663,27 +666,39 @@ export default function ClientesPage() {
           }`}
         >
           {!isGinger && (
-            <StatCard
+            <MetricCard
               label="Clientes activos"
-              value={activeClients.length}
-              detail="Clientes confirmados"
-              icon={<AddressBookIcon size={18} weight="fill" />}
-              index={0}
+              valor={activeClients.length}
+              detalle="Clientes confirmados"
+              dot="bg-emerald-600"
+              tono="emerald"
+              icon={AddressBookIcon}
+              delay={0}
             />
           )}
-          <StatCard
+          <MetricCard
             label="Potenciales clientes"
-            value={potentialClients.length}
-            detail="Oportunidades en prospección"
-            icon={<UserPlusIcon size={18} weight="fill" />}
-            index={isGinger ? 0 : 1}
+            valor={potentialClients.length}
+            detalle="Oportunidades en prospección"
+            dot="bg-amber-500"
+            tono="amber"
+            icon={UserPlusIcon}
+            delay={isGinger ? 0 : 1}
           />
-          <StatCard
-            label={isGinger ? "Propuestas / Servicios" : "Servicios contratados"}
-            value={isGinger ? potentialServicesCount : totalProjects}
-            detail={isGinger ? "Propuestas en clientes potenciales" : "Total de proyectos / servicios"}
-            icon={<BriefcaseIcon size={18} weight="fill" />}
-            index={isGinger ? 1 : 2}
+          <MetricCard
+            label={
+              isGinger ? "Propuestas / Servicios" : "Servicios contratados"
+            }
+            valor={isGinger ? potentialServicesCount : totalProjects}
+            detalle={
+              isGinger
+                ? "Propuestas en clientes potenciales"
+                : "Total de proyectos / servicios"
+            }
+            dot="bg-blue-500"
+            tono="blue"
+            icon={BriefcaseIcon}
+            delay={isGinger ? 1 : 2}
           />
           {!hidePrices && !isGinger && (
             <StatCard
@@ -708,18 +723,12 @@ export default function ClientesPage() {
           className="w-full flex flex-col gap-6"
         >
           {!isGinger && (
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-grayscale-3 dark:border-grayscale-4 pb-2">
-              <Tabs.List className="border-0 pb-0 gap-1.5">
-                <Tabs.Tab
-                  value="activos"
-                  className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-                >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <Tabs.List>
+                <Tabs.Tab value="activos">
                   Clientes ({activeClients.length})
                 </Tabs.Tab>
-                <Tabs.Tab
-                  value="potenciales"
-                  className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-                >
+                <Tabs.Tab value="potenciales">
                   Potenciales clientes ({potentialClients.length})
                 </Tabs.Tab>
                 <Tabs.Indicator />
@@ -730,68 +739,68 @@ export default function ClientesPage() {
           {/* Tab 1: Clientes activos */}
           {!isGinger && (
             <Tabs.Panel value="activos">
-            <div className="flex flex-col gap-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative">
-                  <MagnifyingGlassIcon
-                    size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Buscar cliente, empresa o dirección..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-2 pl-9 pr-3 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3 sm:w-80"
-                  />
+              <div className="space-y-6">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:flex-wrap">
+                  <div className="relative min-w-0 flex-1">
+                    <MagnifyingGlassIcon
+                      size={16}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Buscar cliente, empresa o dirección..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 placeholder:text-grayscale-8"
+                    />
+                  </div>
+                  <Button
+                    variant="primary"
+                    className="text-xs"
+                    onClick={() => openCreate("activo")}
+                  >
+                    <PlusIcon size={16} weight="bold" />
+                    Agregar cliente activo
+                  </Button>
                 </div>
-                <Button
-                  variant="primary"
-                  className="text-xs"
-                  onClick={() => openCreate("activo")}
-                >
-                  <PlusIcon size={16} weight="bold" />
-                  Agregar cliente activo
-                </Button>
-              </div>
 
-              <DataTable
-                columns={getColumns("activo")}
-                data={filteredActive}
-                keyExtractor={(c) => c._id}
-                emptyState={
-                  <EmptyState
-                    icon={<AddressBookIcon size={40} weight="duotone" />}
-                    title="Sin clientes activos"
-                    description={
-                      search
-                        ? "No se encontraron clientes activos con esa búsqueda."
-                        : "Aún no hay clientes activos registrados."
-                    }
-                    action={
-                      !search && (
-                        <Button
-                          variant="primary"
-                          className="text-xs"
-                          onClick={() => openCreate("activo")}
-                        >
-                          <PlusIcon size={16} weight="bold" />
-                          Agregar cliente activo
-                        </Button>
-                      )
-                    }
-                  />
-                }
-              />
-            </div>
-          </Tabs.Panel>
+                <DataTable
+                  columns={getColumns("activo")}
+                  data={filteredActive}
+                  keyExtractor={(c) => c._id}
+                  emptyState={
+                    <EmptyState
+                      icon={AddressBookIcon}
+                      titulo="Sin clientes activos"
+                      descripcion={
+                        search
+                          ? "No se encontraron clientes activos con esa búsqueda."
+                          : "Aún no hay clientes activos registrados."
+                      }
+                      accion={
+                        !search && (
+                          <Button
+                            variant="primary"
+                            className="text-xs"
+                            onClick={() => openCreate("activo")}
+                          >
+                            <PlusIcon size={16} weight="bold" />
+                            Agregar cliente activo
+                          </Button>
+                        )
+                      }
+                    />
+                  }
+                />
+              </div>
+            </Tabs.Panel>
           )}
 
           {/* Tab 2: Potenciales clientes */}
           <Tabs.Panel value="potenciales">
-            <div className="flex flex-col gap-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative">
+            <div className="space-y-6">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:flex-wrap">
+                <div className="relative min-w-0 flex-1">
                   <MagnifyingGlassIcon
                     size={16}
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
@@ -801,7 +810,7 @@ export default function ClientesPage() {
                     placeholder="Buscar cliente potencial, empresa..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-2 pl-9 pr-3 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3 sm:w-80"
+                    className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 placeholder:text-grayscale-8"
                   />
                 </div>
                 <Button
@@ -820,14 +829,14 @@ export default function ClientesPage() {
                 keyExtractor={(c) => c._id}
                 emptyState={
                   <EmptyState
-                    icon={<UserPlusIcon size={40} weight="duotone" />}
-                    title="Sin clientes potenciales"
-                    description={
+                    icon={UserPlusIcon}
+                    titulo="Sin clientes potenciales"
+                    descripcion={
                       search
                         ? "No se encontraron potenciales clientes con esa búsqueda."
                         : "Aún no hay clientes potenciales registrados."
                     }
-                    action={
+                    accion={
                       !search && (
                         <Button
                           variant="primary"
@@ -860,8 +869,8 @@ export default function ClientesPage() {
             className="flex flex-col gap-4"
           >
             {/* Logo de la empresa */}
-            <div className="flex flex-col gap-2 rounded-xl border border-grayscale-4 bg-grayscale-2/60 p-3.5 dark:border-grayscale-5 dark:bg-grayscale-3/40">
-              <span className="text-xs font-bold text-grayscale-12 font-mono uppercase">
+            <div className="surface-soft flex flex-col gap-2 p-3.5">
+              <span className="section-label font-mono uppercase tracking-[0.06em]">
                 Logo de la empresa (opcional)
               </span>
               <div className="flex items-center gap-3.5">
@@ -1013,8 +1022,8 @@ export default function ClientesPage() {
 
             {/* Servicio contratado inicial (opcional al crear cliente) */}
             {!editingId && (
-              <div className="flex flex-col gap-3 border-t border-grayscale-3 dark:border-grayscale-4 pt-3">
-                <span className="text-xs font-bold font-mono uppercase text-grayscale-11">
+              <div className="flex flex-col gap-3 border-t border-grayscale-3 pt-3">
+                <span className="section-label font-mono uppercase tracking-[0.06em]">
                   Servicio contratado inicial (opcional)
                 </span>
                 <div
@@ -1074,7 +1083,7 @@ export default function ClientesPage() {
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="client-notes"
-                className="text-xs font-medium text-grayscale-11"
+                className="section-label font-mono uppercase tracking-[0.06em]"
               >
                 Notas / observaciones
               </label>
@@ -1086,11 +1095,11 @@ export default function ClientesPage() {
                   setForm((f) => ({ ...f, notes: e.target.value }))
                 }
                 placeholder="Detalles sobre requerimientos o estado de negociación..."
-                className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 p-2.5 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3 resize-none"
+                className="campo w-full resize-none p-2.5 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none"
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-grayscale-3 dark:border-grayscale-4">
+            <div className="flex justify-end gap-2 border-t border-grayscale-3 pt-2">
               <Button
                 variant="secondary"
                 className="text-xs"
@@ -1123,7 +1132,7 @@ export default function ClientesPage() {
           {selectedClient && (
             <div className="flex flex-col gap-6">
               {/* Client Summary Header */}
-              <div className="rounded-lg border border-grayscale-3 dark:border-grayscale-4 bg-grayscale-2 dark:bg-grayscale-3 p-3.5 flex flex-col gap-3 text-xs">
+              <div className="surface-soft flex flex-col gap-3 p-3.5 text-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-grayscale-12 text-sm sm:text-base">
@@ -1153,24 +1162,24 @@ export default function ClientesPage() {
                 {/* Balance Summary Header Cards - Oculto si hidePrices */}
                 {!hidePrices && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-0.5">
-                    <div className="flex flex-col p-2 rounded-md bg-grayscale-1 dark:bg-grayscale-4 border border-grayscale-4 dark:border-grayscale-5">
-                      <span className="text-[10px] font-mono uppercase text-grayscale-10">
+                    <div className="surface-soft flex flex-col p-2">
+                      <span className="section-label font-mono uppercase tracking-[0.06em]">
                         Total contratado
                       </span>
                       <span className="font-mono text-sm font-bold text-grayscale-12">
                         {formatCurrency(clientTotalContracted)}
                       </span>
                     </div>
-                    <div className="flex flex-col p-2 rounded-md bg-grayscale-1 dark:bg-grayscale-4 border border-grayscale-4 dark:border-grayscale-5">
-                      <span className="text-[10px] font-mono uppercase text-grayscale-10">
+                    <div className="surface-soft flex flex-col p-2">
+                      <span className="section-label font-mono uppercase tracking-[0.06em]">
                         Total abonado
                       </span>
                       <span className="font-mono text-sm font-bold text-green-11">
                         {formatCurrency(clientTotalPaid)}
                       </span>
                     </div>
-                    <div className="flex flex-col p-2 rounded-md bg-grayscale-1 dark:bg-grayscale-4 border border-grayscale-4 dark:border-grayscale-5">
-                      <span className="text-[10px] font-mono uppercase text-grayscale-10">
+                    <div className="surface-soft flex flex-col p-2">
+                      <span className="section-label font-mono uppercase tracking-[0.06em]">
                         Saldo pendiente
                       </span>
                       <span
@@ -1199,7 +1208,7 @@ export default function ClientesPage() {
                       e.preventDefault();
                       handleAddService();
                     }}
-                    className="flex flex-col gap-3 rounded-lg border border-grayscale-4 bg-grayscale-1 dark:bg-grayscale-2 p-3"
+                    className="surface-soft flex flex-col gap-3 p-3"
                   >
                     <span className="text-xs font-bold text-grayscale-11 uppercase font-mono">
                       Contratar nuevo servicio
@@ -1244,7 +1253,7 @@ export default function ClientesPage() {
 
                   {/* List of services */}
                   <div className="flex flex-col gap-2">
-                    <span className="text-xs font-bold text-grayscale-11 font-mono uppercase">
+                    <span className="section-label font-mono uppercase tracking-[0.06em]">
                       Historial de servicios
                     </span>
                     {clientServices.length === 0 ? (
@@ -1256,7 +1265,7 @@ export default function ClientesPage() {
                         {clientServices.map((s: any) => (
                           <div
                             key={s._id}
-                            className="flex flex-col gap-2 p-4 rounded-xl border border-grayscale-4 dark:border-grayscale-5 bg-grayscale-2/60 dark:bg-grayscale-3/60 transition-all hover:border-grayscale-6"
+                            className="flex flex-col gap-2 p-4 rounded-xl border border-grayscale-4 dark:border-grayscale-5 bg-grayscale-2/60 dark:bg-grayscale-3/60 transition-colors hover:border-grayscale-6"
                           >
                             <div className="flex items-start justify-between gap-3">
                               <div className="flex flex-col gap-0.5 min-w-0">
@@ -1290,18 +1299,12 @@ export default function ClientesPage() {
                   key={modalDefaultTab}
                   className="w-full flex flex-col gap-6"
                 >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-grayscale-3 dark:border-grayscale-4 pb-2">
-                    <Tabs.List className="border-0 pb-0 gap-1.5">
-                      <Tabs.Tab
-                        value="services"
-                        className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-                      >
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <Tabs.List>
+                      <Tabs.Tab value="services">
                         Servicios contratados ({clientServices.length})
                       </Tabs.Tab>
-                      <Tabs.Tab
-                        value="payments"
-                        className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-                      >
+                      <Tabs.Tab value="payments">
                         Pagos y finanzas ({clientPayments.length})
                       </Tabs.Tab>
                       <Tabs.Indicator />
@@ -1317,9 +1320,9 @@ export default function ClientesPage() {
                           e.preventDefault();
                           handleAddService();
                         }}
-                        className="flex flex-col gap-3 rounded-lg border border-grayscale-4 bg-grayscale-1 dark:bg-grayscale-2 p-3"
+                        className="surface-soft flex flex-col gap-3 p-3"
                       >
-                        <span className="text-xs font-bold text-grayscale-11 uppercase font-mono">
+                        <span className="section-label font-mono uppercase tracking-[0.06em]">
                           Contratar nuevo servicio
                         </span>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1402,7 +1405,7 @@ export default function ClientesPage() {
 
                       {/* List of services */}
                       <div className="flex flex-col gap-2">
-                        <span className="text-xs font-bold text-grayscale-11 font-mono uppercase">
+                        <span className="section-label font-mono uppercase tracking-[0.06em]">
                           Historial de servicios
                         </span>
                         {clientServices.length === 0 ? (
@@ -1430,7 +1433,7 @@ export default function ClientesPage() {
                               return (
                                 <div
                                   key={s._id}
-                                  className="flex flex-col gap-3 p-4 rounded-xl border border-grayscale-4 dark:border-grayscale-5 bg-grayscale-2/60 dark:bg-grayscale-3/60 transition-all hover:border-grayscale-6"
+                                  className="flex flex-col gap-3 p-4 rounded-xl border border-grayscale-4 dark:border-grayscale-5 bg-grayscale-2/60 dark:bg-grayscale-3/60 transition-colors hover:border-grayscale-6"
                                 >
                                   {/* Header: Title, Date, Badge, Actions */}
                                   <div className="flex items-start justify-between gap-3">
@@ -1505,10 +1508,10 @@ export default function ClientesPage() {
                                       </span>
                                       {balanceService > 0 &&
                                         selectedClient.type !== "potencial" && (
-                                        <span className="text-[10px] font-medium text-orange-11 mt-0.5">
-                                          En finanzas
-                                        </span>
-                                      )}
+                                          <span className="text-[10px] font-medium text-orange-11 mt-0.5">
+                                            En finanzas
+                                          </span>
+                                        )}
                                     </div>
                                   </div>
 
@@ -1520,8 +1523,10 @@ export default function ClientesPage() {
                                     </div>
                                     <div className="w-full bg-grayscale-4 dark:bg-grayscale-5 h-1.5 rounded-full overflow-hidden">
                                       <div
-                                        className="bg-green-11 h-full transition-all duration-300 rounded-full"
-                                        style={{ width: `${percentPaid}%` }}
+                                        className="bg-green-11 h-full w-full origin-left transition-transform duration-300 rounded-full"
+                                        style={{
+                                          transform: `scaleX(${percentPaid / 100})`,
+                                        }}
                                       />
                                     </div>
                                     <div className="flex justify-end pt-1">
@@ -1555,9 +1560,9 @@ export default function ClientesPage() {
                           e.preventDefault();
                           handleAddPayment();
                         }}
-                        className="flex flex-col gap-3 rounded-lg border border-grayscale-4 bg-grayscale-1 dark:bg-grayscale-2 p-3"
+                        className="surface-soft flex flex-col gap-3 p-3"
                       >
-                        <span className="text-xs font-bold text-grayscale-11 uppercase font-mono">
+                        <span className="section-label font-mono uppercase tracking-[0.06em]">
                           Registrar nuevo pago
                         </span>
                         <p className="text-[11px] text-grayscale-9">
@@ -1667,7 +1672,7 @@ export default function ClientesPage() {
 
                       {/* List of payments */}
                       <div className="flex flex-col gap-2">
-                        <span className="text-xs font-bold text-grayscale-11 font-mono uppercase">
+                        <span className="section-label font-mono uppercase tracking-[0.06em]">
                           Historial de pagos registrados
                         </span>
                         {clientPayments.length === 0 ? (
@@ -1744,12 +1749,14 @@ export default function ClientesPage() {
         </Modal>
 
         {/* Social Media & Credentials Vault Modal */}
-        <ClientSocialMediaModal
-          open={socialMediaModalOpen}
-          onOpenChange={setSocialMediaModalOpen}
-          client={socialMediaClient}
-          defaultTab={socialMediaDefaultTab}
-        />
+        {socialMediaModalOpen && (
+          <ClientSocialMediaModal
+            open={socialMediaModalOpen}
+            onOpenChange={setSocialMediaModalOpen}
+            client={socialMediaClient}
+            defaultTab={socialMediaDefaultTab}
+          />
+        )}
 
         {/* Confirm Delete Client Modal */}
         <ConfirmModal

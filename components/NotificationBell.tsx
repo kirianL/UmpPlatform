@@ -1,24 +1,33 @@
 "use client";
 
 import {
+  ArrowRightIcon,
   BellIcon,
   BellRingingIcon,
+  CalendarDotsIcon,
   CheckCircleIcon,
   ClockIcon,
   FilmSlateIcon,
   MapPinIcon,
   UserCheckIcon,
-  CalendarDotsIcon,
-  ArrowRightIcon,
   XIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
+import { Tabs } from "@/components/public/Tabs";
 import { api } from "@/convex/_generated/api";
 import { cn } from "@/helpers/classname-helper";
-import { Tabs } from "@/components/public/Tabs";
 
 type NotificationType = "rodaje_actor" | "rodaje_general" | "evento_calendario";
 
@@ -39,7 +48,10 @@ interface SystemNotification {
 function format12h(timeStr?: string): string {
   if (!timeStr) return "";
   const trimmed = timeStr.trim();
-  if (trimmed.toLowerCase().includes("am") || trimmed.toLowerCase().includes("pm")) {
+  if (
+    trimmed.toLowerCase().includes("am") ||
+    trimmed.toLowerCase().includes("pm")
+  ) {
     return trimmed.toUpperCase();
   }
   const parts = trimmed.split(":");
@@ -66,7 +78,11 @@ function parseYmd(ymd: string): Date {
   return new Date(year, (month || 1) - 1, day || 1);
 }
 
-function formatDateFriendly(ymd: string, isToday: boolean, isTomorrow: boolean): string {
+function formatDateFriendly(
+  ymd: string,
+  isToday: boolean,
+  isTomorrow: boolean,
+): string {
   if (isToday) return "Hoy";
   if (isTomorrow) return "Mañana";
   const date = parseYmd(ymd);
@@ -79,26 +95,26 @@ function formatDateFriendly(ymd: string, isToday: boolean, isTomorrow: boolean):
 
 const STORAGE_KEY = "ump_read_notifications_v1";
 
-export default function NotificationBell({
-  align = "right",
-  className,
-}: {
-  align?: "left" | "right";
-  className?: string;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"todas" | "hoy" | "proximas">("todas");
-  const [readIds, setReadIds] = useState<string[]>([]);
-  const [mounted, setMounted] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+interface NotificationsContextValue {
+  notifications: SystemNotification[];
+  todayCount: number;
+  unreadCount: number;
+  unreadTodayCount: number;
+  readIds: string[];
+  markAsRead: (idsToMark: string[]) => void;
+  markAllAsRead: () => void;
+}
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+const NotificationsContext = createContext<NotificationsContextValue | null>(
+  null,
+);
+
+function useNotificationsState(enabled: boolean): NotificationsContextValue {
+  const [readIds, setReadIds] = useState<string[]>([]);
 
   // Load read notifications from localStorage
   useEffect(() => {
+    if (!enabled) return;
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
@@ -107,10 +123,10 @@ export default function NotificationBell({
     } catch {
       // Ignorar fallos de acceso a localStorage
     }
-  }, []);
+  }, [enabled]);
 
   // Save read notifications to localStorage
-  const markAsRead = (idsToMark: string[]) => {
+  const markAsRead = useCallback((idsToMark: string[]) => {
     setReadIds((prev) => {
       const next = Array.from(new Set([...prev, ...idsToMark]));
       try {
@@ -120,7 +136,195 @@ export default function NotificationBell({
       }
       return next;
     });
-  };
+  }, []);
+
+  const actorSchedules = useQuery(
+    api.actorSchedules.get,
+    enabled ? {} : "skip",
+  );
+  const events = useQuery(api.events.get, enabled ? {} : "skip");
+
+  // Generate notification items based on real calendar and actor schedules
+  const notifications: SystemNotification[] = useMemo(() => {
+    if (!enabled) return [];
+    const todayStr = getLocalDateString();
+    const todayDate = parseYmd(todayStr);
+    const msInDay = 24 * 60 * 60 * 1000;
+
+    const list: SystemNotification[] = [];
+
+    // 1. Actor schedules (rodajes con actores)
+    if (actorSchedules) {
+      for (const item of actorSchedules) {
+        if (item.status === "cancelled") continue;
+        const itemDate = parseYmd(item.date);
+        const diffDays = Math.round(
+          (itemDate.getTime() - todayDate.getTime()) / msInDay,
+        );
+
+        // Mostrar eventos desde hoy hasta los próximos 7 días (o pasados recientes de hoy)
+        if (diffDays >= 0 && diffDays <= 7) {
+          const isToday = diffDays === 0;
+          const isTomorrow = diffDays === 1;
+          const callTimeFormatted = format12h(item.callTime || item.startTime);
+
+          list.push({
+            id: `actor-${item._id}`,
+            type: "rodaje_actor",
+            title: isToday
+              ? `Hoy hay rodaje con ${item.actorName}`
+              : isTomorrow
+                ? `Mañana: Rodaje con ${item.actorName}`
+                : `Rodaje programado: ${item.actorName}`,
+            subtitle: item.characterName
+              ? `Personaje: ${item.characterName}${item.title ? ` / ${item.title}` : ""}`
+              : item.title,
+            timeLabel: callTimeFormatted
+              ? `Llamado: ${callTimeFormatted}`
+              : undefined,
+            location: item.location || undefined,
+            date: item.date,
+            isToday,
+            isTomorrow,
+            daysDiff: diffDays,
+            href: "/calendario-actores",
+          });
+        }
+      }
+    }
+
+    // 2. Calendar events (rodajes y eventos de producción)
+    if (events) {
+      for (const item of events) {
+        if (item.status === "cancelled") continue;
+        const itemDate = parseYmd(item.date);
+        const diffDays = Math.round(
+          (itemDate.getTime() - todayDate.getTime()) / msInDay,
+        );
+
+        if (diffDays >= 0 && diffDays <= 7) {
+          const isToday = diffDays === 0;
+          const isTomorrow = diffDays === 1;
+          const timeFormatted = format12h(item.time);
+          const isShooting = item.type === "shooting";
+
+          list.push({
+            id: `event-${item._id}`,
+            type: isShooting ? "rodaje_general" : "evento_calendario",
+            title: isShooting
+              ? isToday
+                ? `Hoy hay rodaje: ${item.title}`
+                : isTomorrow
+                  ? `Mañana: Rodaje de ${item.title}`
+                  : `Rodaje: ${item.title}`
+              : isToday
+                ? `Hoy: ${item.title}`
+                : isTomorrow
+                  ? `Mañana: ${item.title}`
+                  : item.title,
+            subtitle:
+              item.description ||
+              (isShooting ? "Jornada de producción" : "Evento en calendario"),
+            timeLabel: timeFormatted ? `Hora: ${timeFormatted}` : undefined,
+            date: item.date,
+            isToday,
+            isTomorrow,
+            daysDiff: diffDays,
+            href: "/calendario",
+          });
+        }
+      }
+    }
+
+    // Sort: Hoy first, then by date, then by time
+    list.sort((a, b) => {
+      if (a.daysDiff !== b.daysDiff) return a.daysDiff - b.daysDiff;
+      return (a.timeLabel || "").localeCompare(b.timeLabel || "");
+    });
+
+    return list;
+  }, [enabled, actorSchedules, events]);
+
+  // Counts
+  const todayCount = useMemo(
+    () => notifications.filter((n) => n.isToday).length,
+    [notifications],
+  );
+
+  const unreadCount = useMemo(() => {
+    return notifications.filter((n) => !readIds.includes(n.id)).length;
+  }, [notifications, readIds]);
+
+  const unreadTodayCount = useMemo(() => {
+    return notifications.filter((n) => n.isToday && !readIds.includes(n.id))
+      .length;
+  }, [notifications, readIds]);
+
+  const markAllAsRead = useCallback(() => {
+    markAsRead(notifications.map((n) => n.id));
+  }, [markAsRead, notifications]);
+
+  return useMemo(
+    () => ({
+      notifications,
+      todayCount,
+      unreadCount,
+      unreadTodayCount,
+      readIds,
+      markAsRead,
+      markAllAsRead,
+    }),
+    [
+      notifications,
+      todayCount,
+      unreadCount,
+      unreadTodayCount,
+      readIds,
+      markAsRead,
+      markAllAsRead,
+    ],
+  );
+}
+
+export function NotificationsProvider({ children }: { children: ReactNode }) {
+  const value = useNotificationsState(true);
+  return (
+    <NotificationsContext.Provider value={value}>
+      {children}
+    </NotificationsContext.Provider>
+  );
+}
+
+export default function NotificationBell({
+  align = "right",
+  className,
+}: {
+  align?: "left" | "right";
+  className?: string;
+}) {
+  const sharedContext = useContext(NotificationsContext);
+  const fallbackState = useNotificationsState(sharedContext === null);
+  const {
+    notifications,
+    todayCount,
+    unreadCount,
+    unreadTodayCount,
+    readIds,
+    markAsRead,
+    markAllAsRead: handleMarkAllRead,
+  } = sharedContext ?? fallbackState;
+
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"todas" | "hoy" | "proximas">(
+    "todas",
+  );
+  const [mounted, setMounted] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Close on outside click or ESC key
   useEffect(() => {
@@ -159,115 +363,6 @@ export default function NotificationBell({
     }
   }, [isOpen]);
 
-  const actorSchedules = useQuery(api.actorSchedules.get);
-  const events = useQuery(api.events.get);
-
-  // Generate notification items based on real calendar and actor schedules
-  const notifications: SystemNotification[] = useMemo(() => {
-    const todayStr = getLocalDateString();
-    const todayDate = parseYmd(todayStr);
-    const msInDay = 24 * 60 * 60 * 1000;
-
-    const list: SystemNotification[] = [];
-
-    // 1. Actor schedules (rodajes con actores)
-    if (actorSchedules) {
-      for (const item of actorSchedules) {
-        if (item.status === "cancelled") continue;
-        const itemDate = parseYmd(item.date);
-        const diffDays = Math.round((itemDate.getTime() - todayDate.getTime()) / msInDay);
-
-        // Mostrar eventos desde hoy hasta los próximos 7 días (o pasados recientes de hoy)
-        if (diffDays >= 0 && diffDays <= 7) {
-          const isToday = diffDays === 0;
-          const isTomorrow = diffDays === 1;
-          const callTimeFormatted = format12h(item.callTime || item.startTime);
-
-          list.push({
-            id: `actor-${item._id}`,
-            type: "rodaje_actor",
-            title: isToday
-              ? `Hoy hay rodaje con ${item.actorName}`
-              : isTomorrow
-              ? `Mañana: Rodaje con ${item.actorName}`
-              : `Rodaje programado: ${item.actorName}`,
-            subtitle: item.characterName
-              ? `Personaje: ${item.characterName}${item.title ? ` · ${item.title}` : ""}`
-              : item.title,
-            timeLabel: callTimeFormatted ? `Llamado: ${callTimeFormatted}` : undefined,
-            location: item.location || undefined,
-            date: item.date,
-            isToday,
-            isTomorrow,
-            daysDiff: diffDays,
-            href: "/calendario-actores",
-          });
-        }
-      }
-    }
-
-    // 2. Calendar events (rodajes y eventos de producción)
-    if (events) {
-      for (const item of events) {
-        if (item.status === "cancelled") continue;
-        const itemDate = parseYmd(item.date);
-        const diffDays = Math.round((itemDate.getTime() - todayDate.getTime()) / msInDay);
-
-        if (diffDays >= 0 && diffDays <= 7) {
-          const isToday = diffDays === 0;
-          const isTomorrow = diffDays === 1;
-          const timeFormatted = format12h(item.time);
-          const isShooting = item.type === "shooting";
-
-          list.push({
-            id: `event-${item._id}`,
-            type: isShooting ? "rodaje_general" : "evento_calendario",
-            title: isShooting
-              ? isToday
-                ? `Hoy hay rodaje: ${item.title}`
-                : isTomorrow
-                ? `Mañana: Rodaje de ${item.title}`
-                : `Rodaje: ${item.title}`
-              : isToday
-              ? `Hoy: ${item.title}`
-              : isTomorrow
-              ? `Mañana: ${item.title}`
-              : item.title,
-            subtitle: item.description || (isShooting ? "Jornada de producción" : "Evento en calendario"),
-            timeLabel: timeFormatted ? `Hora: ${timeFormatted}` : undefined,
-            date: item.date,
-            isToday,
-            isTomorrow,
-            daysDiff: diffDays,
-            href: "/calendario",
-          });
-        }
-      }
-    }
-
-    // Sort: Hoy first, then by date, then by time
-    list.sort((a, b) => {
-      if (a.daysDiff !== b.daysDiff) return a.daysDiff - b.daysDiff;
-      return (a.timeLabel || "").localeCompare(b.timeLabel || "");
-    });
-
-    return list;
-  }, [actorSchedules, events]);
-
-  // Counts
-  const todayCount = useMemo(
-    () => notifications.filter((n) => n.isToday).length,
-    [notifications]
-  );
-
-  const unreadCount = useMemo(() => {
-    return notifications.filter((n) => !readIds.includes(n.id)).length;
-  }, [notifications, readIds]);
-
-  const unreadTodayCount = useMemo(() => {
-    return notifications.filter((n) => n.isToday && !readIds.includes(n.id)).length;
-  }, [notifications, readIds]);
-
   // Filtered list by active tab
   const filteredNotifications = useMemo(() => {
     if (activeTab === "hoy") {
@@ -278,10 +373,6 @@ export default function NotificationBell({
     }
     return notifications;
   }, [notifications, activeTab]);
-
-  const handleMarkAllRead = () => {
-    markAsRead(notifications.map((n) => n.id));
-  };
 
   const handleNotificationClick = (item: SystemNotification) => {
     markAsRead([item.id]);
@@ -304,16 +395,16 @@ export default function NotificationBell({
       {/* Header */}
       <div
         className={cn(
-          "flex items-center justify-between border-b border-grayscale-3/80 shrink-0 dark:border-grayscale-4/60",
-          isMobile ? "px-5 py-3" : "px-4 py-3"
+          "flex shrink-0 items-center justify-between border-b border-[var(--card-divider)] bg-[var(--card-shell-bg)]",
+          isMobile ? "px-5 py-3" : "px-4 py-3",
         )}
       >
         <div className="flex items-center gap-2.5">
-          <span className="font-mono text-xs font-bold uppercase tracking-wider text-grayscale-12">
+          <span className="section-label font-mono font-semibold uppercase tracking-[0.06em] text-grayscale-12">
             Notificaciones
           </span>
           {todayCount > 0 && (
-            <span className="rounded-full bg-red-2 px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-red-11 dark:bg-red-9/20 dark:text-red-9">
+            <span className="badge bg-red-3 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-red-11">
               {todayCount} hoy
             </span>
           )}
@@ -325,10 +416,10 @@ export default function NotificationBell({
               type="button"
               onClick={handleMarkAllRead}
               className={cn(
-                "flex items-center gap-1 font-mono font-medium text-grayscale-9 hover:bg-grayscale-2 hover:text-grayscale-12 dark:hover:bg-grayscale-3 dark:text-grayscale-10 dark:hover:text-grayscale-12 transition-colors cursor-pointer",
+                "flex cursor-pointer items-center gap-1 font-mono font-medium text-grayscale-10 transition-colors hover:bg-grayscale-2 hover:text-grayscale-12 dark:hover:bg-white/[0.08]",
                 isMobile
                   ? "rounded-lg px-2.5 py-1.5 text-[11px]"
-                  : "rounded-md px-2 py-1 text-[10px]"
+                  : "rounded-md px-2 py-1 text-[10px]",
               )}
               title="Marcar todas como leídas"
             >
@@ -340,14 +431,17 @@ export default function NotificationBell({
             type="button"
             onClick={() => setIsOpen(false)}
             className={cn(
-              "flex cursor-pointer items-center justify-center text-grayscale-8 hover:bg-grayscale-2 hover:text-grayscale-12 dark:hover:bg-grayscale-3 dark:text-grayscale-9 dark:hover:text-grayscale-12 transition-colors",
+              "flex cursor-pointer items-center justify-center text-grayscale-9 transition-colors hover:bg-grayscale-2 hover:text-grayscale-12 dark:hover:bg-white/[0.08]",
               isMobile
-                ? "size-7.5 rounded-full bg-grayscale-2 dark:bg-grayscale-3 text-grayscale-9"
-                : "size-6 rounded-md"
+                ? "size-7.5 rounded-lg border border-grayscale-4 bg-grayscale-1 dark:border-white/[0.1] dark:bg-[#252522]"
+                : "size-6 rounded-md",
             )}
             aria-label="Cerrar"
           >
-            <XIcon size={isMobile ? 14 : 12} weight={isMobile ? "bold" : "regular"} />
+            <XIcon
+              size={isMobile ? 14 : 12}
+              weight={isMobile ? "bold" : "regular"}
+            />
           </button>
         </div>
       </div>
@@ -355,50 +449,37 @@ export default function NotificationBell({
       {/* Tabs */}
       <Tabs.Root
         value={activeTab}
-        onValueChange={(val) => setActiveTab(val as "todas" | "hoy" | "proximas")}
+        onValueChange={(val) =>
+          setActiveTab(val as "todas" | "hoy" | "proximas")
+        }
         className="w-full shrink-0"
       >
         <div
           className={cn(
-            "border-b border-grayscale-3/70 bg-grayscale-2/30 dark:border-grayscale-4/60 dark:bg-grayscale-2/10",
-            isMobile ? "px-4 py-2" : "px-3 py-1.5"
+            "border-b border-[var(--card-divider)] bg-[var(--card-shell-bg)]",
+            isMobile ? "px-4 py-2" : "px-3 py-2",
           )}
         >
-          <Tabs.List className={cn("border-0 pb-0 gap-1 flex", isMobile ? "w-full" : "")}>
+          <Tabs.List className="w-full">
             <Tabs.Tab
               value="todas"
-              className={cn(
-                "font-mono font-bold uppercase rounded-md text-grayscale-10 data-active:text-grayscale-12 transition-colors",
-                isMobile
-                  ? "flex-1 text-center py-1.5 px-3 text-[10px]"
-                  : "text-center py-1 px-2.5 text-[10px]"
-              )}
+              className="flex-1 px-2 py-1 text-center font-mono text-[10.5px] font-medium uppercase sm:px-2.5 sm:text-[10.5px]"
             >
               Todas ({notifications.length})
             </Tabs.Tab>
             <Tabs.Tab
               value="hoy"
-              className={cn(
-                "font-mono font-bold uppercase rounded-md text-grayscale-10 data-active:text-grayscale-12 transition-colors",
-                isMobile
-                  ? "flex-1 text-center py-1.5 px-3 text-[10px]"
-                  : "text-center py-1 px-2.5 text-[10px]"
-              )}
+              className="flex-1 px-2 py-1 text-center font-mono text-[10.5px] font-medium uppercase sm:px-2.5 sm:text-[10.5px]"
             >
               Hoy ({todayCount})
             </Tabs.Tab>
             <Tabs.Tab
               value="proximas"
-              className={cn(
-                "font-mono font-bold uppercase rounded-md text-grayscale-10 data-active:text-grayscale-12 transition-colors",
-                isMobile
-                  ? "flex-1 text-center py-1.5 px-3 text-[10px]"
-                  : "text-center py-1 px-2.5 text-[10px]"
-              )}
+              className="flex-1 px-2 py-1 text-center font-mono text-[10.5px] font-medium uppercase sm:px-2.5 sm:text-[10.5px]"
             >
               Próximas ({notifications.length - todayCount})
             </Tabs.Tab>
-            <Tabs.Indicator className="bg-grayscale-3 dark:bg-grayscale-4/80 rounded-md shadow-xs" />
+            <Tabs.Indicator />
           </Tabs.List>
         </div>
       </Tabs.Root>
@@ -409,19 +490,20 @@ export default function NotificationBell({
           <div
             className={cn(
               "flex flex-col items-center justify-center px-4 text-center",
-              isMobile ? "py-14" : "py-10"
+              isMobile ? "py-14" : "py-10",
             )}
           >
-            <div className="flex size-10 items-center justify-center rounded-full bg-grayscale-3/60 text-grayscale-8 dark:bg-grayscale-4 dark:text-grayscale-9 mb-2.5">
+            <div className="icon-tile mb-2.5 size-10 rounded-xl">
               <CalendarDotsIcon size={isMobile ? 20 : 18} />
             </div>
-            <p className="font-mono text-xs font-semibold text-grayscale-11">
+            <p className="font-mono text-xs font-semibold text-grayscale-12">
               {activeTab === "hoy"
                 ? "No hay rodajes programados para hoy"
                 : "No hay eventos próximos en los próximos días"}
             </p>
-            <p className="mt-1 text-[11px] text-grayscale-8">
-              Los llamados y eventos de calendario aparecerán automáticamente aquí.
+            <p className="mt-1 text-[11px] text-grayscale-9">
+              Los llamados y eventos de calendario aparecerán automáticamente
+              aquí.
             </p>
           </div>
         ) : (
@@ -434,68 +516,82 @@ export default function NotificationBell({
                 href={item.href}
                 onClick={() => handleNotificationClick(item)}
                 className={cn(
-                  "group flex items-start gap-3.5 transition-colors text-left border-b border-grayscale-3/40 dark:border-grayscale-4/30 last:border-b-0 active:bg-grayscale-2 dark:active:bg-grayscale-3",
+                  "group flex items-start gap-3.5 border-b border-[var(--card-divider)] text-left transition-colors last:border-b-0 active:bg-grayscale-2 dark:active:bg-white/[0.06]",
                   isMobile ? "px-5 py-3.5" : "px-4 py-3",
                   isRead
-                    ? "hover:bg-grayscale-2/60 dark:hover:bg-grayscale-3/40"
-                    : "bg-grayscale-2/30 hover:bg-grayscale-2/70 dark:bg-grayscale-3/20 dark:hover:bg-grayscale-3/50"
+                    ? "hover:bg-grayscale-2/60 dark:hover:bg-white/[0.04]"
+                    : "bg-grayscale-2/35 hover:bg-grayscale-2/75 dark:bg-white/[0.03] dark:hover:bg-white/[0.06]",
                 )}
               >
                 {/* Minimalist Icon */}
                 <div
                   className={cn(
-                    "shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105 flex",
+                    "flex shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105",
                     isMobile ? "size-8.5" : "size-8 rounded-lg",
                     item.isToday
-                      ? "bg-red-2 text-red-11 dark:bg-red-9/20 dark:text-red-9"
-                      : "bg-grayscale-3/70 text-grayscale-11 dark:bg-grayscale-4 dark:text-grayscale-10 group-hover:text-grayscale-12"
+                      ? "border border-red-5/70 bg-red-3 text-red-11 dark:border-red-8/40 dark:bg-red-9/20 dark:text-red-9"
+                      : "icon-tile group-hover:text-grayscale-12",
                   )}
                 >
                   {item.type === "rodaje_actor" ? (
-                    <UserCheckIcon size={isMobile ? 17 : 16} weight={item.isToday ? "fill" : "regular"} />
+                    <UserCheckIcon
+                      size={isMobile ? 17 : 16}
+                      weight={item.isToday ? "fill" : "regular"}
+                    />
                   ) : item.type === "rodaje_general" ? (
-                    <FilmSlateIcon size={isMobile ? 17 : 16} weight={item.isToday ? "fill" : "regular"} />
+                    <FilmSlateIcon
+                      size={isMobile ? 17 : 16}
+                      weight={item.isToday ? "fill" : "regular"}
+                    />
                   ) : (
-                    <CalendarDotsIcon size={isMobile ? 17 : 16} weight={item.isToday ? "fill" : "regular"} />
+                    <CalendarDotsIcon
+                      size={isMobile ? 17 : 16}
+                      weight={item.isToday ? "fill" : "regular"}
+                    />
                   )}
                 </div>
 
                 {/* Content Column */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-1.5 mb-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                  <div className="mb-1 flex items-center justify-between gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {item.isToday ? (
-                        <span className="font-mono text-[9px] font-bold uppercase text-red-9 dark:text-red-9 tracking-wider">
+                        <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.06em] text-red-9">
                           Hoy
                         </span>
                       ) : item.isTomorrow ? (
-                        <span className="font-mono text-[9px] font-bold uppercase text-orange-9 dark:text-orange-9 tracking-wider">
+                        <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.06em] text-orange-9">
                           Mañana
                         </span>
                       ) : (
-                        <span className="font-mono text-[9px] font-bold uppercase text-grayscale-9 dark:text-grayscale-10 tracking-wider">
+                        <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.06em] text-grayscale-9">
                           {formatDateFriendly(item.date, false, false)}
                         </span>
                       )}
 
                       {item.timeLabel && (
-                        <span className="flex items-center gap-1 font-mono text-[10px] text-grayscale-9 dark:text-grayscale-10">
-                          <span className="text-grayscale-6 select-none">·</span>
-                          <ClockIcon size={11} className="text-grayscale-7" />
+                        <span className="flex items-center gap-1 font-mono text-[10px] text-grayscale-9">
+                          <span className="text-grayscale-6 select-none">
+                            /
+                          </span>
+                          <ClockIcon size={11} className="text-grayscale-8" />
                           {item.timeLabel}
                         </span>
                       )}
                     </div>
 
                     {!isRead && (
-                      <span className="size-1.5 rounded-full bg-accent-9 shrink-0" title="No leída" />
+                      <span
+                        className="size-1.5 shrink-0 rounded-full bg-grayscale-12"
+                        title="No leída"
+                      />
                     )}
                   </div>
 
                   <h4
                     className={cn(
-                      "font-medium text-grayscale-12 leading-snug line-clamp-2",
-                      isMobile ? "text-[13px]" : "text-xs"
+                      "line-clamp-2 font-medium leading-snug text-grayscale-12",
+                      isMobile ? "text-[13px]" : "text-xs",
                     )}
                   >
                     {item.title}
@@ -504,8 +600,8 @@ export default function NotificationBell({
                   {item.subtitle && (
                     <p
                       className={cn(
-                        "mt-0.5 text-grayscale-9 dark:text-grayscale-10 line-clamp-1",
-                        isMobile ? "text-xs" : "text-[11px]"
+                        "mt-0.5 line-clamp-1 text-grayscale-9",
+                        isMobile ? "text-xs" : "text-[11px]",
                       )}
                     >
                       {item.subtitle}
@@ -515,11 +611,14 @@ export default function NotificationBell({
                   {item.location && (
                     <p
                       className={cn(
-                        "mt-1 flex items-center gap-1 text-grayscale-8 line-clamp-1",
-                        isMobile ? "text-[11px]" : "text-[10px]"
+                        "mt-1 flex items-center gap-1 line-clamp-1 text-grayscale-9",
+                        isMobile ? "text-[11px]" : "text-[10px]",
                       )}
                     >
-                      <MapPinIcon size={isMobile ? 12 : 11} className="shrink-0 text-grayscale-7" />
+                      <MapPinIcon
+                        size={isMobile ? 12 : 11}
+                        className="shrink-0 text-grayscale-8"
+                      />
                       <span>{item.location}</span>
                     </p>
                   )}
@@ -528,7 +627,7 @@ export default function NotificationBell({
                 {!isMobile && (
                   <ArrowRightIcon
                     size={14}
-                    className="shrink-0 self-center text-grayscale-7 opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:text-grayscale-11"
+                    className="shrink-0 self-center text-grayscale-7 opacity-0 transition-[opacity,transform,color] group-hover:translate-x-0.5 group-hover:text-grayscale-11 group-hover:opacity-100"
                   />
                 )}
               </Link>
@@ -540,29 +639,29 @@ export default function NotificationBell({
       {/* Quick Footer Links */}
       <div
         className={cn(
-          "flex items-center justify-between border-t border-grayscale-3/80 bg-grayscale-1/90 shrink-0 dark:border-grayscale-4/60 dark:bg-grayscale-1",
+          "flex shrink-0 items-center justify-between border-t border-[var(--card-divider)] bg-[var(--card-shell-bg)]",
           isMobile
             ? "px-5 py-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
-            : "px-4 py-2.5"
+            : "px-4 py-2.5",
         )}
       >
         <Link
           href="/calendario-actores"
           onClick={() => setIsOpen(false)}
           className={cn(
-            "font-mono font-semibold uppercase text-grayscale-9 hover:text-grayscale-12 dark:text-grayscale-10 dark:hover:text-grayscale-12 transition-colors active:text-grayscale-12",
-            isMobile ? "text-[11px] py-1" : "text-[10px]"
+            "font-mono font-semibold uppercase text-grayscale-10 transition-colors hover:text-grayscale-12 active:text-grayscale-12",
+            isMobile ? "py-1 text-[11px]" : "text-[10px]",
           )}
         >
           Agenda de actores
         </Link>
-        <span className="text-grayscale-5 select-none">/</span>
+        <span className="select-none text-grayscale-6">/</span>
         <Link
           href="/calendario"
           onClick={() => setIsOpen(false)}
           className={cn(
-            "font-mono font-semibold uppercase text-grayscale-9 hover:text-grayscale-12 dark:text-grayscale-10 dark:hover:text-grayscale-12 transition-colors active:text-grayscale-12",
-            isMobile ? "text-[11px] py-1" : "text-[10px]"
+            "font-mono font-semibold uppercase text-grayscale-10 transition-colors hover:text-grayscale-12 active:text-grayscale-12",
+            isMobile ? "py-1 text-[11px]" : "text-[10px]",
           )}
         >
           Calendario general
@@ -580,7 +679,7 @@ export default function NotificationBell({
           onClick={() => setIsOpen((prev) => !prev)}
           className={cn(
             "group relative flex size-8 cursor-pointer items-center justify-center rounded-lg text-grayscale-10 transition-colors duration-150 hover:bg-grayscale-3/70 hover:text-grayscale-12 dark:hover:bg-grayscale-3 dark:hover:text-grayscale-12",
-            isOpen && "bg-grayscale-3 text-grayscale-12 dark:bg-grayscale-3"
+            isOpen && "bg-grayscale-3 text-grayscale-12 dark:bg-grayscale-3",
           )}
           aria-label="Notificaciones"
           title={
@@ -602,7 +701,7 @@ export default function NotificationBell({
                 "absolute top-0.5 right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-1 text-[9px] font-mono font-bold leading-none ring-1.5 ring-grayscale-1 dark:ring-grayscale-1 shadow-xs",
                 unreadTodayCount > 0
                   ? "bg-red-9 text-white"
-                  : "bg-grayscale-12 text-grayscale-1 dark:bg-grayscale-12 dark:text-grayscale-1"
+                  : "bg-grayscale-12 text-grayscale-1 dark:bg-grayscale-12 dark:text-grayscale-1",
               )}
             >
               {unreadCount > 9 ? "9+" : unreadCount}
@@ -614,10 +713,10 @@ export default function NotificationBell({
         {isOpen && (
           <div
             className={cn(
-              "hidden sm:flex sm:flex-col sm:absolute sm:top-full sm:mt-2 sm:w-96 sm:max-h-[520px] sm:rounded-2xl sm:border sm:border-grayscale-3 sm:bg-grayscale-1 sm:shadow-2xl sm:dark:border-grayscale-4 sm:dark:bg-grayscale-2 sm:animate-in sm:fade-in-0 sm:zoom-in-95 sm:duration-150 z-50 overflow-hidden outline-none",
+              "z-50 hidden overflow-hidden outline-none sm:absolute sm:top-full sm:mt-2 sm:flex sm:max-h-[520px] sm:w-96 sm:flex-col sm:rounded-2xl sm:border sm:border-[var(--card-border)] sm:bg-[var(--card-panel-bg)] sm:shadow-[0_20px_50px_-20px_rgba(28,22,16,0.38)] sm:animate-in sm:fade-in-0 sm:zoom-in-95 sm:duration-150 sm:dark:border-white/[0.1] sm:dark:bg-[#1b1b1a] sm:dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.78)]",
               align === "left"
                 ? "left-0 origin-top-left"
-                : "right-0 origin-top-right"
+                : "right-0 origin-top-right",
             )}
           >
             {renderContent(false)}
@@ -626,25 +725,28 @@ export default function NotificationBell({
       </div>
 
       {/* Mobile Native Bottom Sheet (Rendered directly in document.body via Portal) */}
-      {mounted && isOpen && typeof document !== "undefined" && createPortal(
-        <div className="sm:hidden">
-          {/* Solid Backdrop */}
-          <div
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs transition-opacity duration-200"
-            onClick={() => setIsOpen(false)}
-            aria-hidden="true"
-          />
+      {mounted &&
+        isOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="sm:hidden">
+            {/* Solid Backdrop */}
+            <div
+              className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs transition-opacity duration-200"
+              onClick={() => setIsOpen(false)}
+              aria-hidden="true"
+            />
 
-          {/* Bottom Sheet */}
-          <div
-            ref={mobileDrawerRef}
-            className="fixed inset-x-0 bottom-0 z-50 flex flex-col max-h-[86dvh] w-full rounded-t-[28px] border-t border-grayscale-3/80 bg-grayscale-1 shadow-2xl dark:border-grayscale-4 dark:bg-grayscale-1 animate-in slide-in-from-bottom duration-250 ease-out outline-none overflow-hidden"
-          >
-            {renderContent(true)}
-          </div>
-        </div>,
-        document.body
-      )}
+            {/* Bottom Sheet */}
+            <div
+              ref={mobileDrawerRef}
+              className="fixed inset-x-0 bottom-0 z-50 flex max-h-[86dvh] w-full flex-col overflow-hidden rounded-t-[28px] border-t border-[var(--card-border)] bg-[var(--card-panel-bg)] shadow-2xl outline-none animate-in slide-in-from-bottom duration-250 ease-out dark:border-white/[0.1] dark:bg-[#1b1b1a]"
+            >
+              {renderContent(true)}
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

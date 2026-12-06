@@ -31,11 +31,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ClientLogo from "@/components/clients/ClientLogo";
 import Button from "@/components/public/Button";
 import ConfirmModal from "@/components/public/ConfirmModal";
-import EmptyState from "@/components/public/EmptyState";
 import Input from "@/components/public/Input";
 import Modal from "@/components/public/Modal";
 import PageContainer from "@/components/public/PageContainer";
 import Select from "@/components/public/Select";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import {
+  SegmentedControl,
+  type Segmento,
+} from "@/components/ui/SegmentedControl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 
@@ -236,14 +241,14 @@ function DraggableCanvasCard({
         zIndex: 100,
         boxShadow: "0 20px 35px -5px rgba(0, 0, 0, 0.25)",
       }}
-      className={`group absolute top-0 left-0 w-52 sm:w-60 rounded-2xl border transition-all duration-200 transform-gpu overflow-hidden ${
+      className={`group absolute top-0 left-0 w-52 sm:w-60 rounded-2xl border transition-[background-color,border-color,color,box-shadow,transform] duration-200 transform-gpu overflow-hidden ${
         isSelected
           ? "border-accent-8 ring-2 ring-accent-8/40 shadow-xl z-40"
           : "border-grayscale-3/80 dark:border-grayscale-4/80 shadow-sm hover:shadow-lg hover:border-grayscale-4 dark:hover:border-grayscale-5 z-10"
       } bg-white dark:bg-grayscale-2`}
     >
       {/* Floating Card Actions Overlay */}
-      <div className="absolute top-2 right-2 z-30 opacity-0 group-hover:opacity-100 flex items-center gap-1 bg-white/95 dark:bg-grayscale-2/95 backdrop-blur-md border border-grayscale-3 dark:border-grayscale-4/80 rounded-full px-1.5 py-1 shadow-lg transition-all duration-200">
+      <div className="absolute top-2 right-2 z-30 opacity-0 group-hover:opacity-100 flex items-center gap-1 bg-white/95 dark:bg-grayscale-2/95 backdrop-blur-md border border-grayscale-3 dark:border-grayscale-4/80 rounded-lg px-1.5 py-1 shadow-lg transition-opacity duration-200">
         {item.type === "image" && item.imageUrl && (
           <>
             <motion.button
@@ -254,7 +259,7 @@ function DraggableCanvasCard({
                 e.stopPropagation();
                 onPreviewImage(item.imageUrl, item.title);
               }}
-              className="p-1 rounded-full text-grayscale-10 hover:text-accent-11 hover:bg-grayscale-3 dark:hover:bg-grayscale-4 cursor-pointer transition-colors"
+              className="p-1 rounded-md text-grayscale-10 hover:text-accent-11 hover:bg-grayscale-3 dark:hover:bg-grayscale-4 cursor-pointer transition-colors"
             >
               <ArrowsOutSimpleIcon size={12} weight="bold" />
             </motion.button>
@@ -266,10 +271,10 @@ function DraggableCanvasCard({
                 e.stopPropagation();
                 onDownloadFile(item.imageUrl, item.title, item._id);
               }}
-              className={`p-1 rounded-full cursor-pointer transition-colors ${
+              className={`p-1 rounded-md cursor-pointer transition-colors ${
                 isDownloaded
-                  ? "text-emerald-11 bg-emerald-3 dark:bg-emerald-4/30"
-                  : "text-grayscale-10 hover:text-emerald-11 hover:bg-grayscale-3 dark:hover:bg-grayscale-4"
+                  ? "text-green-11 bg-green-3 dark:bg-green-4/30"
+                  : "text-grayscale-10 hover:text-green-11 hover:bg-grayscale-3 dark:hover:bg-grayscale-4"
               }`}
             >
               {isDownloaded ? (
@@ -293,7 +298,7 @@ function DraggableCanvasCard({
             e.stopPropagation();
             onEdit();
           }}
-          className="p-1 rounded-full text-grayscale-10 hover:text-grayscale-12 hover:bg-grayscale-3 dark:hover:bg-grayscale-4 cursor-pointer transition-colors"
+          className="p-1 rounded-md text-grayscale-10 hover:text-grayscale-12 hover:bg-grayscale-3 dark:hover:bg-grayscale-4 cursor-pointer transition-colors"
         >
           <PencilSimpleIcon size={12} />
         </motion.button>
@@ -305,7 +310,7 @@ function DraggableCanvasCard({
             e.stopPropagation();
             onDelete();
           }}
-          className="p-1 rounded-full text-grayscale-10 hover:text-red-11 hover:bg-red-3/60 cursor-pointer transition-colors"
+          className="p-1 rounded-md text-grayscale-10 hover:text-red-11 hover:bg-red-3/60 cursor-pointer transition-colors"
         >
           <TrashIcon size={12} />
         </motion.button>
@@ -340,12 +345,14 @@ function DraggableCanvasCard({
               <img
                 src={item.imageUrl}
                 alt={item.title || "Moodboard"}
+                loading="lazy"
+                decoding="async"
                 draggable={false}
                 className="w-full max-h-64 object-cover select-none cursor-grab active:cursor-grabbing transition-transform duration-300 group-hover/img:scale-[1.02]"
                 onDoubleClick={() => onPreviewImage(item.imageUrl!, item.title)}
               />
               <div className="absolute inset-0 bg-black/30 opacity-0 group-hover/img:opacity-100 transition-opacity duration-200 flex items-center justify-center gap-2 pointer-events-none">
-                <span className="text-[10px] font-mono text-white bg-black/60 backdrop-blur px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-mono text-white bg-black/60 backdrop-blur px-2 py-0.5 rounded-md">
                   Doble clic para ampliar
                 </span>
               </div>
@@ -375,14 +382,14 @@ function DraggableCanvasCard({
       {item.type === "color" && (
         <div className="flex flex-col">
           <div
-            className="h-20 w-full cursor-pointer active:opacity-90 transition-all flex items-end justify-end p-1.5 group/color"
+            className="h-20 w-full cursor-pointer active:opacity-90 transition-opacity flex items-end justify-end p-1.5 group/color"
             style={{ backgroundColor: item.color || "#3b82f6" }}
             onClick={() => onCopyHex(item.color || "#3b82f6")}
             title="Clic para copiar código HEX"
           >
             <motion.span
               whileTap={{ scale: 0.92 }}
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-mono text-white backdrop-blur transition-all ${
+              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-mono text-white backdrop-blur transition-colors ${
                 copiedHex === item.color
                   ? "bg-emerald-600 font-bold"
                   : "bg-black/60 group-hover/color:bg-black/80"
@@ -436,7 +443,7 @@ function DraggableCanvasCard({
                     className="mt-0.5 rounded border-grayscale-4 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                   />
                   <span
-                    className={`transition-all ${
+                    className={`transition-colors ${
                       c.done ? "line-through text-grayscale-8" : ""
                     }`}
                   >
@@ -475,7 +482,7 @@ function DraggableCanvasCard({
                     }}
                     className={`p-1 rounded cursor-pointer transition-colors ${
                       copiedLinkId === item._id
-                        ? "text-emerald-11 bg-emerald-3 dark:bg-emerald-4/30"
+                        ? "text-green-11 bg-green-3 dark:bg-green-4/30"
                         : "text-grayscale-9 hover:text-purple-500 hover:bg-grayscale-3 dark:hover:bg-grayscale-4"
                     }`}
                   >
@@ -911,7 +918,7 @@ export default function BrainstormPage() {
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.98 }}
           transition={{ type: "spring", stiffness: 350, damping: 28 }}
-          className="flex flex-col gap-5"
+          className="space-y-6"
         >
           {/* Breadcrumb & Board Header */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-grayscale-3/60 pb-3 dark:border-grayscale-4/60">
@@ -953,131 +960,116 @@ export default function BrainstormPage() {
                     style={{ backgroundColor: activeBoard.color || "#3b82f6" }}
                   />
                 </div>
-                <span className="text-[11px] text-grayscale-9 truncate">
-                  {boardItems.length}{" "}
-                  {boardItems.length === 1 ? "elemento" : "elementos"} ·
-                  Arrastra archivos o pega con Ctrl+V
+                <span className="flex items-center gap-1.5 truncate text-[11px] text-grayscale-9">
+                  <span>
+                    {boardItems.length}{" "}
+                    {boardItems.length === 1 ? "elemento" : "elementos"}
+                  </span>
+                  <span aria-hidden className="h-3 w-px bg-grayscale-4" />
+                  <span>Arrastra archivos o pega con Ctrl+V</span>
                 </span>
               </div>
             </div>
 
             {/* Canvas Toolbar & Tools */}
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex flex-col gap-2.5 sm:items-end">
               {/* Mode Toggle */}
-              <div className="flex items-center rounded-xl border border-grayscale-4 bg-grayscale-2 p-0.5 dark:border-grayscale-5 dark:bg-grayscale-3 shadow-inner">
-                <button
+              <SegmentedControl<"free" | "grid">
+                ariaLabel="Modo de lienzo"
+                value={layoutMode}
+                onChange={setLayoutMode}
+                items={[
+                  { id: "free", label: "Libre", icon: HandGrabbingIcon },
+                  { id: "grid", label: "Cuadrícula", icon: GridNineIcon },
+                ]}
+              />
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <motion.button
+                  whileHover={{ scale: 1.04, y: -1 }}
+                  whileTap={{ scale: 0.94 }}
                   type="button"
-                  onClick={() => setLayoutMode("free")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-mono font-medium transition-all cursor-pointer ${
-                    layoutMode === "free"
-                      ? "bg-grayscale-12 text-grayscale-1 dark:bg-grayscale-5 dark:text-grayscale-12 shadow-xs font-bold"
-                      : "text-grayscale-9 hover:text-grayscale-12"
-                  }`}
-                  title="Modo Canvas Libre Draggable"
+                  onClick={() => openCreateItem("note")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 text-xs font-mono font-medium text-grayscale-11 transition-colors hover:bg-grayscale-3 hover:text-grayscale-12 dark:border-grayscale-5 dark:bg-grayscale-2 cursor-pointer shadow-xs active:shadow-inner"
                 >
-                  <HandGrabbingIcon
-                    size={13}
-                    weight={layoutMode === "free" ? "fill" : "regular"}
+                  <FileTextIcon
+                    size={14}
+                    className="text-yellow-500"
+                    weight="bold"
                   />
-                  <span>Libre</span>
-                </button>
-                <button
+                  <span>+ Nota</span>
+                </motion.button>
+
+                <motion.button
+                  whileHover={{ scale: 1.04, y: -1 }}
+                  whileTap={{ scale: 0.94 }}
                   type="button"
-                  onClick={() => setLayoutMode("grid")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-mono font-medium transition-all cursor-pointer ${
-                    layoutMode === "grid"
-                      ? "bg-grayscale-12 text-grayscale-1 dark:bg-grayscale-5 dark:text-grayscale-12 shadow-xs font-bold"
-                      : "text-grayscale-9 hover:text-grayscale-12"
-                  }`}
-                  title="Modo Cuadrícula Organizada"
+                  onClick={() => openCreateItem("image")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 text-xs font-mono font-medium text-grayscale-11 transition-colors hover:bg-grayscale-3 hover:text-grayscale-12 dark:border-grayscale-5 dark:bg-grayscale-2 cursor-pointer shadow-xs active:shadow-inner"
                 >
-                  <GridNineIcon
-                    size={13}
-                    weight={layoutMode === "grid" ? "fill" : "regular"}
+                  <ImageIcon
+                    size={14}
+                    className="text-blue-500"
+                    weight="bold"
                   />
-                  <span>Cuadrícula</span>
-                </button>
+                  <span>+ Foto</span>
+                </motion.button>
+
+                <motion.button
+                  whileHover={{ scale: 1.04, y: -1 }}
+                  whileTap={{ scale: 0.94 }}
+                  type="button"
+                  onClick={() => openCreateItem("color")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 text-xs font-mono font-medium text-grayscale-11 transition-colors hover:bg-grayscale-3 hover:text-grayscale-12 dark:border-grayscale-5 dark:bg-grayscale-2 cursor-pointer shadow-xs active:shadow-inner"
+                >
+                  <PaletteIcon
+                    size={14}
+                    className="text-pink-500"
+                    weight="bold"
+                  />
+                  <span>+ Color</span>
+                </motion.button>
+
+                <motion.button
+                  whileHover={{ scale: 1.04, y: -1 }}
+                  whileTap={{ scale: 0.94 }}
+                  type="button"
+                  onClick={() => openCreateItem("checklist")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 text-xs font-mono font-medium text-grayscale-11 transition-colors hover:bg-grayscale-3 hover:text-grayscale-12 dark:border-grayscale-5 dark:bg-grayscale-2 cursor-pointer shadow-xs active:shadow-inner"
+                >
+                  <ListChecksIcon
+                    size={14}
+                    className="text-emerald-500"
+                    weight="bold"
+                  />
+                  <span>+ Checklist</span>
+                </motion.button>
+
+                <motion.button
+                  whileHover={{ scale: 1.04, y: -1 }}
+                  whileTap={{ scale: 0.94 }}
+                  type="button"
+                  onClick={() => openCreateItem("link")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 text-xs font-mono font-medium text-grayscale-11 transition-colors hover:bg-grayscale-3 hover:text-grayscale-12 dark:border-grayscale-5 dark:bg-grayscale-2 cursor-pointer shadow-xs active:shadow-inner"
+                >
+                  <LinkIcon
+                    size={14}
+                    className="text-purple-500"
+                    weight="bold"
+                  />
+                  <span>+ Enlace</span>
+                </motion.button>
               </div>
-
-              {/* Add Tools Divider */}
-              <div className="h-5 w-px bg-grayscale-4 dark:bg-grayscale-5 hidden sm:block mx-1" />
-
-              <motion.button
-                whileHover={{ scale: 1.04, y: -1 }}
-                whileTap={{ scale: 0.94 }}
-                type="button"
-                onClick={() => openCreateItem("note")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 text-xs font-mono font-medium text-grayscale-11 transition-all hover:bg-grayscale-3 hover:text-grayscale-12 dark:border-grayscale-5 dark:bg-grayscale-2 cursor-pointer shadow-xs active:shadow-inner"
-              >
-                <FileTextIcon
-                  size={14}
-                  className="text-yellow-500"
-                  weight="bold"
-                />
-                <span>+ Nota</span>
-              </motion.button>
-
-              <motion.button
-                whileHover={{ scale: 1.04, y: -1 }}
-                whileTap={{ scale: 0.94 }}
-                type="button"
-                onClick={() => openCreateItem("image")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 text-xs font-mono font-medium text-grayscale-11 transition-all hover:bg-grayscale-3 hover:text-grayscale-12 dark:border-grayscale-5 dark:bg-grayscale-2 cursor-pointer shadow-xs active:shadow-inner"
-              >
-                <ImageIcon size={14} className="text-blue-500" weight="bold" />
-                <span>+ Foto</span>
-              </motion.button>
-
-              <motion.button
-                whileHover={{ scale: 1.04, y: -1 }}
-                whileTap={{ scale: 0.94 }}
-                type="button"
-                onClick={() => openCreateItem("color")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 text-xs font-mono font-medium text-grayscale-11 transition-all hover:bg-grayscale-3 hover:text-grayscale-12 dark:border-grayscale-5 dark:bg-grayscale-2 cursor-pointer shadow-xs active:shadow-inner"
-              >
-                <PaletteIcon
-                  size={14}
-                  className="text-pink-500"
-                  weight="bold"
-                />
-                <span>+ Color</span>
-              </motion.button>
-
-              <motion.button
-                whileHover={{ scale: 1.04, y: -1 }}
-                whileTap={{ scale: 0.94 }}
-                type="button"
-                onClick={() => openCreateItem("checklist")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 text-xs font-mono font-medium text-grayscale-11 transition-all hover:bg-grayscale-3 hover:text-grayscale-12 dark:border-grayscale-5 dark:bg-grayscale-2 cursor-pointer shadow-xs active:shadow-inner"
-              >
-                <ListChecksIcon
-                  size={14}
-                  className="text-emerald-500"
-                  weight="bold"
-                />
-                <span>+ Checklist</span>
-              </motion.button>
-
-              <motion.button
-                whileHover={{ scale: 1.04, y: -1 }}
-                whileTap={{ scale: 0.94 }}
-                type="button"
-                onClick={() => openCreateItem("link")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 text-xs font-mono font-medium text-grayscale-11 transition-all hover:bg-grayscale-3 hover:text-grayscale-12 dark:border-grayscale-5 dark:bg-grayscale-2 cursor-pointer shadow-xs active:shadow-inner"
-              >
-                <LinkIcon size={14} className="text-purple-500" weight="bold" />
-                <span>+ Enlace</span>
-              </motion.button>
             </div>
           </div>
 
           {/* MILANOTE-STYLE CANVAS */}
           {boardItems.length === 0 ? (
             <EmptyState
-              icon={<LightbulbIcon size={44} weight="duotone" />}
-              title="Lienzo listo para brainstorm"
-              description="Arrastra imágenes desde tu computadora, pega capturas con Ctrl+V o agrega notas, colores y listas de chequeo."
-              action={
+              icon={LightbulbIcon}
+              titulo="Lienzo listo para brainstorm"
+              descripcion="Arrastra imágenes desde tu computadora, pega capturas con Ctrl+V o agrega notas, colores y listas de chequeo."
+              accion={
                 <div className="flex items-center gap-2">
                   <Button
                     variant="primary"
@@ -1166,7 +1158,7 @@ export default function BrainstormPage() {
             </div>
           ) : (
             /* COMPACT ORGANIZED GRID LAYOUT */
-            <div className="columns-2 sm:columns-3 lg:columns-4 xl:columns-5 gap-3 space-y-3">
+            <div className="columns-2 sm:columns-3 lg:columns-4 xl:columns-5 gap-3.5 space-y-3.5">
               <AnimatePresence>
                 {boardItems.map((item, idx) => {
                   const isDownloaded = downloadedItemId === item._id;
@@ -1183,7 +1175,7 @@ export default function BrainstormPage() {
                         damping: 26,
                         delay: idx * 0.03,
                       }}
-                      className="break-inside-avoid group relative flex flex-col rounded-2xl border border-grayscale-3/80 bg-grayscale-1 shadow-xs transition-all duration-200 hover:shadow-lg hover:border-grayscale-4 dark:border-grayscale-4/80 dark:bg-grayscale-2 overflow-hidden"
+                      className="break-inside-avoid group relative flex flex-col rounded-2xl border border-grayscale-3/80 bg-grayscale-1 shadow-xs transition-[background-color,border-color,color,box-shadow,transform] duration-200 hover:shadow-lg hover:border-grayscale-4 dark:border-grayscale-4/80 dark:bg-grayscale-2 overflow-hidden"
                       style={
                         item.type === "note" && item.color
                           ? { backgroundColor: item.color, color: "#1e293b" }
@@ -1191,7 +1183,7 @@ export default function BrainstormPage() {
                       }
                     >
                       {/* Floating Card Actions Overlay */}
-                      <div className="absolute top-1.5 right-1.5 z-30 opacity-0 group-hover:opacity-100 flex items-center gap-0.5 bg-white/95 dark:bg-grayscale-2/95 backdrop-blur border border-grayscale-3 dark:border-grayscale-4 rounded-lg p-0.5 shadow-md transition-all">
+                      <div className="absolute top-1.5 right-1.5 z-30 opacity-0 group-hover:opacity-100 flex items-center gap-0.5 bg-white/95 dark:bg-grayscale-2/95 backdrop-blur border border-grayscale-3 dark:border-grayscale-4 rounded-lg p-0.5 shadow-md transition-opacity">
                         {item.type === "image" && item.imageUrl && (
                           <>
                             <motion.button
@@ -1223,8 +1215,8 @@ export default function BrainstormPage() {
                               }
                               className={`p-1 rounded cursor-pointer transition-colors ${
                                 isDownloaded
-                                  ? "text-emerald-11 bg-emerald-3 dark:bg-emerald-4/30"
-                                  : "text-grayscale-10 hover:text-emerald-11 hover:bg-grayscale-3 dark:hover:bg-grayscale-4"
+                                  ? "text-green-11 bg-green-3 dark:bg-green-4/30"
+                                  : "text-grayscale-10 hover:text-green-11 hover:bg-grayscale-3 dark:hover:bg-grayscale-4"
                               }`}
                             >
                               {isDownloaded ? (
@@ -1286,6 +1278,8 @@ export default function BrainstormPage() {
                               <img
                                 src={item.imageUrl}
                                 alt={item.title || "Moodboard"}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-full max-h-64 object-cover cursor-pointer transition-transform duration-300 hover:scale-[1.02]"
                                 onClick={() =>
                                   setPreviewImage({
@@ -1321,7 +1315,7 @@ export default function BrainstormPage() {
                       {item.type === "color" && (
                         <div className="flex flex-col">
                           <div
-                            className="h-20 w-full cursor-pointer active:opacity-90 transition-all flex items-end justify-end p-1.5 group/color"
+                            className="h-20 w-full cursor-pointer active:opacity-90 transition-opacity flex items-end justify-end p-1.5 group/color"
                             style={{ backgroundColor: item.color || "#3b82f6" }}
                             onClick={() =>
                               copyHexToClipboard(item.color || "#3b82f6")
@@ -1330,7 +1324,7 @@ export default function BrainstormPage() {
                           >
                             <motion.span
                               whileTap={{ scale: 0.92 }}
-                              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-mono text-white backdrop-blur transition-all ${
+                              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-mono text-white backdrop-blur transition-colors ${
                                 copiedHex === item.color
                                   ? "bg-emerald-600 font-bold"
                                   : "bg-black/60 group-hover/color:bg-black/80"
@@ -1394,7 +1388,7 @@ export default function BrainstormPage() {
                                       className="mt-0.5 rounded border-grayscale-4 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
                                     />
                                     <span
-                                      className={`transition-all ${
+                                      className={`transition-colors ${
                                         c.done
                                           ? "line-through text-grayscale-8"
                                           : ""
@@ -1436,7 +1430,7 @@ export default function BrainstormPage() {
                                     }
                                     className={`p-1 rounded cursor-pointer transition-colors ${
                                       copiedLinkId === item._id
-                                        ? "text-emerald-11 bg-emerald-3 dark:bg-emerald-4/30"
+                                        ? "text-green-11 bg-green-3 dark:bg-green-4/30"
                                         : "text-grayscale-9 hover:text-purple-500 hover:bg-grayscale-3 dark:hover:bg-grayscale-4"
                                     }`}
                                   >
@@ -1498,7 +1492,7 @@ export default function BrainstormPage() {
             >
               {/* Type Switcher */}
               <div className="flex flex-col gap-1">
-                <span className="font-mono text-[11px] font-semibold uppercase text-grayscale-11">
+                <span className="section-label font-mono uppercase tracking-[0.06em]">
                   Tipo de elemento
                 </span>
                 <div className="grid grid-cols-5 gap-1.5">
@@ -1552,7 +1546,7 @@ export default function BrainstormPage() {
                                   : "#ffffff",
                           }))
                         }
-                        className={`flex flex-col items-center gap-1 rounded-xl p-2 text-[10px] font-mono font-medium transition-all cursor-pointer ${
+                        className={`flex flex-col items-center gap-1 rounded-xl p-2 text-[10px] font-mono font-medium transition-[background-color,border-color,color,box-shadow,transform] cursor-pointer ${
                           isSelected
                             ? "bg-grayscale-12 text-grayscale-1 dark:bg-grayscale-5 dark:text-grayscale-12 shadow-sm font-bold ring-2 ring-accent-8/40"
                             : "bg-grayscale-2 text-grayscale-9 hover:bg-grayscale-3 hover:text-grayscale-12 dark:bg-grayscale-3 border border-grayscale-3/60 dark:border-grayscale-4/60"
@@ -1582,7 +1576,7 @@ export default function BrainstormPage() {
 
               {itemForm.type !== "color" && itemForm.type !== "checklist" && (
                 <div className="flex flex-col gap-1">
-                  <label className="font-mono text-[11px] font-semibold uppercase text-grayscale-11">
+                  <label className="section-label font-mono uppercase tracking-[0.06em]">
                     Descripción / Contenido
                   </label>
                   <textarea
@@ -1592,15 +1586,15 @@ export default function BrainstormPage() {
                       setItemForm((f) => ({ ...f, content: e.target.value }))
                     }
                     placeholder="Escribe notas, referencias o detalles creativos..."
-                    className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 p-2 text-xs text-grayscale-12 placeholder:text-grayscale-8 outline-none dark:border-grayscale-5 dark:bg-grayscale-3 resize-none"
+                    className="campo w-full resize-none p-2 text-xs text-grayscale-12 outline-none"
                   />
                 </div>
               )}
 
               {/* IMAGE TYPE FIELDS */}
               {itemForm.type === "image" && (
-                <div className="flex flex-col gap-2 rounded-xl border border-grayscale-4 bg-grayscale-2/60 p-3 dark:border-grayscale-5 dark:bg-grayscale-3/40">
-                  <span className="text-[11px] font-bold text-grayscale-12 font-mono uppercase">
+                <div className="surface-soft flex flex-col gap-2 p-3">
+                  <span className="section-label font-mono uppercase tracking-[0.06em]">
                     Foto o Imagen para Moodboard
                   </span>
                   <div className="flex flex-col sm:flex-row items-center gap-2">
@@ -1639,7 +1633,7 @@ export default function BrainstormPage() {
                         setItemForm((f) => ({ ...f, imageUrl: e.target.value }))
                       }
                       placeholder="o pega URL de la foto..."
-                      className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-1.5 px-2.5 text-xs text-grayscale-12 outline-none dark:border-grayscale-5 dark:bg-grayscale-3"
+                      className="campo w-full px-2.5 py-1.5 text-xs text-grayscale-12 outline-none"
                     />
                   </div>
 
@@ -1648,6 +1642,8 @@ export default function BrainstormPage() {
                       <img
                         src={itemForm.imageUrl}
                         alt="Vista previa"
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-36 object-contain"
                       />
                     </div>
@@ -1658,7 +1654,7 @@ export default function BrainstormPage() {
               {/* COLOR SWATCH SELECTOR */}
               {itemForm.type === "color" && (
                 <div className="flex flex-col gap-2">
-                  <span className="font-mono text-[11px] font-semibold uppercase text-grayscale-11">
+                  <span className="section-label font-mono uppercase tracking-[0.06em]">
                     Código de Color HEX
                   </span>
                   <div className="flex items-center gap-3">
@@ -1699,7 +1695,7 @@ export default function BrainstormPage() {
               {/* CHECKLIST ITEMS EDIT */}
               {itemForm.type === "checklist" && (
                 <div className="flex flex-col gap-2">
-                  <span className="font-mono text-[11px] font-semibold uppercase text-grayscale-11">
+                  <span className="section-label font-mono uppercase tracking-[0.06em]">
                     Ítems de la Checklist
                   </span>
                   {itemForm.checklist.map((c, idx) => (
@@ -1713,7 +1709,7 @@ export default function BrainstormPage() {
                           setItemForm((f) => ({ ...f, checklist: updated }));
                         }}
                         placeholder={`Ítem ${idx + 1}...`}
-                        className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-1.5 px-2.5 text-xs text-grayscale-12 outline-none dark:border-grayscale-5 dark:bg-grayscale-3"
+                        className="campo w-full px-2.5 py-1.5 text-xs text-grayscale-12 outline-none"
                       />
                       {itemForm.checklist.length > 1 && (
                         <button
@@ -1749,7 +1745,7 @@ export default function BrainstormPage() {
               {/* NOTE COLOR SELECTOR */}
               {itemForm.type === "note" && (
                 <div className="flex flex-col gap-1.5">
-                  <span className="font-mono text-[11px] font-semibold uppercase text-grayscale-11">
+                  <span className="section-label font-mono uppercase tracking-[0.06em]">
                     Color de fondo de nota
                   </span>
                   <div className="flex items-center gap-2">
@@ -1760,7 +1756,7 @@ export default function BrainstormPage() {
                         onClick={() =>
                           setItemForm((f) => ({ ...f, color: nc.value }))
                         }
-                        className={`size-7 rounded-full border-2 transition-all cursor-pointer ${nc.border} ${
+                        className={`size-7 rounded-full border-2 transition-[transform,opacity,box-shadow] cursor-pointer ${nc.border} ${
                           itemForm.color === nc.value
                             ? "scale-125 shadow-md ring-2 ring-accent-8"
                             : "hover:scale-110 opacity-90 hover:opacity-100"
@@ -1777,16 +1773,11 @@ export default function BrainstormPage() {
                 <Button
                   type="button"
                   variant="secondary"
-                  className="text-xs py-1.5 px-3.5"
                   onClick={() => setItemModalOpen(false)}
                 >
                   Cancelar
                 </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  className="text-xs py-1.5 px-3.5"
-                >
+                <Button type="submit" variant="primary">
                   {editingItemId ? "Guardar cambios" : "Añadir al lienzo"}
                 </Button>
               </div>
@@ -1806,6 +1797,8 @@ export default function BrainstormPage() {
                   <img
                     src={previewImage.url}
                     alt={previewImage.title || "Imagen ampliada"}
+                    loading="lazy"
+                    decoding="async"
                     className="max-h-[64vh] sm:max-h-[70vh] w-auto max-w-full rounded-lg object-contain select-none"
                   />
                 </div>
@@ -1819,7 +1812,7 @@ export default function BrainstormPage() {
                     whileTap={{ scale: 0.94 }}
                     type="button"
                     onClick={handleModalDownload}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-mono font-bold transition-all cursor-pointer shadow-xs ${
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-mono font-bold transition-[background-color,border-color,color,box-shadow,transform] cursor-pointer shadow-xs ${
                       modalDownloaded
                         ? "bg-emerald-600 text-white"
                         : "bg-grayscale-12 text-grayscale-1 hover:bg-grayscale-11 dark:bg-grayscale-4 dark:text-grayscale-12 dark:hover:bg-grayscale-5"
@@ -1861,31 +1854,27 @@ export default function BrainstormPage() {
   // ==========================================
   return (
     <PageContainer size="wide">
-      <div className="flex flex-col gap-8">
+      <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-1">
-            <h1 className="font-mono text-xl font-bold uppercase text-grayscale-12">
-              Brainstorming
-            </h1>
-            <p className="text-sm text-grayscale-10">
-              Carpetas de creatividad e inspiración organizadas por proyecto y
-              empresa.
-            </p>
-          </div>
-          <Button
-            variant="primary"
-            className="text-xs shrink-0"
-            onClick={openCreateBoard}
-          >
-            <FolderSimplePlusIcon size={16} weight="bold" />
-            Crear carpeta de negocio
-          </Button>
-        </div>
+        <PageHeader
+          eyebrow="Operación"
+          titulo="Brainstorming"
+          descripcion="Carpetas de creatividad e inspiración organizadas por proyecto y empresa."
+          acciones={
+            <Button
+              variant="primary"
+              className="shrink-0 text-xs"
+              onClick={openCreateBoard}
+            >
+              <FolderSimplePlusIcon size={16} weight="bold" />
+              Crear carpeta de negocio
+            </Button>
+          }
+        />
 
         {/* Directory Search & Count */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-grayscale-3 pb-4 dark:border-grayscale-4">
-          <div className="relative flex-1 sm:w-80">
+        <div className="flex flex-col gap-2.5 border-b border-grayscale-3 pb-4 sm:flex-row sm:flex-wrap sm:items-center dark:border-grayscale-4">
+          <div className="relative min-w-0 flex-1">
             <MagnifyingGlassIcon
               size={16}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
@@ -1895,11 +1884,11 @@ export default function BrainstormPage() {
               placeholder="Buscar carpeta por empresa o cliente..."
               value={searchFolder}
               onChange={(e) => setSearchFolder(e.target.value)}
-              className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-1.5 pl-9 pr-3 text-xs text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3"
+              className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 outline-none"
             />
           </div>
 
-          <span className="text-xs font-mono text-grayscale-9">
+          <span className="text-xs font-mono text-grayscale-9 sm:ml-auto">
             {displayBoards.length}{" "}
             {displayBoards.length === 1
               ? "carpeta de proyecto"
@@ -1910,14 +1899,14 @@ export default function BrainstormPage() {
         {/* PROJECT FOLDER CARDS GRID */}
         {displayBoards.length === 0 ? (
           <EmptyState
-            icon={<FolderIcon size={44} weight="duotone" />}
-            title="Sin carpetas de Brainstorm"
-            description={
+            icon={FolderIcon}
+            titulo="Sin carpetas de Brainstorm"
+            descripcion={
               searchFolder
                 ? "No se encontraron carpetas de proyecto con esa búsqueda."
                 : "Crea tu primera carpeta de negocio para comenzar a armar el moodboard y brainstorm del cliente."
             }
-            action={
+            accion={
               !searchFolder && (
                 <Button
                   variant="primary"
@@ -1931,7 +1920,7 @@ export default function BrainstormPage() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <AnimatePresence>
               {displayBoards.map((board, idx) => {
                 const color = board.color || "#3b82f6";
@@ -1965,10 +1954,10 @@ export default function BrainstormPage() {
                     </div>
 
                     {/* Folder Main Cover Body */}
-                    <div className="relative flex flex-col rounded-b-2xl rounded-tr-2xl border border-grayscale-3 bg-grayscale-1 p-5 shadow-sm transition-all duration-300 group-hover:shadow-xl group-hover:border-grayscale-5 dark:border-grayscale-4 dark:bg-grayscale-2 overflow-hidden">
+                    <div className="card-shell relative flex flex-col rounded-tr-2xl p-5 transition-[background-color,border-color,color,box-shadow,transform] duration-300 group-hover:shadow-xl">
                       {/* Top Accent Strip */}
                       <div
-                        className="absolute left-0 top-0 h-1.5 w-full transition-all duration-300 group-hover:h-2"
+                        className="absolute left-0 top-0 h-1.5 w-full transition-[height] duration-300 group-hover:h-2"
                         style={{ backgroundColor: color }}
                       />
 
@@ -1990,7 +1979,7 @@ export default function BrainstormPage() {
                           </div>
                         )}
 
-                        <span className="inline-flex items-center gap-1 rounded-full border border-grayscale-3 bg-grayscale-2 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-grayscale-11 dark:border-grayscale-4 dark:bg-grayscale-3">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-grayscale-3 bg-grayscale-2 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-grayscale-11 dark:border-grayscale-4 dark:bg-grayscale-3">
                           {board.itemCount}{" "}
                           {board.itemCount === 1 ? "ítem" : "ítems"}
                         </span>
@@ -2110,7 +2099,7 @@ export default function BrainstormPage() {
             />
 
             <div className="flex flex-col gap-1">
-              <label className="font-mono text-[11px] font-semibold uppercase text-grayscale-11">
+              <label className="section-label font-mono uppercase tracking-[0.06em]">
                 Descripción / Notas del proyecto
               </label>
               <textarea
@@ -2120,13 +2109,13 @@ export default function BrainstormPage() {
                   setBoardForm((f) => ({ ...f, description: e.target.value }))
                 }
                 placeholder="Breve descripción del concepto o estrategia..."
-                className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 p-2 text-xs text-grayscale-12 placeholder:text-grayscale-8 outline-none dark:border-grayscale-5 dark:bg-grayscale-3 resize-none"
+                className="campo w-full resize-none p-2 text-xs text-grayscale-12 outline-none"
               />
             </div>
 
             {/* Color Accent Picker */}
             <div className="flex flex-col gap-1">
-              <span className="font-mono text-[11px] font-semibold uppercase text-grayscale-11">
+              <span className="section-label font-mono uppercase tracking-[0.06em]">
                 Color distintivo de la carpeta
               </span>
               <div className="flex items-center gap-2">
@@ -2152,16 +2141,11 @@ export default function BrainstormPage() {
               <Button
                 type="button"
                 variant="secondary"
-                className="text-xs py-1 px-3"
                 onClick={() => setBoardModalOpen(false)}
               >
                 Cancelar
               </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                className="text-xs py-1 px-3"
-              >
+              <Button type="submit" variant="primary">
                 {editingBoardId ? "Guardar" : "Crear carpeta"}
               </Button>
             </div>

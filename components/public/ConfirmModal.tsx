@@ -50,26 +50,30 @@ export default function ConfirmModal({
       title={title}
       className="max-w-md"
     >
-      <div className="flex flex-col items-center text-center py-2 px-1">
-        {variant === "danger" ? (
-          <TrashIcon size={28} className="text-red-9 mb-3" weight="bold" />
-        ) : (
-          <WarningCircleIcon
-            size={28}
-            className="text-orange-9 mb-3"
-            weight="bold"
-          />
-        )}
+      <div className="flex flex-col items-center px-1 py-2 text-center">
+        <div
+          className={`mb-3 flex size-10 items-center justify-center rounded-xl border ${
+            variant === "danger"
+              ? "border-red-6 bg-red-3 text-red-9"
+              : "border-orange-6 bg-orange-3 text-orange-9"
+          }`}
+        >
+          {variant === "danger" ? (
+            <TrashIcon size={20} weight="bold" />
+          ) : (
+            <WarningCircleIcon size={20} weight="bold" />
+          )}
+        </div>
 
-        <p className="text-xs text-grayscale-11 leading-relaxed mb-6 font-sans">
+        <p className="mb-6 font-sans text-[13px] leading-relaxed text-grayscale-11">
           {description}
         </p>
 
-        <div className="flex items-center justify-end gap-2.5 w-full pt-2 border-t border-grayscale-3 dark:border-grayscale-4">
+        <div className="flex w-full items-center justify-end gap-2.5 border-t border-grayscale-4 pt-3">
           <Button
             type="button"
             variant="secondary"
-            className="px-3 py-1.5 text-xs flex-1"
+            className="flex-1"
             onClick={() => onOpenChange(false)}
             disabled={isExecuting}
           >
@@ -78,8 +82,10 @@ export default function ConfirmModal({
 
           <Button
             type="button"
-            className={`px-3 py-1.5 text-xs flex-1 ${
-              variant === "danger" ? "bg-red-9 hover:bg-red-10 text-white" : ""
+            className={`flex-1 ${
+              variant === "danger"
+                ? "border-transparent bg-red-9 text-white hover:bg-red-10"
+                : ""
             }`}
             onClick={handleConfirm}
             disabled={isExecuting}

@@ -18,17 +18,17 @@ import {
   UploadSimpleIcon,
   UserIcon,
 } from "@phosphor-icons/react/dist/ssr";
+import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
-import Badge from "@/components/public/Badge";
 import Button from "@/components/public/Button";
 import DataTable, { type Column } from "@/components/public/DataTable";
-import EmptyState from "@/components/public/EmptyState";
 import Input from "@/components/public/Input";
 import Modal from "@/components/public/Modal";
-import Select from "@/components/public/Select";
-import StatCard from "@/components/public/StatCard";
 import PageContainer from "@/components/public/PageContainer";
-import { useMutation, useQuery } from "convex/react";
+import Select from "@/components/public/Select";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { MetricCard } from "@/components/ui/MetricCard";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { api } from "@/convex/_generated/api";
 import { downloadFile, usePdfBlobUrl } from "@/lib/file-download";
 
@@ -246,10 +246,10 @@ export default function GuionesPage() {
             >
               {s.title}
             </button>
-            <p className="text-xs text-grayscale-9 flex items-center gap-2">
-              <span>{s.episodeOrProject}</span>
-              <span>•</span>
-              <span className="font-mono text-[11px] font-semibold text-accent-10">
+            <p className="flex items-center gap-2 text-xs text-grayscale-10">
+              <span className="truncate">{s.episodeOrProject}</span>
+              <span aria-hidden className="h-3 w-px shrink-0 bg-grayscale-4" />
+              <span className="shrink-0 font-mono text-[11px] font-semibold text-grayscale-11">
                 {s.version}
               </span>
             </p>
@@ -289,7 +289,7 @@ export default function GuionesPage() {
           <span
             className={
               s.status === "approved"
-                ? "text-emerald-11 dark:text-emerald-400"
+                ? "text-green-11 dark:text-emerald-400"
                 : "text-amber-11 dark:text-amber-400"
             }
           >
@@ -310,7 +310,7 @@ export default function GuionesPage() {
         <button
           type="button"
           onClick={() => copyShareLink(s.shareId)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-grayscale-3 bg-grayscale-2 px-2.5 py-1 text-xs font-mono text-grayscale-11 hover:border-accent-6 hover:text-accent-11 hover:bg-accent-2/10 transition-all cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-grayscale-3 bg-grayscale-2 px-2.5 py-1 text-xs font-mono text-grayscale-11 hover:border-accent-6 hover:text-accent-11 hover:bg-accent-2/10 transition-colors cursor-pointer"
           title="Copiar enlace de lectura y comentarios para actores"
         >
           {copiedId === s.shareId ? (
@@ -364,44 +364,50 @@ export default function GuionesPage() {
 
   return (
     <PageContainer size="wide">
-      <div className="flex flex-col gap-8">
+      <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-1">
-          <h1 className="font-mono text-xl font-bold uppercase text-grayscale-12">
-            Guiones
-          </h1>
-          <p className="text-sm text-grayscale-10">
-            Control de archivos de guión y retroalimentación del elenco
-          </p>
-        </div>
+        <PageHeader
+          eyebrow="Operación"
+          titulo="Guiones"
+          descripcion="Control de archivos de guión y retroalimentación del elenco."
+        />
 
         {/* Stats */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <StatCard
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <MetricCard
             label="Total Guiones"
-            value={scripts.length}
-            icon={<FileTextIcon size={18} weight="fill" />}
-            index={0}
+            valor={scripts.length}
+            detalle="Biblioteca completa"
+            dot="bg-grayscale-9"
+            tono="neutral"
+            delay={0}
+            icon={FileTextIcon}
           />
-          <StatCard
+          <MetricCard
             label="Aprobados"
-            value={approvedCount}
-            detail="Listos para producción"
-            icon={<CheckCircleIcon size={18} weight="fill" />}
-            index={1}
+            valor={approvedCount}
+            detalle="Listos para producción"
+            dot="bg-emerald-600"
+            tono="emerald"
+            delay={1}
+            total={scripts.length}
+            icon={CheckCircleIcon}
           />
-          <StatCard
+          <MetricCard
             label="En Revisión"
-            value={reviewCount}
-            detail="Recibiendo comentarios"
-            icon={<ChatTeardropTextIcon size={18} weight="fill" />}
-            index={2}
+            valor={reviewCount}
+            detalle="Recibiendo comentarios"
+            dot="bg-amber-500"
+            tono="amber"
+            delay={2}
+            total={scripts.length}
+            icon={ChatTeardropTextIcon}
           />
         </div>
 
         {/* Toolbar */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="relative min-w-0 flex-1">
             <MagnifyingGlassIcon
               size={16}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
@@ -411,7 +417,7 @@ export default function GuionesPage() {
               placeholder="Buscar por título, episodio o versión..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-2 pl-9 pr-3 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3 sm:w-80"
+              className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 outline-none"
             />
           </div>
           <Button variant="primary" className="text-xs" onClick={openCreate}>
@@ -427,14 +433,14 @@ export default function GuionesPage() {
           keyExtractor={(s) => s._id}
           emptyState={
             <EmptyState
-              icon={<ScrollIcon size={40} weight="duotone" />}
-              title="Sin guiones registrados"
-              description={
+              icon={ScrollIcon}
+              titulo="Sin guiones registrados"
+              descripcion={
                 search
                   ? "No se encontraron guiones con esos criterios de búsqueda."
                   : "Aún no has subido archivos de guión a la plataforma."
               }
-              action={
+              accion={
                 !search && (
                   <Button
                     variant="primary"
@@ -512,10 +518,10 @@ export default function GuionesPage() {
             />
 
             <div className="flex flex-col gap-1.5">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-grayscale-9">
+              <label className="section-label font-mono uppercase tracking-[0.06em]">
                 Adjuntar Archivo de Respaldos (Opcional)
               </label>
-              <div className="relative flex flex-col items-center justify-center rounded-xl border border-dashed border-grayscale-4 bg-grayscale-2 p-4 text-center dark:border-grayscale-5 dark:bg-grayscale-3/40 hover:border-accent-7 transition-colors cursor-pointer">
+              <div className="relative flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-grayscale-5 bg-grayscale-2 p-4 text-center transition-colors hover:border-grayscale-8 dark:border-grayscale-4 dark:bg-grayscale-3/40">
                 <input
                   type="file"
                   accept=".pdf,.docx,.doc,.txt"
@@ -570,16 +576,20 @@ export default function GuionesPage() {
             <div className="flex flex-col gap-4 sm:gap-5">
               {/* Header: Title, Episode, Version & Status */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-grayscale-3 pb-3 dark:border-grayscale-4/60">
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-mono">
-                  <span className="font-extrabold text-grayscale-12 text-sm sm:text-base">
+                <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs sm:gap-2">
+                  <span className="text-sm font-extrabold text-grayscale-12 sm:text-base">
                     {selectedScript.title}
                   </span>
-                  <span className="text-grayscale-8">•</span>
-                  <span className="text-accent-10 font-bold uppercase">
+                  <span aria-hidden className="text-grayscale-6">
+                    /
+                  </span>
+                  <span className="font-bold uppercase text-grayscale-11">
                     {selectedScript.episodeOrProject}
                   </span>
-                  <span className="text-grayscale-8">•</span>
-                  <span className="text-grayscale-10 font-semibold">
+                  <span aria-hidden className="text-grayscale-6">
+                    /
+                  </span>
+                  <span className="font-semibold text-grayscale-10">
                     {selectedScript.version}
                   </span>
                 </div>
@@ -590,7 +600,7 @@ export default function GuionesPage() {
                   <span
                     className={
                       selectedScript.status === "approved"
-                        ? "text-emerald-11 dark:text-emerald-400"
+                        ? "text-green-11 dark:text-emerald-400"
                         : "text-amber-11 dark:text-amber-400"
                     }
                   >
@@ -626,94 +636,97 @@ export default function GuionesPage() {
               </div>
 
               {/* Script Content Reader / PDF Viewer in Modal */}
-              <div className="flex flex-col gap-2.5 rounded-xl border border-grayscale-3 bg-grayscale-2 p-3 sm:p-4 dark:border-grayscale-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-grayscale-3/60 pb-2 dark:border-grayscale-4/60">
-                  <div className="flex items-center gap-2">
-                    <BookOpenIcon
-                      size={16}
-                      className="text-accent-9 shrink-0"
-                    />
-                    <span className="font-mono text-xs font-bold uppercase text-grayscale-11">
-                      Guión
-                    </span>
-                  </div>
-                  {selectedScript.fileUrl && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        downloadFile(
-                          selectedScript.fileUrl,
-                          `${selectedScript.title}.pdf`,
-                          selectedScript.content,
-                        )
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-md border border-emerald-4/40 bg-emerald-2/60 dark:bg-emerald-9/20 px-2.5 py-1 text-[11px] font-mono font-bold text-emerald-11 dark:text-emerald-300 hover:bg-emerald-2/80 transition-colors cursor-pointer shrink-0"
-                    >
-                      <DownloadSimpleIcon size={13} />
-                      <span>Descargar Archivo</span>
-                    </button>
-                  )}
-                </div>
-
-                {pdfBlobUrl ? (
-                  <div className="flex flex-col gap-2">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg border border-sky-4/40 bg-sky-2/40 dark:border-sky-8/40 dark:bg-sky-9/20">
-                      <span className="text-[11px] font-mono text-sky-11 dark:text-sky-300">
-                        ¿Móvil o pantalla pequeña? Puedes abrir el PDF completo:
+              <div className="card-shell">
+                <div className="card-panel flex flex-col gap-2.5 px-5 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-grayscale-4 pb-2">
+                    <div className="flex items-center gap-2">
+                      <BookOpenIcon
+                        size={16}
+                        className="shrink-0 text-grayscale-9"
+                      />
+                      <span className="section-label font-mono uppercase tracking-[0.06em]">
+                        Guión
                       </span>
+                    </div>
+                    {selectedScript.fileUrl && (
                       <button
                         type="button"
-                        onClick={() => window.open(pdfBlobUrl, "_blank")}
-                        className="inline-flex items-center justify-center gap-1 rounded-md bg-accent-9 px-2.5 py-1 text-[11px] font-mono font-bold text-grayscale-1 hover:bg-accent-10 transition-colors shrink-0 cursor-pointer"
+                        onClick={() =>
+                          downloadFile(
+                            selectedScript.fileUrl,
+                            `${selectedScript.title}.pdf`,
+                            selectedScript.content,
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-md border border-green-4/40 bg-green-2/60 dark:bg-green-9/20 px-2.5 py-1 text-[11px] font-mono font-bold text-green-11 dark:text-emerald-300 hover:bg-green-2/80 transition-colors cursor-pointer shrink-0"
                       >
-                        <span>Ver Pantalla Completa ↗</span>
+                        <DownloadSimpleIcon size={13} />
+                        <span>Descargar Archivo</span>
                       </button>
+                    )}
+                  </div>
+
+                  {pdfBlobUrl ? (
+                    <div className="flex flex-col gap-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg border border-sky-4/40 bg-sky-2/40 dark:border-sky-8/40 dark:bg-sky-9/20">
+                        <span className="text-[11px] font-mono text-sky-11 dark:text-sky-300">
+                          ¿Móvil o pantalla pequeña? Puedes abrir el PDF
+                          completo:
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => window.open(pdfBlobUrl, "_blank")}
+                          className="inline-flex items-center justify-center gap-1 rounded-md bg-accent-9 px-2.5 py-1 text-[11px] font-mono font-bold text-grayscale-1 hover:bg-accent-10 transition-colors shrink-0 cursor-pointer"
+                        >
+                          <span>Ver Pantalla Completa ↗</span>
+                        </button>
+                      </div>
+                      <div
+                        className="w-full h-80 sm:h-[450px] rounded-lg overflow-y-auto border border-grayscale-4/50 bg-white"
+                        style={{
+                          WebkitOverflowScrolling: "touch",
+                          touchAction: "pan-y",
+                        }}
+                      >
+                        <iframe
+                          src={`${pdfBlobUrl}#toolbar=1`}
+                          className="w-full h-full border-0 min-h-[300px]"
+                          title="Visor PDF de Guión"
+                        />
+                      </div>
                     </div>
-                    <div
-                      className="w-full h-80 sm:h-[450px] rounded-lg overflow-y-auto border border-grayscale-4/50 bg-white"
-                      style={{
-                        WebkitOverflowScrolling: "touch",
-                        touchAction: "pan-y",
-                      }}
-                    >
-                      <iframe
-                        src={`${pdfBlobUrl}#toolbar=1`}
-                        className="w-full h-full border-0 min-h-[300px]"
-                        title="Visor PDF de Guión"
-                      />
+                  ) : selectedScript.content ? (
+                    <div className="max-h-64 sm:max-h-80 overflow-y-auto rounded-lg border border-grayscale-4/50 bg-grayscale-1 p-3.5 dark:border-grayscale-5 dark:bg-grayscale-3">
+                      <pre className="whitespace-pre-wrap font-mono text-xs text-grayscale-12 leading-relaxed">
+                        {selectedScript.content}
+                      </pre>
                     </div>
-                  </div>
-                ) : selectedScript.content ? (
-                  <div className="max-h-64 sm:max-h-80 overflow-y-auto rounded-lg border border-grayscale-4/50 bg-grayscale-1 p-3.5 dark:border-grayscale-5 dark:bg-grayscale-3">
-                    <pre className="whitespace-pre-wrap font-mono text-xs text-grayscale-12 leading-relaxed">
-                      {selectedScript.content}
-                    </pre>
-                  </div>
-                ) : (
-                  <div className="py-8 text-center text-grayscale-8 font-mono text-xs border border-dashed border-grayscale-4 rounded-lg">
-                    Sin texto o archivo PDF para previsualizar.
-                  </div>
-                )}
+                  ) : (
+                    <div className="rounded-lg border border-dashed border-grayscale-4 py-8 text-center font-mono text-xs text-grayscale-9">
+                      Sin texto o archivo PDF para previsualizar.
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Comments Thread */}
               <div className="flex flex-col gap-2.5 pt-1">
-                <div className="flex items-center justify-between border-b border-grayscale-3 pb-2 dark:border-grayscale-4/60">
-                  <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-grayscale-11 flex items-center gap-1.5">
-                    <ChatTeardropTextIcon size={16} className="text-accent-9" />
+                <div className="flex items-center justify-between border-b border-grayscale-4 pb-2">
+                  <h3 className="section-label flex items-center gap-1.5 font-mono uppercase tracking-[0.06em]">
+                    <ChatTeardropTextIcon
+                      size={16}
+                      className="text-grayscale-9"
+                    />
                     Comentarios y Retroalimentación
                   </h3>
-                  <span className="rounded-full bg-accent-2/30 px-2 py-0.5 text-[10px] font-mono font-bold text-accent-11 border border-accent-4/30">
+                  <span className="rounded-md border border-grayscale-4 bg-grayscale-2 px-2 py-0.5 font-mono text-[10px] font-bold text-grayscale-11">
                     {scriptComments.length}
                   </span>
                 </div>
 
-                <div className="flex flex-col gap-2.5 max-h-40 sm:max-h-52 overflow-y-auto no-scrollbar pr-1">
+                <div className="no-scrollbar flex max-h-40 flex-col gap-2.5 overflow-y-auto pr-1 sm:max-h-52">
                   {scriptComments.map((c) => (
-                    <div
-                      key={c._id}
-                      className="rounded-xl border border-grayscale-3 bg-grayscale-1 p-3 flex flex-col gap-1 shadow-sm dark:border-grayscale-4 dark:bg-grayscale-3"
-                    >
+                    <div key={c._id} className="card flex flex-col gap-1 p-3">
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <span className="text-xs font-bold text-grayscale-12 flex items-center gap-1.5 truncate">
                           <UserIcon
@@ -738,8 +751,8 @@ export default function GuionesPage() {
                   ))}
 
                   {scriptComments.length === 0 && (
-                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-grayscale-3 py-6 px-4 text-center dark:border-grayscale-4">
-                      <p className="text-xs font-mono text-grayscale-8">
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-grayscale-4 px-4 py-6 text-center">
+                      <p className="font-mono text-xs text-grayscale-9">
                         Aún no hay comentarios en este guión.
                       </p>
                     </div>

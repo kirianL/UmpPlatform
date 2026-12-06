@@ -198,7 +198,8 @@ export default function FinancialReportModal({
       profitMargin,
       transactionsCount: monthTransactions.length,
       incomeCount: monthTransactions.filter((t) => t.type === "income").length,
-      expenseCount: monthTransactions.filter((t) => t.type === "expense").length,
+      expenseCount: monthTransactions.filter((t) => t.type === "expense")
+        .length,
       categories,
       dailyTimeline,
       transactions: monthTransactions.map((t) => ({
@@ -257,85 +258,87 @@ export default function FinancialReportModal({
         </div>
 
         {/* Period Selector */}
-        <div className="flex flex-col gap-2 rounded-xl border border-grayscale-4 bg-grayscale-2/40 p-3.5 dark:bg-grayscale-3/30">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[11px] font-bold uppercase text-grayscale-11 flex items-center gap-1.5">
-              <CalendarDotsIcon size={14} />
-              Periodo a consultar
-            </span>
+        <div className="card-shell">
+          <div className="card-panel flex flex-col gap-2 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="section-label flex items-center gap-1.5 font-mono uppercase tracking-[0.06em]">
+                <CalendarDotsIcon size={14} />
+                Periodo a consultar
+              </span>
 
-            {/* Quick shortcuts */}
-            <div className="flex items-center gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => setMonthOffset(0)}
-                className="font-mono text-[11px] font-semibold text-grayscale-11 hover:text-grayscale-12 cursor-pointer transition-colors"
-              >
-                Mes actual
-              </button>
-              <span className="text-grayscale-6 text-[10px]">·</span>
-              <button
-                type="button"
-                onClick={() => setMonthOffset(-1)}
-                className="font-mono text-[11px] font-semibold text-grayscale-11 hover:text-grayscale-12 cursor-pointer transition-colors"
-              >
-                Mes anterior
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="report-month-select"
-                className="font-mono text-[10px] font-bold uppercase text-grayscale-10"
-              >
-                Mes
-              </label>
-              <select
-                id="report-month-select"
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                className="h-9 w-full rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 text-xs font-medium text-grayscale-12 outline-none focus:border-accent-8 dark:bg-grayscale-2"
-              >
-                {MONTH_NAMES.map((name, idx) => (
-                  <option key={idx + 1} value={idx + 1}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+              {/* Quick shortcuts */}
+              <div className="flex items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setMonthOffset(0)}
+                  className="cursor-pointer font-mono text-[11px] font-semibold text-grayscale-11 transition-colors hover:text-grayscale-12"
+                >
+                  Mes actual
+                </button>
+                <span aria-hidden className="h-3 w-px bg-grayscale-4" />
+                <button
+                  type="button"
+                  onClick={() => setMonthOffset(-1)}
+                  className="cursor-pointer font-mono text-[11px] font-semibold text-grayscale-11 transition-colors hover:text-grayscale-12"
+                >
+                  Mes anterior
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="report-year-select"
-                className="font-mono text-[10px] font-bold uppercase text-grayscale-10"
-              >
-                Año
-              </label>
-              <select
-                id="report-year-select"
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(Number(e.target.value))}
-                className="h-9 w-full rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 text-xs font-medium text-grayscale-12 outline-none focus:border-accent-8 dark:bg-grayscale-2"
-              >
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="report-month-select"
+                  className="section-label font-mono uppercase tracking-[0.06em]"
+                >
+                  Mes
+                </label>
+                <select
+                  id="report-month-select"
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(Number(e.target.value))}
+                  className="campo h-9 w-full cursor-pointer appearance-none px-3 text-xs font-medium text-grayscale-12 outline-none"
+                >
+                  {MONTH_NAMES.map((name, idx) => (
+                    <option key={idx + 1} value={idx + 1}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="report-year-select"
+                  className="section-label font-mono uppercase tracking-[0.06em]"
+                >
+                  Año
+                </label>
+                <select
+                  id="report-year-select"
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
+                  className="campo h-9 w-full cursor-pointer appearance-none px-3 text-xs font-medium text-grayscale-12 outline-none"
+                >
+                  {years.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Live Period Preview - Always rendered to guarantee zero height jump */}
-        <div className="flex flex-col gap-2.5 min-h-[96px]">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-grayscale-10">
+        <div className="flex min-h-[96px] flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="section-label font-mono uppercase tracking-[0.06em]">
               Resumen del periodo ({reportData.periodLabel})
             </span>
-            <span className="font-mono text-[11px] text-grayscale-11 font-medium">
+            <span className="font-mono text-[11px] font-medium text-grayscale-11">
               {reportData.transactionsCount}{" "}
               {reportData.transactionsCount === 1
                 ? "transacción"
@@ -344,31 +347,31 @@ export default function FinancialReportModal({
           </div>
 
           <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-lg border border-grayscale-4 bg-grayscale-1 p-2.5 dark:bg-grayscale-2">
-              <span className="font-mono text-[10px] text-green-11 font-bold uppercase block">
+            <div className="card flex min-w-0 flex-col gap-1 p-2.5">
+              <span className="block font-mono text-[10px] font-bold uppercase text-green-11">
                 Ingresos
               </span>
-              <span className="text-sm font-bold text-grayscale-12 truncate block">
+              <span className="block truncate font-mono text-sm font-bold tabular-nums text-grayscale-12">
                 {formatCurrency(reportData.totalIncome)}
               </span>
             </div>
 
-            <div className="rounded-lg border border-grayscale-4 bg-grayscale-1 p-2.5 dark:bg-grayscale-2">
-              <span className="font-mono text-[10px] text-red-11 font-bold uppercase block">
+            <div className="card flex min-w-0 flex-col gap-1 p-2.5">
+              <span className="block font-mono text-[10px] font-bold uppercase text-red-11">
                 Gastos Totales
               </span>
-              <span className="text-sm font-bold text-grayscale-12 truncate block">
+              <span className="block truncate font-mono text-sm font-bold tabular-nums text-grayscale-12">
                 {formatCurrency(reportData.totalExpenses)}
               </span>
             </div>
 
-            <div className="rounded-lg border border-grayscale-4 bg-grayscale-1 p-2.5 dark:bg-grayscale-2">
-              <span className="font-mono text-[10px] text-accent-11 font-bold uppercase block">
+            <div className="card flex min-w-0 flex-col gap-1 p-2.5">
+              <span className="block font-mono text-[10px] font-bold uppercase text-accent-11">
                 Balance Neto
               </span>
               <span
                 className={cn(
-                  "text-sm font-bold truncate block",
+                  "block truncate font-mono text-sm font-bold tabular-nums",
                   reportData.netBalance >= 0
                     ? "text-grayscale-12"
                     : "text-red-11",
@@ -379,7 +382,9 @@ export default function FinancialReportModal({
             </div>
           </div>
 
-          {Boolean(reportData.pendingIncome && reportData.pendingIncome > 0) && (
+          {Boolean(
+            reportData.pendingIncome && reportData.pendingIncome > 0,
+          ) && (
             <div className="flex items-center justify-between rounded-lg border border-orange-6/30 bg-orange-2/30 px-3 py-1.5 text-xs text-orange-11">
               <span className="font-mono text-[10px] font-bold uppercase">
                 Por cobrar: {formatCurrency(reportData.pendingIncome ?? 0)}
@@ -392,32 +397,32 @@ export default function FinancialReportModal({
 
           {reportData.transactionsCount === 0 && (
             <p className="rounded-lg border border-orange-6/40 bg-orange-2/40 p-2 text-center text-xs text-orange-11">
-              No hay movimientos registrados en este mes. El reporte se
-              generará con balance en cero.
+              No hay movimientos registrados en este mes. El reporte se generará
+              con balance en cero.
             </p>
           )}
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between pt-3 border-t border-grayscale-3 dark:border-grayscale-4">
-          <div className="flex items-center gap-2 text-xs font-mono text-grayscale-10 truncate">
-            <FilePdfIcon size={16} className="text-red-9 shrink-0" />
-            <span className="truncate max-w-[220px]">{fileName}</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-grayscale-4 pt-3">
+          <div className="flex min-w-0 items-center gap-2 font-mono text-xs text-grayscale-10">
+            <FilePdfIcon size={16} className="shrink-0 text-red-9" />
+            <span className="max-w-[220px] truncate">{fileName}</span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
               type="button"
+              variant="secondary"
               onClick={() => onOpenChange(false)}
-              className="h-9 px-3.5 cursor-pointer rounded-lg border border-grayscale-4 text-xs font-semibold text-grayscale-11 transition-colors hover:bg-grayscale-3 hover:text-grayscale-12"
             >
               Cancelar
-            </button>
+            </Button>
 
             <Button
               onClick={handleDownloadPdf}
               disabled={isGenerating}
-              className="flex h-9 items-center gap-1.5 px-4 text-xs font-semibold cursor-pointer"
+              className="cursor-pointer"
             >
               {isGenerating ? (
                 <SpinnerGapIcon size={14} className="animate-spin" />

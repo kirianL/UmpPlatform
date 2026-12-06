@@ -1,49 +1,49 @@
 "use client";
 
 import {
+  AddressBookIcon,
+  ArrowSquareOutIcon,
+  BroomIcon,
+  BuildingsIcon,
+  CakeIcon,
+  CalendarBlankIcon,
   CheckCircleIcon,
+  EnvelopeSimpleIcon,
   FilmStripIcon,
+  FunnelIcon,
+  GiftIcon,
+  GlobeIcon,
+  HandshakeIcon,
   IdentificationCardIcon,
   ImageSquareIcon,
   MagnifyingGlassIcon,
   PencilSimpleIcon,
+  PhoneIcon,
   PlusIcon,
   ShareNetworkIcon,
+  SparkleIcon,
+  TagIcon,
   TrashIcon,
   UserCheckIcon,
-  UsersIcon,
   UserPlusIcon,
-  PhoneIcon,
-  CakeIcon,
-  GiftIcon,
-  CalendarBlankIcon,
-  SparkleIcon,
-  HandshakeIcon,
-  ArrowSquareOutIcon,
-  EnvelopeSimpleIcon,
-  GlobeIcon,
-  FunnelIcon,
-  BroomIcon,
-  AddressBookIcon,
-  BuildingsIcon,
-  TagIcon,
+  UsersIcon,
 } from "@phosphor-icons/react/dist/ssr";
-import { useState, useMemo, useEffect } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
 import Badge from "@/components/public/Badge";
 import Button from "@/components/public/Button";
-
 import ConfirmModal from "@/components/public/ConfirmModal";
 import DataTable, { type Column } from "@/components/public/DataTable";
-
-import EmptyState from "@/components/public/EmptyState";
 import Input from "@/components/public/Input";
 import Modal from "@/components/public/Modal";
-import Select from "@/components/public/Select";
-import StatCard from "@/components/public/StatCard";
 import PageContainer from "@/components/public/PageContainer";
+import Select from "@/components/public/Select";
 import { Tabs } from "@/components/public/Tabs";
-import { useAuth } from "@/components/AuthProvider";
-import { useMutation, useQuery } from "convex/react";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { MetricCard } from "@/components/ui/MetricCard";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { api } from "@/convex/_generated/api";
 import { cn } from "@/helpers/classname-helper";
 
@@ -1079,24 +1079,25 @@ export default function PersonalPage() {
 
   return (
     <PageContainer size="wide">
-      <div className="flex flex-col gap-8">
+      <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-1">
-          <h1 className="font-mono text-xl font-bold uppercase text-grayscale-12">
-            {!canViewStaff
+        <PageHeader
+          eyebrow="Operación"
+          titulo={
+            !canViewStaff
               ? "Gestión de elenco, casting y contactos"
-              : "Gestión de personal y contactos"}
-          </h1>
-          <p className="text-sm text-grayscale-10">
-            {!canViewStaff
+              : "Gestión de personal y contactos"
+          }
+          descripcion={
+            !canViewStaff
               ? "Administra el elenco de actores, personajes, interesados en grabar, colaboradores y contactos potenciales."
-              : "Administra el equipo técnico de producción, actores del elenco, interesados en grabar, colaboradores y contactos potenciales."}
-          </p>
-        </div>
+              : "Administra el equipo técnico de producción, actores del elenco, interesados en grabar, colaboradores y contactos potenciales."
+          }
+        />
 
         {/* Stat Cards */}
         <div
-          className={`grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 ${
+          className={`grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 ${
             allowedTabs.length >= 5
               ? "xl:grid-cols-5"
               : allowedTabs.length === 4
@@ -1105,98 +1106,107 @@ export default function PersonalPage() {
           }`}
         >
           {canViewStaff && (
-            <StatCard
+            <MetricCard
               label="Equipo de producción"
-              value={activeEmpCount}
-              detail={`${employees.length} miembros registrados`}
-              icon={<UsersIcon size={18} weight="fill" />}
-              index={0}
+              valor={activeEmpCount}
+              detalle={`${employees.length} miembros registrados`}
+              dot="bg-emerald-600"
+              tono="emerald"
+              icon={UsersIcon}
+              delay={0}
             />
           )}
           {canViewActors && (
-            <StatCard
+            <MetricCard
               label="Elenco y personajes"
-              value={activeActorCount}
-              detail={`${actors.length} actores registrados`}
-              icon={<UserCheckIcon size={18} weight="fill" />}
-              index={1}
+              valor={activeActorCount}
+              detalle={`${actors.length} actores registrados`}
+              dot="bg-blue-500"
+              tono="blue"
+              icon={UserCheckIcon}
+              delay={1}
             />
           )}
           {canViewLeads && (
-            <StatCard
+            <MetricCard
               label="Interesados en grabar"
-              value={castingLeads.length}
-              detail="Candidatos en prospección"
-              icon={<UserPlusIcon size={18} weight="fill" />}
-              index={2}
+              valor={castingLeads.length}
+              detalle="Candidatos en prospección"
+              dot="bg-amber-500"
+              tono="amber"
+              icon={UserPlusIcon}
+              delay={2}
             />
           )}
           {canViewCollaborators && (
-            <StatCard
+            <MetricCard
               label="Colaboradores potenciales"
-              value={potentialCollaborators.length}
-              detail={`${activeCollabCount} confirmados`}
-              icon={<HandshakeIcon size={18} weight="fill" />}
-              index={3}
+              valor={potentialCollaborators.length}
+              detalle={`${activeCollabCount} confirmados`}
+              dot="bg-grayscale-9"
+              tono="neutral"
+              icon={HandshakeIcon}
+              delay={3}
             />
           )}
           {canViewContacts && (
-            <StatCard
+            <MetricCard
               label="Contactos potenciales"
-              value={potentialContacts.length}
-              detail={`${activeContactCount} en seguimiento`}
-              icon={<AddressBookIcon size={18} weight="fill" />}
-              index={4}
+              valor={potentialContacts.length}
+              detalle={`${activeContactCount} en seguimiento`}
+              dot="bg-grayscale-9"
+              tono="neutral"
+              icon={AddressBookIcon}
+              delay={4}
             />
           )}
         </div>
 
         {/* Banner de Cumpleaños del Día */}
         {todaysBirthdays.map((person) => (
-          <div
-            key={person.id}
-            className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-yellow-500/20 p-4 border border-amber-500/40 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex size-11 items-center justify-center rounded-full bg-amber-500 text-white shrink-0 shadow-md">
-                <CakeIcon size={24} weight="fill" />
-              </div>
-              <div className="flex flex-col">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider bg-amber-500 text-white px-2.5 py-0.5 rounded-full">
-                    Cumpleaños hoy
-                  </span>
-                  <span className="text-xs text-amber-11 dark:text-amber-9 font-mono font-bold">
-                    {person.category}
-                  </span>
+          <div key={person.id} className="card-shell">
+            <div className="card-panel flex flex-col items-start justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white shadow-sm">
+                  <CakeIcon size={24} weight="fill" />
                 </div>
-                <h3 className="text-base font-bold text-grayscale-12 mt-0.5">
-                  {person.name} —{" "}
-                  <span className="font-normal text-grayscale-11 text-sm">
-                    {person.role}
-                  </span>
-                </h3>
-                <p className="text-xs text-grayscale-10">
-                  Cumple{" "}
-                  <strong className="text-amber-11 dark:text-amber-9 font-bold">
-                    {person.info?.currentAge} años
-                  </strong>{" "}
-                  el día de hoy ({person.info?.dayMonthFormatted})
-                </p>
+                <div className="flex flex-col">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-amber-500 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white">
+                      Cumpleaños hoy
+                    </span>
+                    <span className="font-mono text-xs font-bold text-amber-11 dark:text-amber-9">
+                      {person.category}
+                    </span>
+                  </div>
+                  <h3 className="mt-0.5 text-base font-bold text-grayscale-12">
+                    {person.name} -{" "}
+                    <span className="text-sm font-normal text-grayscale-11">
+                      {person.role}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-grayscale-10">
+                    Cumple{" "}
+                    <strong className="font-bold text-amber-11 dark:text-amber-9">
+                      {person.info?.currentAge} años
+                    </strong>{" "}
+                    el día de hoy ({person.info?.dayMonthFormatted})
+                  </p>
+                </div>
               </div>
-            </div>
 
-            {person.phone && (
-              <a
-                href={getWhatsAppLink(person.phone)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-green-600 px-3.5 py-2 text-xs font-mono font-bold text-white hover:bg-green-700 transition-colors shadow-sm shrink-0"
-              >
-                <PhoneIcon size={15} weight="bold" />
-                <span>Felicitar por WhatsApp</span>
-              </a>
-            )}
+              {person.phone && (
+                <a
+                  href={getWhatsAppLink(person.phone)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-green-600 px-3.5 py-2 font-mono text-xs font-bold text-white shadow-sm transition-colors hover:bg-green-700"
+                >
+                  <PhoneIcon size={15} weight="bold" />
+                  <span>Felicitar por WhatsApp</span>
+                </a>
+              )}
+            </div>
           </div>
         ))}
 
@@ -1206,58 +1216,65 @@ export default function PersonalPage() {
           onValueChange={setSelectedTab}
           className="w-full flex flex-col gap-6"
         >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-grayscale-3 dark:border-grayscale-4 pb-2">
-            <Tabs.List className="border-0 pb-0 gap-1.5">
-              {canViewStaff && (
-                <Tabs.Tab
-                  value="staff"
-                  className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-                >
-                  Equipo de producción ({employees.length})
-                </Tabs.Tab>
-              )}
-              {canViewActors && (
-                <Tabs.Tab
-                  value="actors"
-                  className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-                >
-                  Elenco y personajes ({actors.length})
-                </Tabs.Tab>
-              )}
-              {canViewLeads && (
-                <Tabs.Tab
-                  value="leads"
-                  className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-                >
-                  Interesados en grabar ({castingLeads.length})
-                </Tabs.Tab>
-              )}
-              {canViewCollaborators && (
-                <Tabs.Tab
-                  value="collaborators"
-                  className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-                >
-                  Colaboradores potenciales ({potentialCollaborators.length})
-                </Tabs.Tab>
-              )}
-              {canViewContacts && (
-                <Tabs.Tab
-                  value="contacts"
-                  className="font-mono text-[10px] font-bold uppercase py-1.5 px-3"
-                >
-                  Contactos potenciales ({potentialContacts.length})
-                </Tabs.Tab>
-              )}
-              <Tabs.Indicator />
-            </Tabs.List>
-          </div>
+          <SegmentedControl
+            ariaLabel="Secciones de personal"
+            value={selectedTab}
+            onChange={setSelectedTab}
+            items={[
+              ...(canViewStaff
+                ? [
+                    {
+                      id: "staff",
+                      label: "Equipo de producción",
+                      count: employees.length,
+                    },
+                  ]
+                : []),
+              ...(canViewActors
+                ? [
+                    {
+                      id: "actors",
+                      label: "Elenco y personajes",
+                      count: actors.length,
+                    },
+                  ]
+                : []),
+              ...(canViewLeads
+                ? [
+                    {
+                      id: "leads",
+                      label: "Interesados en grabar",
+                      count: castingLeads.length,
+                    },
+                  ]
+                : []),
+              ...(canViewCollaborators
+                ? [
+                    {
+                      id: "collaborators",
+                      label: "Colaboradores",
+                      count: potentialCollaborators.length,
+                    },
+                  ]
+                : []),
+              ...(canViewContacts
+                ? [
+                    {
+                      id: "contacts",
+                      label: "Contactos",
+                      count: potentialContacts.length,
+                    },
+                  ]
+                : []),
+            ]}
+          />
 
           {/* Tab Panel 1: Equipo de producción */}
           {canViewStaff && (
             <Tabs.Panel value="staff">
-              <div className="flex flex-col gap-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="relative">
+              <div className="space-y-6">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:flex-wrap">
+                  <div className="relative min-w-0 flex-1">
                     <MagnifyingGlassIcon
                       size={16}
                       className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
@@ -1267,7 +1284,7 @@ export default function PersonalPage() {
                       placeholder="Buscar personal o puesto..."
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
-                      className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-2 pl-9 pr-3 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3 sm:w-80"
+                      className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 placeholder:text-grayscale-8"
                     />
                   </div>
                   <Button
@@ -1286,18 +1303,18 @@ export default function PersonalPage() {
                   keyExtractor={(e) => e._id}
                   emptyState={
                     <EmptyState
-                      icon={<UsersIcon size={36} />}
-                      title={
+                      icon={UsersIcon}
+                      titulo={
                         search
                           ? "No se encontraron empleados"
                           : "No hay empleados registrados"
                       }
-                      description={
+                      descripcion={
                         search
                           ? "Intenta con otro término de búsqueda."
                           : "Comienza agregando miembros al equipo técnico y de producción."
                       }
-                      action={
+                      accion={
                         !search && (
                           <Button
                             variant="primary"
@@ -1319,86 +1336,357 @@ export default function PersonalPage() {
           {/* Tab Panel 2: Elenco y personajes */}
           {canViewActors && (
             <Tabs.Panel value="actors">
-            <div className="flex flex-col gap-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative">
-                  <MagnifyingGlassIcon
-                    size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Buscar actor, personaje o biografía..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-2 pl-9 pr-3 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3 sm:w-80"
-                  />
-                </div>
-                <Button
-                  variant="primary"
-                  className="text-xs"
-                  onClick={openCreateActor}
-                >
-                  <PlusIcon size={16} weight="bold" />
-                  Agregar actor / personaje
-                </Button>
-              </div>
-
-              {/* Grid de Tarjetas de Elenco a 2 Columnas en Móviles */}
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-                {filteredActors.map((actor) => (
-                  <div
-                    key={actor._id}
-                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-grayscale-3 bg-grayscale-1 p-2.5 sm:p-3.5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent-6 hover:shadow-lg dark:border-grayscale-4/80 dark:bg-grayscale-2"
+              <div className="space-y-6">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:flex-wrap">
+                  <div className="relative min-w-0 flex-1">
+                    <MagnifyingGlassIcon
+                      size={16}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Buscar actor, personaje o biografía..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 placeholder:text-grayscale-8"
+                    />
+                  </div>
+                  <Button
+                    variant="primary"
+                    className="text-xs"
+                    onClick={openCreateActor}
                   >
-                    <div className="flex flex-col gap-2.5 sm:gap-3">
-                      {/* Vertical Portrait Photo Frame */}
-                      <div className="relative w-full aspect-[3/4] overflow-hidden rounded-xl bg-grayscale-2 dark:bg-grayscale-3/40 border border-grayscale-3/60 dark:border-grayscale-4/60 shadow-inner">
-                        {actor.photoUrl ? (
-                          <img
-                            src={actor.photoUrl}
-                            alt={actor.characterName}
-                            className="size-full object-cover object-center"
-                          />
-                        ) : (
-                          <div className="flex size-full items-center justify-center font-mono text-xl sm:text-2xl font-bold text-accent-11 bg-accent-3">
-                            {actor.characterName.slice(0, 2).toUpperCase()}
+                    <PlusIcon size={16} weight="bold" />
+                    Agregar actor / personaje
+                  </Button>
+                </div>
+
+                {/* Grid de Tarjetas de Elenco a 2 Columnas en Móviles */}
+                <div className="grid grid-cols-2 gap-3.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+                  {filteredActors.map((actor) => (
+                    <div
+                      key={actor._id}
+                      className="card-shell card-shell-hover group relative flex flex-col justify-between p-2.5 sm:p-3.5"
+                    >
+                      <div className="flex flex-col gap-2.5 sm:gap-3">
+                        {/* Vertical Portrait Photo Frame */}
+                        <div className="relative w-full aspect-[3/4] overflow-hidden rounded-xl bg-grayscale-2 dark:bg-grayscale-3/40 border border-grayscale-3/60 dark:border-grayscale-4/60 shadow-inner">
+                          {actor.photoUrl ? (
+                            <img
+                              src={actor.photoUrl}
+                              alt={actor.characterName}
+                              loading="lazy"
+                              decoding="async"
+                              className="size-full object-cover object-center"
+                            />
+                          ) : (
+                            <div className="flex size-full items-center justify-center font-mono text-xl sm:text-2xl font-bold text-accent-11 bg-accent-3">
+                              {actor.characterName.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Character & Actor Name Block */}
+                        <div className="flex flex-col gap-0.5 px-0.5">
+                          <div className="flex items-center justify-between gap-1 min-w-0">
+                            <span className="font-mono text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-accent-10 dark:text-accent-9 truncate">
+                              {actor.characterName}
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 sm:gap-1 font-mono text-[9px] sm:text-[10px] font-bold text-grayscale-11 bg-grayscale-2 dark:bg-grayscale-3/80 px-1 sm:px-1.5 py-0.5 rounded border border-grayscale-3 dark:border-grayscale-4/80 shrink-0">
+                              <FilmStripIcon
+                                size={11}
+                                className="text-sky-500 shrink-0"
+                              />
+                              <span>
+                                {actor.episodeCount}{" "}
+                                <span className="hidden xs:inline">cap.</span>
+                              </span>
+                            </span>
                           </div>
-                        )}
+                          <h3 className="text-xs sm:text-sm font-extrabold tracking-tight text-grayscale-12 truncate">
+                            {actor.name}
+                          </h3>
+                          {actor.characterBio ? (
+                            <p className="text-[11px] sm:text-xs text-grayscale-10 dark:text-grayscale-11 leading-snug line-clamp-2 mt-0.5">
+                              {actor.characterBio}
+                            </p>
+                          ) : (
+                            <p className="text-[11px] sm:text-xs text-grayscale-8 italic mt-0.5">
+                              Sin descripción.
+                            </p>
+                          )}
+
+                          {(() => {
+                            const bday = getBirthdayInfo(actor.birthDate);
+                            if (!bday) return null;
+                            return (
+                              <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px] bg-grayscale-2/80 dark:bg-grayscale-3/60 px-2 py-1 rounded-lg border border-grayscale-3/60 dark:border-grayscale-4/60">
+                                <div className="flex items-center gap-1 text-grayscale-11 font-mono text-[10px] truncate">
+                                  <CakeIcon
+                                    size={12}
+                                    className="text-amber-500 shrink-0"
+                                  />
+                                  <span className="truncate">
+                                    {bday.dayMonthFormatted} ({bday.currentAge}
+                                    a)
+                                  </span>
+                                </div>
+                                <span
+                                  className={cn(
+                                    "font-mono text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 border",
+                                    bday.isToday &&
+                                      "bg-amber-400/20 text-amber-11 border-amber-500/40 animate-pulse",
+                                    bday.daysRemaining > 0 &&
+                                      bday.daysRemaining <= 7 &&
+                                      "bg-orange-3 text-orange-11 border-orange-5 dark:bg-orange-4/30",
+                                    bday.daysRemaining > 7 &&
+                                      bday.daysRemaining <= 30 &&
+                                      "bg-sky-3 text-sky-11 border-sky-5 dark:bg-sky-4/30",
+                                    bday.daysRemaining > 30 &&
+                                      "bg-grayscale-3 text-grayscale-10 border-grayscale-4 dark:bg-grayscale-4 dark:text-grayscale-11",
+                                  )}
+                                >
+                                  {bday.badgeText}
+                                </span>
+                              </div>
+                            );
+                          })()}
+                        </div>
                       </div>
 
-                      {/* Character & Actor Name Block */}
-                      <div className="flex flex-col gap-0.5 px-0.5">
-                        <div className="flex items-center justify-between gap-1 min-w-0">
-                          <span className="font-mono text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-accent-10 dark:text-accent-9 truncate">
-                            {actor.characterName}
-                          </span>
-                          <span className="inline-flex items-center gap-0.5 sm:gap-1 font-mono text-[9px] sm:text-[10px] font-bold text-grayscale-11 bg-grayscale-2 dark:bg-grayscale-3/80 px-1 sm:px-1.5 py-0.5 rounded border border-grayscale-3 dark:border-grayscale-4/80 shrink-0">
-                            <FilmStripIcon
-                              size={11}
+                      {/* Card Footer */}
+                      <div className="mt-2.5 sm:mt-3 flex items-center justify-between border-t border-grayscale-3 pt-2 sm:pt-2.5 gap-1 dark:border-grayscale-4/60">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyActorPublicLink(actor.name, actor._id)
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-accent-6/40 bg-accent-2/10 px-1.5 py-1 sm:px-2 sm:py-1 text-[10px] sm:text-[11px] font-mono font-bold text-accent-11 hover:bg-accent-2/30 transition-colors cursor-pointer"
+                            title="Copiar enlace público de agenda"
+                          >
+                            {copiedLinkActorId === actor._id ? (
+                              <>
+                                <CheckCircleIcon
+                                  size={12}
+                                  className="text-green-9 shrink-0"
+                                />
+                                <span className="hidden sm:inline">
+                                  Copiado
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <ShareNetworkIcon
+                                  size={12}
+                                  className="text-accent-9 shrink-0"
+                                />
+                                <span className="hidden sm:inline">Enlace</span>
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedFichaActor(actor);
+                              setFichaModalOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-grayscale-3 bg-grayscale-2 px-1.5 py-1 sm:px-2 sm:py-1 text-[10px] sm:text-[11px] font-mono font-bold text-grayscale-12 hover:border-accent-6 hover:text-accent-11 transition-colors cursor-pointer dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4"
+                            title="Ver ficha completa del personaje"
+                          >
+                            <IdentificationCardIcon
+                              size={12}
                               className="text-sky-500 shrink-0"
                             />
-                            <span>
-                              {actor.episodeCount}{" "}
-                              <span className="hidden xs:inline">cap.</span>
-                            </span>
-                          </span>
+                            <span className="hidden sm:inline">Ficha</span>
+                          </button>
                         </div>
-                        <h3 className="text-xs sm:text-sm font-extrabold tracking-tight text-grayscale-12 truncate">
-                          {actor.name}
-                        </h3>
-                        {actor.characterBio ? (
-                          <p className="text-[11px] sm:text-xs text-grayscale-10 dark:text-grayscale-11 leading-snug line-clamp-2 mt-0.5">
-                            {actor.characterBio}
+
+                        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditActor(actor)}
+                            className="flex size-6 sm:size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-grayscale-3 hover:text-grayscale-12 dark:text-grayscale-8 dark:hover:bg-grayscale-4 transition-colors"
+                            title="Editar actor"
+                          >
+                            <PencilSimpleIcon size={13} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => removeActor({ id: actor._id })}
+                            className="flex size-6 sm:size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-red-3 hover:text-red-11 dark:text-grayscale-8 dark:hover:bg-red-4/30 transition-colors"
+                            title="Eliminar actor"
+                          >
+                            <TrashIcon size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  {filteredActors.length === 0 && (
+                    <div className="col-span-full">
+                      <EmptyState
+                        icon={UserCheckIcon}
+                        titulo="Sin actores en el elenco"
+                        descripcion={
+                          search
+                            ? "Sin resultados para la búsqueda."
+                            : "Aún no has registrado actores ni personajes."
+                        }
+                        accion={
+                          !search && (
+                            <Button
+                              variant="primary"
+                              className="text-xs"
+                              onClick={openCreateActor}
+                            >
+                              <PlusIcon size={16} weight="bold" />
+                              Agregar primer actor
+                            </Button>
+                          )
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Tabs.Panel>
+          )}
+
+          {/* Tab Panel 3: Interesados en grabar */}
+          {canViewLeads && (
+            <Tabs.Panel value="leads">
+              <div className="space-y-6">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:flex-wrap">
+                  <div className="relative min-w-0 flex-1">
+                    <MagnifyingGlassIcon
+                      size={16}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Buscar interesado por nombre, número o descripción..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 placeholder:text-grayscale-8"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {duplicateLeadsCount > 0 && (
+                      <Button
+                        variant="secondary"
+                        className="text-xs text-amber-11 border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 dark:text-amber-9 font-medium"
+                        onClick={handleCleanDuplicates}
+                        disabled={isCleaningDuplicates}
+                      >
+                        <BroomIcon size={16} />
+                        {isCleaningDuplicates
+                          ? "Limpiando duplicados..."
+                          : `Limpiar ${duplicateLeadsCount} duplicados`}
+                      </Button>
+                    )}
+                    <Button
+                      variant="primary"
+                      className="text-xs"
+                      onClick={openCreateLead}
+                    >
+                      <PlusIcon size={16} weight="bold" />
+                      Agregar persona interesada
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Grid de Tarjetas de Interesados a 2 Columnas en Móviles */}
+                <div className="grid grid-cols-2 gap-3.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+                  {filteredLeads.map((lead: any) => (
+                    <div
+                      key={lead._id}
+                      className="card-shell card-shell-hover group relative flex flex-col justify-between p-3 sm:p-3.5"
+                    >
+                      <div className="flex flex-col gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {lead.photoUrl ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewLeadPhoto({
+                                  url: lead.photoUrl,
+                                  name: lead.name || "Persona interesada",
+                                  phone: lead.phone,
+                                  description: lead.description,
+                                })
+                              }
+                              className="group/photo relative size-9 sm:size-10 overflow-hidden rounded-xl bg-grayscale-2 dark:bg-grayscale-3/40 border border-grayscale-3/60 dark:border-grayscale-4/60 shadow-inner shrink-0 cursor-pointer transition-transform hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent-8"
+                              title="Ver foto en grande"
+                              aria-label={`Ver foto en grande de ${lead.name || "persona interesada"}`}
+                            >
+                              <img
+                                src={lead.photoUrl}
+                                alt={lead.name || "Persona interesada"}
+                                loading="lazy"
+                                decoding="async"
+                                className="size-full object-cover object-center transition-opacity duration-200 group-hover/photo:opacity-90"
+                              />
+                              <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover/photo:opacity-100 transition-opacity duration-200">
+                                <MagnifyingGlassIcon
+                                  size={14}
+                                  weight="bold"
+                                  className="text-white drop-shadow"
+                                />
+                              </div>
+                            </button>
+                          ) : (
+                            <div className="relative size-9 sm:size-10 overflow-hidden rounded-xl bg-grayscale-2 dark:bg-grayscale-3/40 border border-grayscale-3/60 dark:border-grayscale-4/60 shadow-inner shrink-0">
+                              <div className="flex size-full items-center justify-center font-mono text-xs sm:text-sm font-bold text-accent-11 bg-accent-3">
+                                {(lead.name || "Persona")
+                                  .slice(0, 2)
+                                  .toUpperCase()}
+                              </div>
+                            </div>
+                          )}
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-extrabold text-xs sm:text-sm text-grayscale-12 truncate">
+                              {lead.name || "Persona interesada"}
+                            </span>
+                            <a
+                              href={
+                                lead.phone ? getWhatsAppLink(lead.phone) : "#"
+                              }
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-1 text-[10px] sm:text-xs text-grayscale-10 font-mono hover:text-green-11 hover:underline transition-colors group/wa"
+                              title={
+                                lead.phone
+                                  ? "Abrir chat de WhatsApp"
+                                  : "Sin teléfono registrado"
+                              }
+                            >
+                              <PhoneIcon
+                                size={11}
+                                className="text-accent-9 group-hover/wa:text-green-11 shrink-0 transition-colors"
+                              />
+                              <span className="truncate">
+                                {lead.phone || "Sin teléfono"}
+                              </span>
+                            </a>
+                          </div>
+                        </div>
+
+                        {lead.description ? (
+                          <p className="text-[11px] sm:text-xs text-grayscale-10 dark:text-grayscale-11 leading-snug line-clamp-3 mt-1 bg-grayscale-2/50 dark:bg-grayscale-3/40 p-2 rounded-xl border border-grayscale-3/40 dark:border-grayscale-4/40">
+                            {lead.description}
                           </p>
                         ) : (
-                          <p className="text-[11px] sm:text-xs text-grayscale-8 italic mt-0.5">
-                            Sin descripción.
+                          <p className="text-[11px] sm:text-xs text-grayscale-8 italic mt-1">
+                            Sin descripción registrada.
                           </p>
                         )}
 
                         {(() => {
-                          const bday = getBirthdayInfo(actor.birthDate);
+                          const bday = getBirthdayInfo(lead.birthDate);
                           if (!bday) return null;
                           return (
                             <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px] bg-grayscale-2/80 dark:bg-grayscale-3/60 px-2 py-1 rounded-lg border border-grayscale-3/60 dark:border-grayscale-4/60">
@@ -1432,956 +1720,675 @@ export default function PersonalPage() {
                           );
                         })()}
                       </div>
-                    </div>
 
-                    {/* Card Footer */}
-                    <div className="mt-2.5 sm:mt-3 flex items-center justify-between border-t border-grayscale-3 pt-2 sm:pt-2.5 gap-1 dark:border-grayscale-4/60">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyActorPublicLink(actor.name, actor._id)
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg border border-accent-6/40 bg-accent-2/10 px-1.5 py-1 sm:px-2 sm:py-1 text-[10px] sm:text-[11px] font-mono font-bold text-accent-11 hover:bg-accent-2/30 transition-all cursor-pointer"
-                          title="Copiar enlace público de agenda"
-                        >
-                          {copiedLinkActorId === actor._id ? (
-                            <>
-                              <CheckCircleIcon
-                                size={12}
-                                className="text-green-9 shrink-0"
-                              />
-                              <span className="hidden sm:inline">Copiado</span>
-                            </>
-                          ) : (
-                            <>
-                              <ShareNetworkIcon
-                                size={12}
-                                className="text-accent-9 shrink-0"
-                              />
-                              <span className="hidden sm:inline">Enlace</span>
-                            </>
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedFichaActor(actor);
-                            setFichaModalOpen(true);
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-grayscale-3 bg-grayscale-2 px-1.5 py-1 sm:px-2 sm:py-1 text-[10px] sm:text-[11px] font-mono font-bold text-grayscale-12 hover:border-accent-6 hover:text-accent-11 transition-all cursor-pointer dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4"
-                          title="Ver ficha completa del personaje"
-                        >
-                          <IdentificationCardIcon
-                            size={12}
-                            className="text-sky-500 shrink-0"
-                          />
-                          <span className="hidden sm:inline">Ficha</span>
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => openEditActor(actor)}
-                          className="flex size-6 sm:size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-grayscale-3 hover:text-grayscale-12 dark:text-grayscale-8 dark:hover:bg-grayscale-4 transition-colors"
-                          title="Editar actor"
-                        >
-                          <PencilSimpleIcon size={13} />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => removeActor({ id: actor._id })}
-                          className="flex size-6 sm:size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-red-3 hover:text-red-11 dark:text-grayscale-8 dark:hover:bg-red-4/30 transition-colors"
-                          title="Eliminar actor"
-                        >
-                          <TrashIcon size={13} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
-                {filteredActors.length === 0 && (
-                  <div className="col-span-full">
-                    <EmptyState
-                      icon={<UserCheckIcon size={40} weight="duotone" />}
-                      title="Sin actores en el elenco"
-                      description={
-                        search
-                          ? "Sin resultados para la búsqueda."
-                          : "Aún no has registrado actores ni personajes."
-                      }
-                      action={
-                        !search && (
-                          <Button
-                            variant="primary"
-                            className="text-xs"
-                            onClick={openCreateActor}
-                          >
-                            <PlusIcon size={16} weight="bold" />
-                            Agregar primer actor
-                          </Button>
-                        )
-                      }
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </Tabs.Panel>
-          )}
-
-          {/* Tab Panel 3: Interesados en grabar */}
-          {canViewLeads && (
-            <Tabs.Panel value="leads">
-            <div className="flex flex-col gap-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative">
-                  <MagnifyingGlassIcon
-                    size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Buscar interesado por nombre, número o descripción..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-2 pl-9 pr-3 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3 sm:w-80"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {duplicateLeadsCount > 0 && (
-                    <Button
-                      variant="secondary"
-                      className="text-xs text-amber-11 border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 dark:text-amber-9 font-medium"
-                      onClick={handleCleanDuplicates}
-                      disabled={isCleaningDuplicates}
-                    >
-                      <BroomIcon size={16} />
-                      {isCleaningDuplicates
-                        ? "Limpiando duplicados..."
-                        : `Limpiar ${duplicateLeadsCount} duplicados`}
-                    </Button>
-                  )}
-                  <Button
-                    variant="primary"
-                    className="text-xs"
-                    onClick={openCreateLead}
-                  >
-                    <PlusIcon size={16} weight="bold" />
-                    Agregar persona interesada
-                  </Button>
-                </div>
-              </div>
-
-              {/* Grid de Tarjetas de Interesados a 2 Columnas en Móviles */}
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-                {filteredLeads.map((lead: any) => (
-                  <div
-                    key={lead._id}
-                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-grayscale-3 bg-grayscale-1 p-3 sm:p-3.5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent-6 hover:shadow-lg dark:border-grayscale-4/80 dark:bg-grayscale-2"
-                  >
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {lead.photoUrl ? (
+                      <div className="mt-2.5 sm:mt-3 flex items-center justify-between border-t border-grayscale-3 pt-2 sm:pt-2.5 dark:border-grayscale-4/60">
+                        <span className="text-[10px] text-grayscale-9 font-mono">
+                          {formatDate(lead.createdAt)}
+                        </span>
+                        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
                           <button
                             type="button"
-                            onClick={() =>
-                              setPreviewLeadPhoto({
-                                url: lead.photoUrl,
-                                name: lead.name || "Persona interesada",
-                                phone: lead.phone,
-                                description: lead.description,
-                              })
-                            }
-                            className="group/photo relative size-9 sm:size-10 overflow-hidden rounded-xl bg-grayscale-2 dark:bg-grayscale-3/40 border border-grayscale-3/60 dark:border-grayscale-4/60 shadow-inner shrink-0 cursor-pointer transition-all hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent-8"
-                            title="Ver foto en grande"
-                            aria-label={`Ver foto en grande de ${lead.name || "persona interesada"}`}
+                            onClick={() => openEditLead(lead)}
+                            className="flex size-6 sm:size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-grayscale-3 hover:text-grayscale-12 dark:text-grayscale-8 dark:hover:bg-grayscale-4 transition-colors"
+                            title="Editar interesado"
                           >
-                            <img
-                              src={lead.photoUrl}
-                              alt={lead.name || "Persona interesada"}
-                              className="size-full object-cover object-center transition-opacity duration-200 group-hover/photo:opacity-90"
-                            />
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover/photo:opacity-100 transition-opacity duration-200">
-                              <MagnifyingGlassIcon
-                                size={14}
-                                weight="bold"
-                                className="text-white drop-shadow"
-                              />
-                            </div>
+                            <PencilSimpleIcon size={13} />
                           </button>
-                        ) : (
-                          <div className="relative size-9 sm:size-10 overflow-hidden rounded-xl bg-grayscale-2 dark:bg-grayscale-3/40 border border-grayscale-3/60 dark:border-grayscale-4/60 shadow-inner shrink-0">
-                            <div className="flex size-full items-center justify-center font-mono text-xs sm:text-sm font-bold text-accent-11 bg-accent-3">
-                              {(lead.name || "Persona")
-                                .slice(0, 2)
-                                .toUpperCase()}
-                            </div>
-                          </div>
-                        )}
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-extrabold text-xs sm:text-sm text-grayscale-12 truncate">
-                            {lead.name || "Persona interesada"}
-                          </span>
-                          <a
-                            href={
-                              lead.phone ? getWhatsAppLink(lead.phone) : "#"
-                            }
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 text-[10px] sm:text-xs text-grayscale-10 font-mono hover:text-green-11 hover:underline transition-colors group/wa"
-                            title={
-                              lead.phone
-                                ? "Abrir chat de WhatsApp"
-                                : "Sin teléfono registrado"
-                            }
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteLead(lead._id)}
+                            className="flex size-6 sm:size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-red-3 hover:text-red-11 dark:text-grayscale-8 dark:hover:bg-red-4/30 transition-colors"
+                            title="Eliminar interesado"
                           >
-                            <PhoneIcon
-                              size={11}
-                              className="text-accent-9 group-hover/wa:text-green-11 shrink-0 transition-colors"
-                            />
-                            <span className="truncate">
-                              {lead.phone || "Sin teléfono"}
-                            </span>
-                          </a>
+                            <TrashIcon size={13} />
+                          </button>
                         </div>
                       </div>
+                    </div>
+                  ))}
 
-                      {lead.description ? (
-                        <p className="text-[11px] sm:text-xs text-grayscale-10 dark:text-grayscale-11 leading-snug line-clamp-3 mt-1 bg-grayscale-2/50 dark:bg-grayscale-3/40 p-2 rounded-xl border border-grayscale-3/40 dark:border-grayscale-4/40">
-                          {lead.description}
-                        </p>
-                      ) : (
-                        <p className="text-[11px] sm:text-xs text-grayscale-8 italic mt-1">
-                          Sin descripción registrada.
-                        </p>
-                      )}
-
-                      {(() => {
-                        const bday = getBirthdayInfo(lead.birthDate);
-                        if (!bday) return null;
-                        return (
-                          <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px] bg-grayscale-2/80 dark:bg-grayscale-3/60 px-2 py-1 rounded-lg border border-grayscale-3/60 dark:border-grayscale-4/60">
-                            <div className="flex items-center gap-1 text-grayscale-11 font-mono text-[10px] truncate">
-                              <CakeIcon
-                                size={12}
-                                className="text-amber-500 shrink-0"
-                              />
-                              <span className="truncate">
-                                {bday.dayMonthFormatted} ({bday.currentAge}a)
-                              </span>
-                            </div>
-                            <span
-                              className={cn(
-                                "font-mono text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 border",
-                                bday.isToday &&
-                                  "bg-amber-400/20 text-amber-11 border-amber-500/40 animate-pulse",
-                                bday.daysRemaining > 0 &&
-                                  bday.daysRemaining <= 7 &&
-                                  "bg-orange-3 text-orange-11 border-orange-5 dark:bg-orange-4/30",
-                                bday.daysRemaining > 7 &&
-                                  bday.daysRemaining <= 30 &&
-                                  "bg-sky-3 text-sky-11 border-sky-5 dark:bg-sky-4/30",
-                                bday.daysRemaining > 30 &&
-                                  "bg-grayscale-3 text-grayscale-10 border-grayscale-4 dark:bg-grayscale-4 dark:text-grayscale-11",
-                              )}
+                  {filteredLeads.length === 0 && (
+                    <div className="col-span-full">
+                      <EmptyState
+                        icon={UserPlusIcon}
+                        titulo="Sin interesados en grabar"
+                        descripcion={
+                          search
+                            ? "Sin resultados para la búsqueda."
+                            : "Aún no has registrado personas interesadas en participar o grabar."
+                        }
+                        accion={
+                          !search && (
+                            <Button
+                              variant="primary"
+                              className="text-xs"
+                              onClick={openCreateLead}
                             >
-                              {bday.badgeText}
-                            </span>
-                          </div>
-                        );
-                      })()}
+                              <PlusIcon size={16} weight="bold" />
+                              Agregar primera persona interesada
+                            </Button>
+                          )
+                        }
+                      />
                     </div>
-
-                    <div className="mt-2.5 sm:mt-3 flex items-center justify-between border-t border-grayscale-3 pt-2 sm:pt-2.5 dark:border-grayscale-4/60">
-                      <span className="text-[10px] text-grayscale-9 font-mono">
-                        {formatDate(lead.createdAt)}
-                      </span>
-                      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => openEditLead(lead)}
-                          className="flex size-6 sm:size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-grayscale-3 hover:text-grayscale-12 dark:text-grayscale-8 dark:hover:bg-grayscale-4 transition-colors"
-                          title="Editar interesado"
-                        >
-                          <PencilSimpleIcon size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteLead(lead._id)}
-                          className="flex size-6 sm:size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-red-3 hover:text-red-11 dark:text-grayscale-8 dark:hover:bg-red-4/30 transition-colors"
-                          title="Eliminar interesado"
-                        >
-                          <TrashIcon size={13} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
-                {filteredLeads.length === 0 && (
-                  <div className="col-span-full">
-                    <EmptyState
-                      icon={<UserPlusIcon size={40} weight="duotone" />}
-                      title="Sin interesados en grabar"
-                      description={
-                        search
-                          ? "Sin resultados para la búsqueda."
-                          : "Aún no has registrado personas interesadas en participar o grabar."
-                      }
-                      action={
-                        !search && (
-                          <Button
-                            variant="primary"
-                            className="text-xs"
-                            onClick={openCreateLead}
-                          >
-                            <PlusIcon size={16} weight="bold" />
-                            Agregar primera persona interesada
-                          </Button>
-                        )
-                      }
-                    />
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          </Tabs.Panel>
+            </Tabs.Panel>
           )}
 
           {/* Tab Panel 4: Colaboradores potenciales */}
           {canViewCollaborators && (
             <Tabs.Panel value="collaborators">
-            <div className="flex flex-col gap-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
-                  <div className="relative flex-1 sm:max-w-xs">
-                    <MagnifyingGlassIcon
-                      size={16}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Buscar por nombre, área o contacto..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-2 pl-9 pr-3 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3"
-                    />
-                  </div>
+              <div className="space-y-6">
+                <div className="flex flex-col gap-2.5">
+                  <SegmentedControl
+                    ariaLabel="Filtrar colaboradores por estado"
+                    value={collabStatusFilter}
+                    onChange={setCollabStatusFilter}
+                    items={[
+                      { id: "all", label: "Todos" },
+                      { id: "por_contactar", label: "Por contactar" },
+                      { id: "en_conversacion", label: "En conversación" },
+                      { id: "confirmado", label: "Confirmados" },
+                      { id: "descartado", label: "Descartados" },
+                    ]}
+                  />
 
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                    {[
-                      { value: "all", label: "Todos" },
-                      { value: "por_contactar", label: "Por contactar" },
-                      { value: "en_conversacion", label: "En conversación" },
-                      { value: "confirmado", label: "Confirmados" },
-                      { value: "descartado", label: "Descartados" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => setCollabStatusFilter(opt.value)}
-                        className={cn(
-                          "rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold whitespace-nowrap transition-colors cursor-pointer border",
-                          collabStatusFilter === opt.value
-                            ? "bg-accent-9 text-white border-accent-9 dark:bg-accent-9 dark:text-grayscale-1"
-                            : "bg-grayscale-2 text-grayscale-10 border-grayscale-3 hover:bg-grayscale-3 dark:bg-grayscale-3 dark:text-grayscale-11 dark:border-grayscale-4",
-                        )}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:flex-wrap">
+                    <div className="relative min-w-0 flex-1">
+                      <MagnifyingGlassIcon
+                        size={16}
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Buscar por nombre, área o contacto..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 placeholder:text-grayscale-8"
+                      />
+                    </div>
+
+                    <Button
+                      variant="primary"
+                      className="text-xs shrink-0"
+                      onClick={openCreateCollab}
+                    >
+                      <PlusIcon size={16} weight="bold" />
+                      Agregar colaborador potencial
+                    </Button>
                   </div>
                 </div>
 
-                <Button
-                  variant="primary"
-                  className="text-xs shrink-0"
-                  onClick={openCreateCollab}
-                >
-                  <PlusIcon size={16} weight="bold" />
-                  Agregar colaborador potencial
-                </Button>
-              </div>
-
-              {/* Grid de Tarjetas de Colaboradores */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {filteredCollaborators.map((collab: any) => (
-                  <div
-                    key={collab._id}
-                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-grayscale-3 bg-grayscale-1 p-3.5 sm:p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent-6 hover:shadow-lg dark:border-grayscale-4/80 dark:bg-grayscale-2"
-                  >
-                    <div className="flex flex-col gap-2.5">
-                      <div className="flex items-start justify-between gap-2.5">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {collab.photoUrl ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setPreviewLeadPhoto({
-                                  url: collab.photoUrl,
-                                  name: collab.name || "Colaborador potencial",
-                                  phone: collab.phone,
-                                  description: collab.description,
-                                })
-                              }
-                              className="group/collabthumb relative size-11 overflow-hidden rounded-xl bg-grayscale-2 dark:bg-grayscale-3/40 border border-grayscale-3/60 dark:border-grayscale-4/60 shadow-inner shrink-0 cursor-pointer transition-all hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent-8"
-                              title="Ver foto en grande"
-                              aria-label={`Ver foto en grande de ${collab.name || "colaborador"}`}
-                            >
-                              <img
-                                src={collab.photoUrl}
-                                alt={collab.name || "Colaborador potencial"}
-                                className="size-full object-cover object-center transition-opacity duration-200 group-hover/collabthumb:opacity-90"
-                              />
-                              <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover/collabthumb:opacity-100 transition-opacity duration-200">
-                                <MagnifyingGlassIcon
-                                  size={14}
-                                  weight="bold"
-                                  className="text-white drop-shadow"
+                {/* Grid de Tarjetas de Colaboradores */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {filteredCollaborators.map((collab: any) => (
+                    <div
+                      key={collab._id}
+                      className="card-shell card-shell-hover group relative flex flex-col justify-between p-3.5 sm:p-4"
+                    >
+                      <div className="flex flex-col gap-2.5">
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {collab.photoUrl ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPreviewLeadPhoto({
+                                    url: collab.photoUrl,
+                                    name:
+                                      collab.name || "Colaborador potencial",
+                                    phone: collab.phone,
+                                    description: collab.description,
+                                  })
+                                }
+                                className="group/collabthumb relative size-11 overflow-hidden rounded-xl bg-grayscale-2 dark:bg-grayscale-3/40 border border-grayscale-3/60 dark:border-grayscale-4/60 shadow-inner shrink-0 cursor-pointer transition-transform hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent-8"
+                                title="Ver foto en grande"
+                                aria-label={`Ver foto en grande de ${collab.name || "colaborador"}`}
+                              >
+                                <img
+                                  src={collab.photoUrl}
+                                  alt={collab.name || "Colaborador potencial"}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="size-full object-cover object-center transition-opacity duration-200 group-hover/collabthumb:opacity-90"
                                 />
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover/collabthumb:opacity-100 transition-opacity duration-200">
+                                  <MagnifyingGlassIcon
+                                    size={14}
+                                    weight="bold"
+                                    className="text-white drop-shadow"
+                                  />
+                                </div>
+                              </button>
+                            ) : (
+                              <div className="relative size-11 overflow-hidden rounded-xl bg-accent-3/70 dark:bg-accent-4/30 border border-accent-5/40 shadow-inner shrink-0 flex items-center justify-center">
+                                <span className="font-mono text-sm font-extrabold text-accent-11">
+                                  {(collab.name || "Colaborador")
+                                    .slice(0, 2)
+                                    .toUpperCase()}
+                                </span>
                               </div>
-                            </button>
-                          ) : (
-                            <div className="relative size-11 overflow-hidden rounded-xl bg-accent-3/70 dark:bg-accent-4/30 border border-accent-5/40 shadow-inner shrink-0 flex items-center justify-center">
-                              <span className="font-mono text-sm font-extrabold text-accent-11">
-                                {(collab.name || "Colaborador")
-                                  .slice(0, 2)
-                                  .toUpperCase()}
+                            )}
+
+                            <div className="flex flex-col min-w-0">
+                              <h3 className="font-extrabold text-sm text-grayscale-12 truncate leading-tight">
+                                {collab.name}
+                              </h3>
+                              {collab.area ? (
+                                <span className="font-mono text-[10px] font-bold text-accent-10 dark:text-accent-9 truncate mt-0.5">
+                                  {collab.area}
+                                </span>
+                              ) : (
+                                <span className="text-[10px] text-grayscale-8 italic mt-0.5">
+                                  Sin área especificada
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="shrink-0">
+                            <Badge
+                              variant={
+                                collab.status === "confirmado"
+                                  ? "green"
+                                  : collab.status === "en_conversacion"
+                                    ? "orange"
+                                    : collab.status === "descartado"
+                                      ? "gray"
+                                      : "accent"
+                              }
+                            >
+                              {collab.status === "confirmado"
+                                ? "Confirmado"
+                                : collab.status === "en_conversacion"
+                                  ? "En conversación"
+                                  : collab.status === "descartado"
+                                    ? "Descartado"
+                                    : "Por contactar"}
+                            </Badge>
+                          </div>
+                        </div>
+
+                        {/* Info & Social Links */}
+                        <div className="flex flex-col gap-1.5 pt-1">
+                          {collab.phone && (
+                            <div className="flex items-center justify-between text-xs font-mono">
+                              <span className="text-grayscale-9 text-[11px]">
+                                WhatsApp:
                               </span>
+                              <a
+                                href={getWhatsAppLink(collab.phone)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-bold text-grayscale-12 hover:text-green-11 hover:underline transition-colors"
+                                title="Abrir chat de WhatsApp"
+                              >
+                                <PhoneIcon
+                                  size={12}
+                                  className="text-green-9 shrink-0"
+                                />
+                                <span>{collab.phone}</span>
+                              </a>
                             </div>
                           )}
 
-                          <div className="flex flex-col min-w-0">
-                            <h3 className="font-extrabold text-sm text-grayscale-12 truncate leading-tight">
-                              {collab.name}
-                            </h3>
-                            {collab.area ? (
-                              <span className="font-mono text-[10px] font-bold text-accent-10 dark:text-accent-9 truncate mt-0.5">
-                                {collab.area}
+                          {collab.email && (
+                            <div className="flex items-center justify-between text-xs font-mono">
+                              <span className="text-grayscale-9 text-[11px]">
+                                Correo:
                               </span>
-                            ) : (
-                              <span className="text-[10px] text-grayscale-8 italic mt-0.5">
-                                Sin área especificada
+                              <a
+                                href={`mailto:${collab.email}`}
+                                className="font-bold text-grayscale-12 hover:text-accent-11 hover:underline transition-colors truncate max-w-[170px]"
+                                title={collab.email}
+                              >
+                                {collab.email}
+                              </a>
+                            </div>
+                          )}
+
+                          {collab.socialLink && (
+                            <div className="flex items-center justify-between text-xs font-mono">
+                              <span className="text-grayscale-9 text-[11px]">
+                                Red / Enlace:
                               </span>
-                            )}
-                          </div>
+                              <a
+                                href={getSocialUrl(collab.socialLink)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-bold text-accent-11 hover:underline transition-colors truncate max-w-[170px]"
+                                title={collab.socialLink}
+                              >
+                                <ArrowSquareOutIcon
+                                  size={12}
+                                  className="shrink-0"
+                                />
+                                <span className="truncate">
+                                  {collab.socialLink}
+                                </span>
+                              </a>
+                            </div>
+                          )}
                         </div>
 
-                        <div className="shrink-0">
-                          <Badge
-                            variant={
-                              collab.status === "confirmado"
-                                ? "green"
-                                : collab.status === "en_conversacion"
-                                  ? "orange"
-                                  : collab.status === "descartado"
-                                    ? "gray"
-                                    : "accent"
-                            }
-                          >
-                            {collab.status === "confirmado"
-                              ? "Confirmado"
-                              : collab.status === "en_conversacion"
-                                ? "En conversación"
-                                : collab.status === "descartado"
-                                  ? "Descartado"
-                                  : "Por contactar"}
-                          </Badge>
-                        </div>
-                      </div>
-
-                      {/* Info & Social Links */}
-                      <div className="flex flex-col gap-1.5 pt-1">
-                        {collab.phone && (
-                          <div className="flex items-center justify-between text-xs font-mono">
-                            <span className="text-grayscale-9 text-[11px]">
-                              WhatsApp:
-                            </span>
-                            <a
-                              href={getWhatsAppLink(collab.phone)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-bold text-grayscale-12 hover:text-green-11 hover:underline transition-colors"
-                              title="Abrir chat de WhatsApp"
-                            >
-                              <PhoneIcon
-                                size={12}
-                                className="text-green-9 shrink-0"
-                              />
-                              <span>{collab.phone}</span>
-                            </a>
-                          </div>
+                        {collab.description ? (
+                          <p className="text-[11px] sm:text-xs text-grayscale-10 dark:text-grayscale-11 leading-snug line-clamp-3 bg-grayscale-2/60 dark:bg-grayscale-3/40 p-2.5 rounded-xl border border-grayscale-3/40 dark:border-grayscale-4/40 mt-0.5">
+                            {collab.description}
+                          </p>
+                        ) : (
+                          <p className="text-[11px] sm:text-xs text-grayscale-8 italic mt-0.5">
+                            Sin notas o propuesta registrada.
+                          </p>
                         )}
 
-                        {collab.email && (
-                          <div className="flex items-center justify-between text-xs font-mono">
-                            <span className="text-grayscale-9 text-[11px]">
-                              Correo:
-                            </span>
-                            <a
-                              href={`mailto:${collab.email}`}
-                              className="font-bold text-grayscale-12 hover:text-accent-11 hover:underline transition-colors truncate max-w-[170px]"
-                              title={collab.email}
-                            >
-                              {collab.email}
-                            </a>
-                          </div>
-                        )}
-
-                        {collab.socialLink && (
-                          <div className="flex items-center justify-between text-xs font-mono">
-                            <span className="text-grayscale-9 text-[11px]">
-                              Red / Enlace:
-                            </span>
-                            <a
-                              href={getSocialUrl(collab.socialLink)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-bold text-accent-11 hover:underline transition-colors truncate max-w-[170px]"
-                              title={collab.socialLink}
-                            >
-                              <ArrowSquareOutIcon
-                                size={12}
-                                className="shrink-0"
-                              />
-                              <span className="truncate">
-                                {collab.socialLink}
-                              </span>
-                            </a>
-                          </div>
-                        )}
-                      </div>
-
-                      {collab.description ? (
-                        <p className="text-[11px] sm:text-xs text-grayscale-10 dark:text-grayscale-11 leading-snug line-clamp-3 bg-grayscale-2/60 dark:bg-grayscale-3/40 p-2.5 rounded-xl border border-grayscale-3/40 dark:border-grayscale-4/40 mt-0.5">
-                          {collab.description}
-                        </p>
-                      ) : (
-                        <p className="text-[11px] sm:text-xs text-grayscale-8 italic mt-0.5">
-                          Sin notas o propuesta registrada.
-                        </p>
-                      )}
-
-                      {(() => {
-                        const bday = getBirthdayInfo(collab.birthDate);
-                        if (!bday) return null;
-                        return (
-                          <div className="mt-1 flex items-center justify-between gap-1 text-[10px] bg-grayscale-2/80 dark:bg-grayscale-3/60 px-2 py-1 rounded-lg border border-grayscale-3/60 dark:border-grayscale-4/60">
-                            <div className="flex items-center gap-1 text-grayscale-11 font-mono text-[10px] truncate">
-                              <CakeIcon
-                                size={12}
-                                className="text-amber-500 shrink-0"
-                              />
-                              <span className="truncate">
-                                {bday.dayMonthFormatted} ({bday.currentAge}a)
+                        {(() => {
+                          const bday = getBirthdayInfo(collab.birthDate);
+                          if (!bday) return null;
+                          return (
+                            <div className="mt-1 flex items-center justify-between gap-1 text-[10px] bg-grayscale-2/80 dark:bg-grayscale-3/60 px-2 py-1 rounded-lg border border-grayscale-3/60 dark:border-grayscale-4/60">
+                              <div className="flex items-center gap-1 text-grayscale-11 font-mono text-[10px] truncate">
+                                <CakeIcon
+                                  size={12}
+                                  className="text-amber-500 shrink-0"
+                                />
+                                <span className="truncate">
+                                  {bday.dayMonthFormatted} ({bday.currentAge}a)
+                                </span>
+                              </div>
+                              <span
+                                className={cn(
+                                  "font-mono text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 border",
+                                  bday.isToday &&
+                                    "bg-amber-400/20 text-amber-11 border-amber-500/40 animate-pulse",
+                                  bday.daysRemaining > 0 &&
+                                    bday.daysRemaining <= 7 &&
+                                    "bg-orange-3 text-orange-11 border-orange-5 dark:bg-orange-4/30",
+                                  bday.daysRemaining > 7 &&
+                                    bday.daysRemaining <= 30 &&
+                                    "bg-sky-3 text-sky-11 border-sky-5 dark:bg-sky-4/30",
+                                  bday.daysRemaining > 30 &&
+                                    "bg-grayscale-3 text-grayscale-10 border-grayscale-4 dark:bg-grayscale-4 dark:text-grayscale-11",
+                                )}
+                              >
+                                {bday.badgeText}
                               </span>
                             </div>
-                            <span
-                              className={cn(
-                                "font-mono text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 border",
-                                bday.isToday &&
-                                  "bg-amber-400/20 text-amber-11 border-amber-500/40 animate-pulse",
-                                bday.daysRemaining > 0 &&
-                                  bday.daysRemaining <= 7 &&
-                                  "bg-orange-3 text-orange-11 border-orange-5 dark:bg-orange-4/30",
-                                bday.daysRemaining > 7 &&
-                                  bday.daysRemaining <= 30 &&
-                                  "bg-sky-3 text-sky-11 border-sky-5 dark:bg-sky-4/30",
-                                bday.daysRemaining > 30 &&
-                                  "bg-grayscale-3 text-grayscale-10 border-grayscale-4 dark:bg-grayscale-4 dark:text-grayscale-11",
-                              )}
-                            >
-                              {bday.badgeText}
-                            </span>
-                          </div>
-                        );
-                      })()}
-                    </div>
+                          );
+                        })()}
+                      </div>
 
-                    <div className="mt-3 flex items-center justify-between border-t border-grayscale-3 pt-2.5 dark:border-grayscale-4/60">
-                      <span className="text-[10px] text-grayscale-9 font-mono">
-                        {formatDate(collab.createdAt)}
-                      </span>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => openEditCollab(collab)}
-                          className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-grayscale-3 hover:text-grayscale-12 dark:text-grayscale-8 dark:hover:bg-grayscale-4 transition-colors"
-                          title="Editar colaborador"
-                        >
-                          <PencilSimpleIcon size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteCollab(collab._id)}
-                          className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-red-3 hover:text-red-11 dark:text-grayscale-8 dark:hover:bg-red-4/30 transition-colors"
-                          title="Eliminar colaborador"
-                        >
-                          <TrashIcon size={14} />
-                        </button>
+                      <div className="mt-3 flex items-center justify-between border-t border-grayscale-3 pt-2.5 dark:border-grayscale-4/60">
+                        <span className="text-[10px] text-grayscale-9 font-mono">
+                          {formatDate(collab.createdAt)}
+                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditCollab(collab)}
+                            className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-grayscale-3 hover:text-grayscale-12 dark:text-grayscale-8 dark:hover:bg-grayscale-4 transition-colors"
+                            title="Editar colaborador"
+                          >
+                            <PencilSimpleIcon size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCollab(collab._id)}
+                            className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-red-3 hover:text-red-11 dark:text-grayscale-8 dark:hover:bg-red-4/30 transition-colors"
+                            title="Eliminar colaborador"
+                          >
+                            <TrashIcon size={14} />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
 
-                {filteredCollaborators.length === 0 && (
-                  <div className="col-span-full">
-                    <EmptyState
-                      icon={<HandshakeIcon size={40} weight="duotone" />}
-                      title="Sin colaboradores potenciales"
-                      description={
-                        search || collabStatusFilter !== "all"
-                          ? "Sin resultados para los filtros seleccionados."
-                          : "Aún no has registrado colaboradores potenciales o alianzas estratégicas."
-                      }
-                      action={
-                        !search &&
-                        collabStatusFilter === "all" && (
-                          <Button
-                            variant="primary"
-                            className="text-xs"
-                            onClick={openCreateCollab}
-                          >
-                            <PlusIcon size={16} weight="bold" />
-                            Agregar primer colaborador potencial
-                          </Button>
-                        )
-                      }
-                    />
-                  </div>
-                )}
+                  {filteredCollaborators.length === 0 && (
+                    <div className="col-span-full">
+                      <EmptyState
+                        icon={HandshakeIcon}
+                        titulo="Sin colaboradores potenciales"
+                        descripcion={
+                          search || collabStatusFilter !== "all"
+                            ? "Sin resultados para los filtros seleccionados."
+                            : "Aún no has registrado colaboradores potenciales o alianzas estratégicas."
+                        }
+                        accion={
+                          !search &&
+                          collabStatusFilter === "all" && (
+                            <Button
+                              variant="primary"
+                              className="text-xs"
+                              onClick={openCreateCollab}
+                            >
+                              <PlusIcon size={16} weight="bold" />
+                              Agregar primer colaborador potencial
+                            </Button>
+                          )
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          </Tabs.Panel>
+            </Tabs.Panel>
           )}
 
           {/* Tab Panel 5: Contactos potenciales */}
           {canViewContacts && (
             <Tabs.Panel value="contacts">
-            <div className="flex flex-col gap-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
-                  <div className="relative flex-1 sm:max-w-xs">
-                    <MagnifyingGlassIcon
-                      size={16}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Buscar por nombre, organización, categoría o notas..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-2 pl-9 pr-3 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3"
-                    />
-                  </div>
+              <div className="space-y-6">
+                <div className="flex flex-col gap-2.5">
+                  <SegmentedControl
+                    ariaLabel="Filtrar contactos por estado"
+                    value={contactStatusFilter}
+                    onChange={setContactStatusFilter}
+                    items={[
+                      { id: "all", label: "Todos" },
+                      { id: "nuevo", label: "Nuevo" },
+                      { id: "en_seguimiento", label: "En seguimiento" },
+                      { id: "contactado", label: "Contactado" },
+                      { id: "convertido", label: "Convertido" },
+                      { id: "descartado", label: "Descartado" },
+                    ]}
+                  />
 
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                    {[
-                      { value: "all", label: "Todos los estados" },
-                      { value: "nuevo", label: "Nuevo" },
-                      { value: "en_seguimiento", label: "En seguimiento" },
-                      { value: "contactado", label: "Contactado" },
-                      { value: "convertido", label: "Convertido" },
-                      { value: "descartado", label: "Descartado" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => setContactStatusFilter(opt.value)}
-                        className={cn(
-                          "rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold whitespace-nowrap transition-colors cursor-pointer border",
-                          contactStatusFilter === opt.value
-                            ? "bg-accent-9 text-white border-accent-9 dark:bg-accent-9 dark:text-grayscale-1"
-                            : "bg-grayscale-2 text-grayscale-10 border-grayscale-3 hover:bg-grayscale-3 dark:bg-grayscale-3 dark:text-grayscale-11 dark:border-grayscale-4",
-                        )}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:flex-wrap">
+                    <div className="relative min-w-0 flex-1">
+                      <MagnifyingGlassIcon
+                        size={16}
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Buscar por nombre, organización, categoría o notas..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 placeholder:text-grayscale-8"
+                      />
+                    </div>
+
+                    <Button
+                      variant="primary"
+                      className="text-xs shrink-0"
+                      onClick={openCreateContact}
+                    >
+                      <PlusIcon size={16} weight="bold" />
+                      Agregar contacto potencial
+                    </Button>
                   </div>
                 </div>
 
-                <Button
-                  variant="primary"
-                  className="text-xs shrink-0"
-                  onClick={openCreateContact}
-                >
-                  <PlusIcon size={16} weight="bold" />
-                  Agregar contacto potencial
-                </Button>
-              </div>
-
-              {/* Grid de Tarjetas de Contactos Potenciales */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {filteredContacts.map((contact: any) => (
-                  <div
-                    key={contact._id}
-                    className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-grayscale-3 bg-grayscale-1 p-3.5 sm:p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-accent-6 hover:shadow-lg dark:border-grayscale-4/80 dark:bg-grayscale-2"
-                  >
-                    <div className="flex flex-col gap-2.5">
-                      <div className="flex items-start justify-between gap-2.5">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {contact.photoUrl ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setPreviewLeadPhoto({
-                                  url: contact.photoUrl,
-                                  name: contact.name || "Contacto potencial",
-                                  phone: contact.phone,
-                                  description: contact.description,
-                                })
-                              }
-                              className="group/contactthumb relative size-11 overflow-hidden rounded-xl bg-grayscale-2 dark:bg-grayscale-3/40 border border-grayscale-3/60 dark:border-grayscale-4/60 shadow-inner shrink-0 cursor-pointer transition-all hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent-8"
-                              title="Ver foto en grande"
-                              aria-label={`Ver foto en grande de ${contact.name || "contacto"}`}
-                            >
-                              <img
-                                src={contact.photoUrl}
-                                alt={contact.name || "Contacto potencial"}
-                                className="size-full object-cover object-center transition-opacity duration-200 group-hover/contactthumb:opacity-90"
-                              />
-                              <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover/contactthumb:opacity-100 transition-opacity duration-200">
-                                <MagnifyingGlassIcon
-                                  size={14}
-                                  weight="bold"
-                                  className="text-white drop-shadow"
+                {/* Grid de Tarjetas de Contactos Potenciales */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {filteredContacts.map((contact: any) => (
+                    <div
+                      key={contact._id}
+                      className="card-shell card-shell-hover group relative flex flex-col justify-between p-3.5 sm:p-4"
+                    >
+                      <div className="flex flex-col gap-2.5">
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {contact.photoUrl ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPreviewLeadPhoto({
+                                    url: contact.photoUrl,
+                                    name: contact.name || "Contacto potencial",
+                                    phone: contact.phone,
+                                    description: contact.description,
+                                  })
+                                }
+                                className="group/contactthumb relative size-11 overflow-hidden rounded-xl bg-grayscale-2 dark:bg-grayscale-3/40 border border-grayscale-3/60 dark:border-grayscale-4/60 shadow-inner shrink-0 cursor-pointer transition-transform hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent-8"
+                                title="Ver foto en grande"
+                                aria-label={`Ver foto en grande de ${contact.name || "contacto"}`}
+                              >
+                                <img
+                                  src={contact.photoUrl}
+                                  alt={contact.name || "Contacto potencial"}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="size-full object-cover object-center transition-opacity duration-200 group-hover/contactthumb:opacity-90"
                                 />
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover/contactthumb:opacity-100 transition-opacity duration-200">
+                                  <MagnifyingGlassIcon
+                                    size={14}
+                                    weight="bold"
+                                    className="text-white drop-shadow"
+                                  />
+                                </div>
+                              </button>
+                            ) : (
+                              <div className="relative size-11 overflow-hidden rounded-xl bg-accent-3/70 dark:bg-accent-4/30 border border-accent-5/40 shadow-inner shrink-0 flex items-center justify-center">
+                                <span className="font-mono text-sm font-extrabold text-accent-11">
+                                  {(contact.name || "Contacto")
+                                    .slice(0, 2)
+                                    .toUpperCase()}
+                                </span>
                               </div>
-                            </button>
-                          ) : (
-                            <div className="relative size-11 overflow-hidden rounded-xl bg-accent-3/70 dark:bg-accent-4/30 border border-accent-5/40 shadow-inner shrink-0 flex items-center justify-center">
-                              <span className="font-mono text-sm font-extrabold text-accent-11">
-                                {(contact.name || "Contacto")
-                                  .slice(0, 2)
-                                  .toUpperCase()}
+                            )}
+
+                            <div className="flex flex-col min-w-0">
+                              <h3 className="font-extrabold text-sm text-grayscale-12 truncate leading-tight">
+                                {contact.name}
+                              </h3>
+                              {contact.organization ? (
+                                <span className="font-mono text-[10px] text-grayscale-10 dark:text-grayscale-9 truncate flex items-center gap-1 mt-0.5">
+                                  <BuildingsIcon
+                                    size={12}
+                                    className="shrink-0 text-grayscale-8"
+                                  />
+                                  {contact.organization}
+                                </span>
+                              ) : null}
+                              {contact.category ? (
+                                <span className="font-mono text-[9px] font-bold text-accent-10 dark:text-accent-9 truncate mt-0.5">
+                                  {contact.category}
+                                </span>
+                              ) : (
+                                <span className="text-[10px] text-grayscale-8 italic mt-0.5">
+                                  Sin categoría
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="shrink-0">
+                            <Badge
+                              variant={
+                                contact.status === "convertido"
+                                  ? "green"
+                                  : contact.status === "en_seguimiento"
+                                    ? "orange"
+                                    : contact.status === "contactado"
+                                      ? "accent"
+                                      : contact.status === "descartado"
+                                        ? "gray"
+                                        : "accent"
+                              }
+                            >
+                              {contact.status === "convertido"
+                                ? "Convertido"
+                                : contact.status === "en_seguimiento"
+                                  ? "En seguimiento"
+                                  : contact.status === "contactado"
+                                    ? "Contactado"
+                                    : contact.status === "descartado"
+                                      ? "Descartado"
+                                      : "Nuevo"}
+                            </Badge>
+                          </div>
+                        </div>
+
+                        {/* Info & Social Links */}
+                        <div className="flex flex-col gap-1.5 pt-1">
+                          {contact.phone && (
+                            <div className="flex items-center justify-between text-xs font-mono">
+                              <span className="text-grayscale-9 text-[11px]">
+                                WhatsApp:
                               </span>
+                              <a
+                                href={getWhatsAppLink(contact.phone)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-bold text-grayscale-12 hover:text-green-11 hover:underline transition-colors"
+                                title="Abrir chat de WhatsApp"
+                              >
+                                <PhoneIcon
+                                  size={12}
+                                  className="text-green-9 shrink-0"
+                                />
+                                <span>{contact.phone}</span>
+                              </a>
                             </div>
                           )}
 
-                          <div className="flex flex-col min-w-0">
-                            <h3 className="font-extrabold text-sm text-grayscale-12 truncate leading-tight">
-                              {contact.name}
-                            </h3>
-                            {contact.organization ? (
-                              <span className="font-mono text-[10px] text-grayscale-10 dark:text-grayscale-9 truncate flex items-center gap-1 mt-0.5">
-                                <BuildingsIcon
+                          {contact.email && (
+                            <div className="flex items-center justify-between text-xs font-mono">
+                              <span className="text-grayscale-9 text-[11px]">
+                                Correo:
+                              </span>
+                              <a
+                                href={`mailto:${contact.email}`}
+                                className="font-bold text-grayscale-12 hover:text-accent-11 hover:underline transition-colors truncate max-w-[170px]"
+                                title={contact.email}
+                              >
+                                {contact.email}
+                              </a>
+                            </div>
+                          )}
+
+                          {contact.socialLink && (
+                            <div className="flex items-center justify-between text-xs font-mono">
+                              <span className="text-grayscale-9 text-[11px]">
+                                Red / Web:
+                              </span>
+                              <a
+                                href={getSocialUrl(contact.socialLink)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-bold text-accent-11 hover:underline transition-colors truncate max-w-[170px]"
+                                title={contact.socialLink}
+                              >
+                                <ArrowSquareOutIcon
                                   size={12}
-                                  className="shrink-0 text-grayscale-8"
+                                  className="shrink-0"
                                 />
-                                {contact.organization}
-                              </span>
-                            ) : null}
-                            {contact.category ? (
-                              <span className="font-mono text-[9px] font-bold text-accent-10 dark:text-accent-9 truncate mt-0.5">
-                                {contact.category}
-                              </span>
-                            ) : (
-                              <span className="text-[10px] text-grayscale-8 italic mt-0.5">
-                                Sin categoría
-                              </span>
-                            )}
-                          </div>
+                                <span className="truncate">
+                                  {contact.socialLink}
+                                </span>
+                              </a>
+                            </div>
+                          )}
                         </div>
 
-                        <div className="shrink-0">
-                          <Badge
-                            variant={
-                              contact.status === "convertido"
-                                ? "green"
-                                : contact.status === "en_seguimiento"
-                                  ? "orange"
-                                  : contact.status === "contactado"
-                                    ? "accent"
-                                    : contact.status === "descartado"
-                                      ? "gray"
-                                      : "accent"
-                            }
-                          >
-                            {contact.status === "convertido"
-                              ? "Convertido"
-                              : contact.status === "en_seguimiento"
-                                ? "En seguimiento"
-                                : contact.status === "contactado"
-                                  ? "Contactado"
-                                  : contact.status === "descartado"
-                                    ? "Descartado"
-                                    : "Nuevo"}
-                          </Badge>
-                        </div>
-                      </div>
-
-                      {/* Info & Social Links */}
-                      <div className="flex flex-col gap-1.5 pt-1">
-                        {contact.phone && (
-                          <div className="flex items-center justify-between text-xs font-mono">
-                            <span className="text-grayscale-9 text-[11px]">
-                              WhatsApp:
-                            </span>
-                            <a
-                              href={getWhatsAppLink(contact.phone)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-bold text-grayscale-12 hover:text-green-11 hover:underline transition-colors"
-                              title="Abrir chat de WhatsApp"
-                            >
-                              <PhoneIcon
-                                size={12}
-                                className="text-green-9 shrink-0"
-                              />
-                              <span>{contact.phone}</span>
-                            </a>
-                          </div>
+                        {contact.description ? (
+                          <p className="text-[11px] sm:text-xs text-grayscale-10 dark:text-grayscale-11 leading-snug line-clamp-3 bg-grayscale-2/60 dark:bg-grayscale-3/40 p-2.5 rounded-xl border border-grayscale-3/40 dark:border-grayscale-4/40 mt-0.5">
+                            {contact.description}
+                          </p>
+                        ) : (
+                          <p className="text-[11px] sm:text-xs text-grayscale-8 italic mt-0.5">
+                            Sin notas registradas.
+                          </p>
                         )}
 
-                        {contact.email && (
-                          <div className="flex items-center justify-between text-xs font-mono">
-                            <span className="text-grayscale-9 text-[11px]">
-                              Correo:
-                            </span>
-                            <a
-                              href={`mailto:${contact.email}`}
-                              className="font-bold text-grayscale-12 hover:text-accent-11 hover:underline transition-colors truncate max-w-[170px]"
-                              title={contact.email}
-                            >
-                              {contact.email}
-                            </a>
-                          </div>
-                        )}
-
-                        {contact.socialLink && (
-                          <div className="flex items-center justify-between text-xs font-mono">
-                            <span className="text-grayscale-9 text-[11px]">
-                              Red / Web:
-                            </span>
-                            <a
-                              href={getSocialUrl(contact.socialLink)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-bold text-accent-11 hover:underline transition-colors truncate max-w-[170px]"
-                              title={contact.socialLink}
-                            >
-                              <ArrowSquareOutIcon
-                                size={12}
-                                className="shrink-0"
-                              />
-                              <span className="truncate">
-                                {contact.socialLink}
-                              </span>
-                            </a>
-                          </div>
-                        )}
-                      </div>
-
-                      {contact.description ? (
-                        <p className="text-[11px] sm:text-xs text-grayscale-10 dark:text-grayscale-11 leading-snug line-clamp-3 bg-grayscale-2/60 dark:bg-grayscale-3/40 p-2.5 rounded-xl border border-grayscale-3/40 dark:border-grayscale-4/40 mt-0.5">
-                          {contact.description}
-                        </p>
-                      ) : (
-                        <p className="text-[11px] sm:text-xs text-grayscale-8 italic mt-0.5">
-                          Sin notas registradas.
-                        </p>
-                      )}
-
-                      {(() => {
-                        const bday = getBirthdayInfo(contact.birthDate);
-                        if (!bday) return null;
-                        return (
-                          <div className="mt-1 flex items-center justify-between gap-1 text-[10px] bg-grayscale-2/80 dark:bg-grayscale-3/60 px-2 py-1 rounded-lg border border-grayscale-3/60 dark:border-grayscale-4/60">
-                            <div className="flex items-center gap-1 text-grayscale-11 font-mono text-[10px] truncate">
-                              <CakeIcon
-                                size={12}
-                                className="text-amber-500 shrink-0"
-                              />
-                              <span className="truncate">
-                                {bday.dayMonthFormatted} ({bday.currentAge}a)
+                        {(() => {
+                          const bday = getBirthdayInfo(contact.birthDate);
+                          if (!bday) return null;
+                          return (
+                            <div className="mt-1 flex items-center justify-between gap-1 text-[10px] bg-grayscale-2/80 dark:bg-grayscale-3/60 px-2 py-1 rounded-lg border border-grayscale-3/60 dark:border-grayscale-4/60">
+                              <div className="flex items-center gap-1 text-grayscale-11 font-mono text-[10px] truncate">
+                                <CakeIcon
+                                  size={12}
+                                  className="text-amber-500 shrink-0"
+                                />
+                                <span className="truncate">
+                                  {bday.dayMonthFormatted} ({bday.currentAge}a)
+                                </span>
+                              </div>
+                              <span
+                                className={cn(
+                                  "font-mono text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 border",
+                                  bday.isToday &&
+                                    "bg-amber-400/20 text-amber-11 border-amber-500/40 animate-pulse",
+                                  bday.daysRemaining > 0 &&
+                                    bday.daysRemaining <= 7 &&
+                                    "bg-orange-3 text-orange-11 border-orange-5 dark:bg-orange-4/30",
+                                  bday.daysRemaining > 7 &&
+                                    bday.daysRemaining <= 30 &&
+                                    "bg-sky-3 text-sky-11 border-sky-5 dark:bg-sky-4/30",
+                                  bday.daysRemaining > 30 &&
+                                    "bg-grayscale-3 text-grayscale-10 border-grayscale-4 dark:bg-grayscale-4 dark:text-grayscale-11",
+                                )}
+                              >
+                                {bday.badgeText}
                               </span>
                             </div>
-                            <span
-                              className={cn(
-                                "font-mono text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 border",
-                                bday.isToday &&
-                                  "bg-amber-400/20 text-amber-11 border-amber-500/40 animate-pulse",
-                                bday.daysRemaining > 0 &&
-                                  bday.daysRemaining <= 7 &&
-                                  "bg-orange-3 text-orange-11 border-orange-5 dark:bg-orange-4/30",
-                                bday.daysRemaining > 7 &&
-                                  bday.daysRemaining <= 30 &&
-                                  "bg-sky-3 text-sky-11 border-sky-5 dark:bg-sky-4/30",
-                                bday.daysRemaining > 30 &&
-                                  "bg-grayscale-3 text-grayscale-10 border-grayscale-4 dark:bg-grayscale-4 dark:text-grayscale-11",
-                              )}
-                            >
-                              {bday.badgeText}
-                            </span>
-                          </div>
-                        );
-                      })()}
-                    </div>
+                          );
+                        })()}
+                      </div>
 
-                    <div className="mt-3 flex items-center justify-between border-t border-grayscale-3 pt-2.5 dark:border-grayscale-4/60">
-                      <span className="text-[10px] text-grayscale-9 font-mono">
-                        {formatDate(contact.createdAt)}
-                      </span>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => openEditContact(contact)}
-                          className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-grayscale-3 hover:text-grayscale-12 dark:text-grayscale-8 dark:hover:bg-grayscale-4 transition-colors"
-                          title="Editar contacto"
-                        >
-                          <PencilSimpleIcon size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteContact(contact._id)}
-                          className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-red-3 hover:text-red-11 dark:text-grayscale-8 dark:hover:bg-red-4/30 transition-colors"
-                          title="Eliminar contacto"
-                        >
-                          <TrashIcon size={14} />
-                        </button>
+                      <div className="mt-3 flex items-center justify-between border-t border-grayscale-3 pt-2.5 dark:border-grayscale-4/60">
+                        <span className="text-[10px] text-grayscale-9 font-mono">
+                          {formatDate(contact.createdAt)}
+                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditContact(contact)}
+                            className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-grayscale-3 hover:text-grayscale-12 dark:text-grayscale-8 dark:hover:bg-grayscale-4 transition-colors"
+                            title="Editar contacto"
+                          >
+                            <PencilSimpleIcon size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteContact(contact._id)}
+                            className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-grayscale-9 hover:bg-red-3 hover:text-red-11 dark:text-grayscale-8 dark:hover:bg-red-4/30 transition-colors"
+                            title="Eliminar contacto"
+                          >
+                            <TrashIcon size={14} />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
 
-                {filteredContacts.length === 0 && (
-                  <div className="col-span-full">
-                    <EmptyState
-                      icon={<AddressBookIcon size={40} weight="duotone" />}
-                      title="Sin contactos potenciales"
-                      description={
-                        search ||
-                        contactStatusFilter !== "all" ||
-                        contactCategoryFilter !== "all"
-                          ? "Sin resultados para los filtros seleccionados."
-                          : "Aún no has registrado contactos potenciales de interés comercial, artístico o colaborativo."
-                      }
-                      action={
-                        !search &&
-                        contactStatusFilter === "all" &&
-                        contactCategoryFilter === "all" && (
-                          <Button
-                            variant="primary"
-                            className="text-xs"
-                            onClick={openCreateContact}
-                          >
-                            <PlusIcon size={16} weight="bold" />
-                            Agregar primer contacto potencial
-                          </Button>
-                        )
-                      }
-                    />
-                  </div>
-                )}
+                  {filteredContacts.length === 0 && (
+                    <div className="col-span-full">
+                      <EmptyState
+                        icon={AddressBookIcon}
+                        titulo="Sin contactos potenciales"
+                        descripcion={
+                          search ||
+                          contactStatusFilter !== "all" ||
+                          contactCategoryFilter !== "all"
+                            ? "Sin resultados para los filtros seleccionados."
+                            : "Aún no has registrado contactos potenciales de interés comercial, artístico o colaborativo."
+                        }
+                        accion={
+                          !search &&
+                          contactStatusFilter === "all" &&
+                          contactCategoryFilter === "all" && (
+                            <Button
+                              variant="primary"
+                              className="text-xs"
+                              onClick={openCreateContact}
+                            >
+                              <PlusIcon size={16} weight="bold" />
+                              Agregar primer contacto potencial
+                            </Button>
+                          )
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          </Tabs.Panel>
+            </Tabs.Panel>
           )}
 
           {allowedTabs.length === 0 && (
@@ -2391,7 +2398,8 @@ export default function PersonalPage() {
                 Sin secciones autorizadas
               </h3>
               <p className="text-xs text-grayscale-9 mt-1 max-w-sm">
-                No tienes permisos asignados para visualizar secciones en Personal. Contacta a un administrador para solicitar acceso.
+                No tienes permisos asignados para visualizar secciones en
+                Personal. Contacta a un administrador para solicitar acceso.
               </p>
             </div>
           )}
@@ -2562,21 +2570,23 @@ export default function PersonalPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-grayscale-9">
+              <span className="section-label font-mono uppercase tracking-[0.06em]">
                 Fotografía del actor / retrato
-              </label>
+              </span>
               {actorForm.photoUrl ? (
                 <div className="flex items-center gap-4 rounded-xl border border-grayscale-3 bg-grayscale-1 p-3 dark:border-grayscale-4 dark:bg-grayscale-3/60">
                   <div className="relative w-20 h-28 shrink-0 overflow-hidden rounded-lg border border-grayscale-4 shadow-sm bg-grayscale-3">
                     <img
                       src={actorForm.photoUrl}
                       alt="Vista previa"
+                      loading="lazy"
+                      decoding="async"
                       className="size-full object-cover object-center"
                     />
                   </div>
                   <div className="flex flex-col justify-between h-28 py-1 min-w-0 flex-1">
                     <div>
-                      <span className="font-mono text-[10px] font-bold uppercase text-emerald-11 bg-emerald-2/40 border border-green-4/30 px-2 py-0.5 rounded-full inline-block mb-1">
+                      <span className="font-mono text-[10px] font-bold uppercase text-green-11 bg-green-2/40 border border-green-4/30 px-2 py-0.5 rounded-md inline-block mb-1">
                         Retrato cargado
                       </span>
                       <p className="text-xs font-semibold text-grayscale-12 truncate">
@@ -2670,9 +2680,9 @@ export default function PersonalPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-grayscale-9">
+              <span className="section-label font-mono uppercase tracking-[0.06em]">
                 Biografía / ficha técnica del personaje
-              </label>
+              </span>
               <textarea
                 value={actorForm.characterBio}
                 onChange={(e) =>
@@ -2680,7 +2690,7 @@ export default function PersonalPage() {
                 }
                 placeholder="Detalles sobre la psicología del personaje, contexto en la trama o llamado de rodaje..."
                 rows={3}
-                className="w-full rounded-xl border border-grayscale-4 bg-grayscale-1 p-3 text-xs text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3 resize-none"
+                className="campo w-full resize-none p-3 text-xs text-grayscale-12 placeholder:text-grayscale-8 outline-none"
               />
             </div>
 
@@ -2784,9 +2794,9 @@ export default function PersonalPage() {
 
             {/* Fotografía de la persona interesada */}
             <div className="flex flex-col gap-1.5">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-grayscale-9">
+              <span className="section-label font-mono uppercase tracking-[0.06em]">
                 Fotografía de la persona / retrato (opcional)
-              </label>
+              </span>
               {leadForm.photoUrl ? (
                 <div className="flex items-center gap-4 rounded-xl border border-grayscale-3 bg-grayscale-1 p-3 dark:border-grayscale-4 dark:bg-grayscale-3/60">
                   <button
@@ -2805,6 +2815,8 @@ export default function PersonalPage() {
                     <img
                       src={leadForm.photoUrl}
                       alt="Vista previa"
+                      loading="lazy"
+                      decoding="async"
                       className="size-full object-cover object-center transition-opacity group-hover/leadthumb:opacity-90"
                     />
                     <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover/leadthumb:opacity-100 transition-opacity">
@@ -2817,7 +2829,7 @@ export default function PersonalPage() {
                   </button>
                   <div className="flex flex-col justify-between h-24 py-1 min-w-0 flex-1">
                     <div>
-                      <span className="font-mono text-[10px] font-bold uppercase text-emerald-11 bg-emerald-2/40 border border-green-4/30 px-2 py-0.5 rounded-full inline-block mb-1">
+                      <span className="font-mono text-[10px] font-bold uppercase text-green-11 bg-green-2/40 border border-green-4/30 px-2 py-0.5 rounded-md inline-block mb-1">
                         Foto cargada
                       </span>
                       <p className="text-xs font-semibold text-grayscale-12 truncate">
@@ -2972,7 +2984,7 @@ export default function PersonalPage() {
                   setLeadForm((f) => ({ ...f, description: e.target.value }))
                 }
                 placeholder="Indica experiencia, tipo de voz, disponibilidad, edad, rol de interés o notas del casting..."
-                className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 p-2.5 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3 resize-none"
+                className="campo w-full resize-none p-2.5 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none"
               />
             </div>
 
@@ -3015,6 +3027,8 @@ export default function PersonalPage() {
                     <img
                       src={selectedFichaActor.photoUrl}
                       alt={selectedFichaActor.characterName}
+                      loading="lazy"
+                      decoding="async"
                       className="size-full object-cover object-center"
                     />
                   ) : (
@@ -3112,6 +3126,8 @@ export default function PersonalPage() {
                 <img
                   src={previewLeadPhoto.url}
                   alt={previewLeadPhoto.name}
+                  loading="lazy"
+                  decoding="async"
                   className="max-h-[58vh] sm:max-h-[66vh] w-auto max-w-full rounded-lg object-contain select-none shadow-sm"
                 />
               </div>
@@ -3206,9 +3222,9 @@ export default function PersonalPage() {
 
             {/* Fotografía del colaborador */}
             <div className="flex flex-col gap-1.5">
-              <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-grayscale-9">
+              <span className="section-label font-mono uppercase tracking-[0.06em]">
                 Fotografía / Logo / Retrato (opcional)
-              </label>
+              </span>
               {collabForm.photoUrl ? (
                 <div className="flex items-center gap-4 rounded-xl border border-grayscale-3 bg-grayscale-1 p-3 dark:border-grayscale-4 dark:bg-grayscale-3/60">
                   <button
@@ -3227,6 +3243,8 @@ export default function PersonalPage() {
                     <img
                       src={collabForm.photoUrl}
                       alt="Vista previa"
+                      loading="lazy"
+                      decoding="async"
                       className="size-full object-cover object-center transition-opacity group-hover/collabpreview:opacity-90"
                     />
                     <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover/collabpreview:opacity-100 transition-opacity">
@@ -3239,7 +3257,7 @@ export default function PersonalPage() {
                   </button>
                   <div className="flex flex-col justify-between h-24 py-1 min-w-0 flex-1">
                     <div>
-                      <span className="font-mono text-[10px] font-bold uppercase text-emerald-11 bg-emerald-2/40 border border-green-4/30 px-2 py-0.5 rounded-full inline-block mb-1">
+                      <span className="font-mono text-[10px] font-bold uppercase text-green-11 bg-green-2/40 border border-green-4/30 px-2 py-0.5 rounded-md inline-block mb-1">
                         Foto cargada
                       </span>
                       <p className="text-xs font-semibold text-grayscale-12 truncate">
@@ -3415,7 +3433,7 @@ export default function PersonalPage() {
                   }))
                 }
                 placeholder="Detalla de qué trata la colaboración, aportes, acuerdos o temas pendientes..."
-                className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 p-2.5 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3 resize-none"
+                className="campo w-full resize-none p-2.5 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none"
               />
             </div>
 
@@ -3550,14 +3568,16 @@ export default function PersonalPage() {
 
             {/* Foto Upload Frame */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-grayscale-11">
+              <span className="section-label font-mono uppercase tracking-[0.06em]">
                 Foto o avatar (opcional)
-              </label>
+              </span>
               {contactForm.photoUrl ? (
                 <div className="relative flex items-center gap-3 p-2.5 rounded-xl border border-grayscale-4 bg-grayscale-2/40 dark:bg-grayscale-3/40">
                   <img
                     src={contactForm.photoUrl}
                     alt="Vista previa"
+                    loading="lazy"
+                    decoding="async"
                     className="size-14 rounded-lg object-cover border border-grayscale-4"
                   />
                   <div className="flex flex-col flex-1 min-w-0">
@@ -3684,7 +3704,7 @@ export default function PersonalPage() {
                   }))
                 }
                 placeholder="Detalla de qué trata el contacto, intereses mutuos, antecedentes o acuerdos..."
-                className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 p-2.5 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3 resize-none"
+                className="campo w-full resize-none p-2.5 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none"
               />
             </div>
 

@@ -19,6 +19,8 @@ import Input from "@/components/public/Input";
 import Modal from "@/components/public/Modal";
 import Select from "@/components/public/Select";
 import PageContainer from "@/components/public/PageContainer";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { cn } from "@/helpers/classname-helper";
@@ -383,93 +385,92 @@ export default function CalendarioActoresPage() {
 
   return (
     <PageContainer size="wide">
-      <div className="flex flex-col gap-8">
+      <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-1">
-          <h1 className="font-mono text-xl font-bold uppercase text-grayscale-12">
-            Agenda de Actores
-          </h1>
-          <p className="text-sm text-grayscale-10">
-            Llamados de rodaje y fechas de grabación del elenco
-          </p>
-        </div>
+        <PageHeader
+          eyebrow="Operación"
+          titulo="Agenda de Actores"
+          descripcion="Llamados de rodaje y fechas de grabación del elenco."
+        />
 
         {/* Toolbar & Actor Share links */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between rounded-xl border border-grayscale-3 bg-grayscale-2 p-4 dark:border-grayscale-4 overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full lg:w-auto min-w-0">
-            <span className="text-xs font-mono font-bold uppercase text-grayscale-10 shrink-0">
-              Filtrar por Actor:
-            </span>
-            <select
-              value={selectedActorFilter}
-              onChange={(e) => setSelectedActorFilter(e.target.value)}
-              className="w-full sm:w-auto max-w-full min-w-0 rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 text-xs text-grayscale-12 outline-none dark:border-grayscale-5 dark:bg-grayscale-3 truncate"
-            >
-              <option value="all">Todos los Actores</option>
-              {actors.map((a) => (
-                <option key={a._id} value={a.name}>
-                  {a.name} ({a.characterName})
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="card-shell">
+          <div className="card-panel flex flex-col gap-4 overflow-hidden px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 lg:w-auto">
+              <span className="section-label shrink-0 font-mono uppercase tracking-[0.06em]">
+                Filtrar por Actor
+              </span>
+              <select
+                value={selectedActorFilter}
+                onChange={(e) => setSelectedActorFilter(e.target.value)}
+                className="campo h-[38px] w-full min-w-0 max-w-full truncate px-3 text-[13px] text-grayscale-12 outline-none sm:w-auto"
+              >
+                <option value="all">Todos los Actores</option>
+                {actors.map((a) => (
+                  <option key={a._id} value={a.name}>
+                    {a.name} ({a.characterName})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setRoutesModalOpen(true)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-accent-6/40 bg-accent-2/10 px-3 py-2 text-xs font-mono font-bold text-accent-11 hover:bg-accent-2/20 transition-colors cursor-pointer"
-            >
-              <ShareNetworkIcon size={14} className="text-accent-9" />
-              <span>Ver Rutas por Actor ({actors.length})</span>
-            </button>
-
-            {selectedActorFilter !== "all" && (
+            <div className="flex flex-col sm:flex-row items-stretch sm:flex-wrap sm:items-center gap-2.5 w-full sm:w-auto">
               <button
                 type="button"
-                onClick={() => copyPublicLink(selectedActorFilter)}
+                onClick={() => setRoutesModalOpen(true)}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-accent-6/40 bg-accent-2/10 px-3 py-2 text-xs font-mono font-bold text-accent-11 hover:bg-accent-2/20 transition-colors cursor-pointer"
               >
-                {copiedToken === getSlug(selectedActorFilter) ? (
+                <ShareNetworkIcon size={14} className="text-accent-9" />
+                <span>Ver Rutas por Actor ({actors.length})</span>
+              </button>
+
+              {selectedActorFilter !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => copyPublicLink(selectedActorFilter)}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-accent-6/40 bg-accent-2/10 px-3 py-2 text-xs font-mono font-bold text-accent-11 hover:bg-accent-2/20 transition-colors cursor-pointer"
+                >
+                  {copiedToken === getSlug(selectedActorFilter) ? (
+                    <>
+                      <CheckCircleIcon size={14} className="text-green-9" />
+                      <span>¡Enlace de {selectedActorFilter} Copiado!</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShareNetworkIcon size={14} className="text-accent-9" />
+                      <span>Copiar Link de {selectedActorFilter}</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => copyPublicLink("general")}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-grayscale-3 bg-grayscale-1 px-3 py-2 text-xs font-mono font-bold text-grayscale-11 hover:bg-grayscale-3 transition-colors cursor-pointer dark:border-grayscale-4 dark:bg-grayscale-3"
+              >
+                {copiedToken === "general" ? (
                   <>
                     <CheckCircleIcon size={14} className="text-green-9" />
-                    <span>¡Enlace de {selectedActorFilter} Copiado!</span>
+                    <span>¡Enlace General Copiado!</span>
                   </>
                 ) : (
                   <>
-                    <ShareNetworkIcon size={14} className="text-accent-9" />
-                    <span>Copiar Link de {selectedActorFilter}</span>
+                    <ShareNetworkIcon size={14} className="text-grayscale-9" />
+                    <span>Copiar Link General</span>
                   </>
                 )}
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => copyPublicLink("general")}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-grayscale-3 bg-grayscale-1 px-3 py-2 text-xs font-mono font-bold text-grayscale-11 hover:bg-grayscale-3 transition-colors cursor-pointer dark:border-grayscale-4 dark:bg-grayscale-3"
-            >
-              {copiedToken === "general" ? (
-                <>
-                  <CheckCircleIcon size={14} className="text-green-9" />
-                  <span>¡Enlace General Copiado!</span>
-                </>
-              ) : (
-                <>
-                  <ShareNetworkIcon size={14} className="text-grayscale-9" />
-                  <span>Copiar Link General</span>
-                </>
-              )}
-            </button>
-
-            <Button
-              variant="primary"
-              className="w-full sm:w-auto text-xs justify-center"
-              onClick={openCreate}
-            >
-              <PlusIcon size={14} weight="bold" />
-              Agendar Llamado
-            </Button>
+              <Button
+                variant="primary"
+                className="w-full justify-center text-xs sm:w-auto"
+                onClick={openCreate}
+              >
+                <PlusIcon size={14} weight="bold" />
+                Agendar Llamado
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -477,7 +478,7 @@ export default function CalendarioActoresPage() {
           {/* Calendar Grid */}
           <div className="flex flex-col gap-4 lg:col-span-2">
             <div className="flex items-center justify-between">
-              <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-grayscale-10">
+              <h2 className="section-label font-mono uppercase tracking-[0.06em]">
                 {formatMonthYear(year, month)}
               </h2>
               <div className="flex items-center gap-1">
@@ -524,13 +525,13 @@ export default function CalendarioActoresPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-grayscale-3 bg-grayscale-2 p-1 dark:border-grayscale-4">
-              <div className="grid grid-cols-7 text-center font-mono text-[10px] font-bold uppercase text-grayscale-9 py-2 border-b border-grayscale-3 dark:border-grayscale-4/50">
+            <div className="card-shell p-1.5">
+              <div className="grid grid-cols-7 border-b border-grayscale-4 py-2 text-center font-mono text-[10px] font-bold uppercase text-grayscale-9">
                 {WEEKDAYS.map((day) => (
                   <div key={day}>{day}</div>
                 ))}
               </div>
-              <div className="grid grid-cols-7 gap-1 mt-1">
+              <div className="mt-1 grid grid-cols-7 gap-1">
                 {calendarCells.map(({ dateString, dayNum, isCurrentMonth }) => {
                   const dayEvents = eventsByDate[dateString] || [];
                   const isSelected = selectedDate === dateString;
@@ -547,7 +548,7 @@ export default function CalendarioActoresPage() {
                       type="button"
                       onClick={() => setSelectedDate(dateString)}
                       className={cn(
-                        "relative flex flex-col gap-1 rounded-lg border p-1 text-left min-h-[76px] transition-all cursor-pointer transform-gpu hover:scale-[1.02]",
+                        "relative flex flex-col gap-1 rounded-lg border p-1 text-left min-h-[76px] transition-[background-color,border-color,color,box-shadow,transform] cursor-pointer transform-gpu hover:scale-[1.02]",
                         isCurrentMonth
                           ? isSelected
                             ? "border-accent-7 bg-accent-2/10 shadow-sm"
@@ -594,23 +595,29 @@ export default function CalendarioActoresPage() {
           {/* Agenda view for selected date */}
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-grayscale-10">
-                Llamados {selectedDate && `· ${formatDate(selectedDate)}`}
+              <h2 className="section-label flex items-center gap-2 font-mono uppercase tracking-[0.06em]">
+                <span>Llamados</span>
+                {selectedDate && (
+                  <>
+                    <span aria-hidden className="h-3 w-px bg-grayscale-4" />
+                    <span>{formatDate(selectedDate)}</span>
+                  </>
+                )}
               </h2>
             </div>
 
-            <div className="flex flex-col gap-3 max-h-[520px] overflow-y-auto no-scrollbar pt-1">
+            <div className="flex flex-col gap-3.5 max-h-[520px] overflow-y-auto no-scrollbar pt-1">
               {selectedDayEvents.map((ev) => (
                 <div
                   key={ev._id}
-                  className="flex flex-col gap-3 rounded-xl border border-grayscale-3 bg-grayscale-1 p-4 shadow-sm transition-all hover:border-accent-6 dark:border-grayscale-4 dark:bg-grayscale-3"
+                  className="card card-hover flex flex-col gap-3 p-4"
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-grayscale-3/60 pb-2 dark:border-grayscale-4/40">
                     <span className="font-mono text-[11px] font-bold text-accent-10 dark:text-accent-9 flex items-center gap-1">
                       <ClockIcon size={14} />
                       Citación: {format12Hour(ev.callTime)}
                     </span>
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-11 dark:text-emerald-400 bg-emerald-2/60 dark:bg-emerald-9/20 border border-emerald-4/30 px-2 py-0.5 rounded-md">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-green-11 dark:text-emerald-400 bg-green-2/60 dark:bg-green-9/20 border border-green-4/30 px-2 py-0.5 rounded-md">
                       {STATUS_BADGE[ev.status as "scheduled"]?.label ||
                         ev.status}
                     </span>
@@ -675,18 +682,11 @@ export default function CalendarioActoresPage() {
               ))}
 
               {selectedDayEvents.length === 0 && (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-grayscale-3 py-16 text-center dark:border-grayscale-4">
-                  <CalendarCheckIcon
-                    size={36}
-                    className="text-grayscale-8 mb-2"
-                  />
-                  <p className="text-xs font-mono uppercase font-bold text-grayscale-8">
-                    Sin rodajes programados
-                  </p>
-                  <p className="text-[11px] text-grayscale-9 mt-1">
-                    No hay llamados de actores registrados para esta fecha.
-                  </p>
-                </div>
+                <EmptyState
+                  icon={CalendarCheckIcon}
+                  titulo="Sin rodajes programados"
+                  descripcion="No hay llamados de actores registrados para esta fecha."
+                />
               )}
             </div>
           </div>
@@ -861,7 +861,7 @@ export default function CalendarioActoresPage() {
 
             <div className="flex flex-col gap-2.5">
               {/* General Link Row */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-grayscale-3 bg-grayscale-2/60 p-3 dark:border-grayscale-4/60 dark:bg-grayscale-3/40">
+              <div className="card flex flex-col justify-between gap-2.5 p-3 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-2/60 text-accent-10 dark:bg-accent-9/20 dark:text-accent-9 font-bold font-mono text-xs">
                     ALL
@@ -912,7 +912,7 @@ export default function CalendarioActoresPage() {
                 return (
                   <div
                     key={actor._id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-grayscale-3 bg-grayscale-1 p-3 dark:border-grayscale-4/80 dark:bg-grayscale-2"
+                    className="card flex flex-col justify-between gap-2.5 p-3 sm:flex-row sm:items-center"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="relative size-10 shrink-0 overflow-hidden rounded-xl bg-grayscale-2 dark:bg-grayscale-3 border border-grayscale-3 dark:border-grayscale-4">
@@ -920,6 +920,8 @@ export default function CalendarioActoresPage() {
                           <img
                             src={actor.photoUrl}
                             alt={actor.name}
+                            loading="lazy"
+                            decoding="async"
                             className="size-full object-cover object-center"
                           />
                         ) : (

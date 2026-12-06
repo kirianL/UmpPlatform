@@ -32,6 +32,8 @@ import Modal from "@/components/public/Modal";
 
 import Select from "@/components/public/Select";
 import Tabs from "@/components/public/Tabs";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { MetricCard } from "@/components/ui/MetricCard";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 
@@ -40,6 +42,7 @@ import { formatDateDDMMYYYY } from "@/helpers/date-format";
 const SocialMediaReportPdf = dynamic(() => import("./SocialMediaReportPdf"), {
   ssr: false,
 });
+
 import ClientLogo from "./ClientLogo";
 import SpanishDatePicker from "./SpanishDatePicker";
 import VaultSecurityGate from "./VaultSecurityGate";
@@ -535,14 +538,14 @@ export default function ClientSocialMediaModal({
               <span className="text-xs font-mono font-bold uppercase text-grayscale-10">
                 Periodo:
               </span>
-              <div className="flex items-center gap-1 rounded-lg border border-grayscale-3 bg-grayscale-2 px-2 py-1 text-xs font-mono text-grayscale-12 dark:border-grayscale-4 dark:bg-grayscale-3">
+              <div className="campo flex h-[38px] items-center gap-1 px-3 text-[13px] text-grayscale-12">
                 <select
                   value={selectedMonth.split("-")[1] || "01"}
                   onChange={(e) => {
                     const year = selectedMonth.split("-")[0] || "2026";
                     setSelectedMonth(`${year}-${e.target.value}`);
                   }}
-                  className="bg-transparent font-mono text-xs font-bold text-grayscale-12 outline-none cursor-pointer"
+                  className="bg-transparent font-bold text-grayscale-12 outline-none cursor-pointer"
                 >
                   {SPANISH_MONTHS.map((m) => (
                     <option
@@ -560,7 +563,7 @@ export default function ClientSocialMediaModal({
                     const month = selectedMonth.split("-")[1] || "08";
                     setSelectedMonth(`${e.target.value}-${month}`);
                   }}
-                  className="bg-transparent font-mono text-xs font-bold text-grayscale-12 outline-none cursor-pointer"
+                  className="bg-transparent font-bold text-grayscale-12 outline-none cursor-pointer"
                 >
                   {[2024, 2025, 2026, 2027, 2028].map((y) => (
                     <option
@@ -588,32 +591,20 @@ export default function ClientSocialMediaModal({
           defaultValue={defaultTab}
           className="flex flex-col flex-1 min-h-0"
         >
-          <Tabs.List className="border-b border-grayscale-3 dark:border-grayscale-4 pb-1 shrink-0">
-            <Tabs.Tab
-              value="overview"
-              className="flex items-center gap-1.5 font-mono text-xs"
-            >
+          <Tabs.List className="shrink-0">
+            <Tabs.Tab value="overview" className="flex items-center gap-1.5">
               <ChartBarIcon size={14} />
               Conteo & Metas
             </Tabs.Tab>
-            <Tabs.Tab
-              value="credentials"
-              className="flex items-center gap-1.5 font-mono text-xs"
-            >
+            <Tabs.Tab value="credentials" className="flex items-center gap-1.5">
               <LockKeyIcon size={14} />
               Bóveda Accesos ({credentials.length})
             </Tabs.Tab>
-            <Tabs.Tab
-              value="calendar"
-              className="flex items-center gap-1.5 font-mono text-xs"
-            >
+            <Tabs.Tab value="calendar" className="flex items-center gap-1.5">
               <CalendarDotsIcon size={14} />
               Calendario ({monthPosts.length})
             </Tabs.Tab>
-            <Tabs.Tab
-              value="report"
-              className="flex items-center gap-1.5 font-mono text-xs"
-            >
+            <Tabs.Tab value="report" className="flex items-center gap-1.5">
               <PrinterIcon size={14} />
               Reporte PDF
             </Tabs.Tab>
@@ -626,275 +617,224 @@ export default function ClientSocialMediaModal({
             className="mt-4 flex-1 overflow-y-auto min-h-0 pr-1 space-y-5 font-sans"
           >
             {/* GOALS SUMMARY CARDS */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-              <div className="rounded-xl border border-grayscale-3 bg-grayscale-2 p-3.5 dark:border-grayscale-4 dark:bg-grayscale-3">
-                <span className="text-[10px] font-mono font-bold uppercase text-grayscale-9">
-                  Total Publicaciones
-                </span>
-                <div className="mt-1 flex items-baseline justify-between">
-                  <span className="text-xl font-bold font-mono text-grayscale-12">
-                    {publishedPostsCount}
-                  </span>
-                  <span className="text-xs font-mono text-grayscale-9">
-                    Meta: {goalTargets.targetPosts}
-                  </span>
-                </div>
-                <div className="mt-2 h-1.5 w-full bg-grayscale-3 rounded-full overflow-hidden dark:bg-grayscale-4">
-                  <div
-                    className="h-full bg-accent-9 rounded-full transition-all duration-300"
-                    style={{
-                      width: `${Math.min(100, Math.round((publishedPostsCount / (goalTargets.targetPosts || 1)) * 100))}%`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-grayscale-3 bg-grayscale-2 p-3.5 dark:border-grayscale-4 dark:bg-grayscale-3">
-                <span className="text-[10px] font-mono font-bold uppercase text-grayscale-9">
-                  Reels / Shorts
-                </span>
-                <div className="mt-1 flex items-baseline justify-between">
-                  <span className="text-xl font-bold font-mono text-grayscale-12">
-                    {publishedReelsCount}
-                  </span>
-                  <span className="text-xs font-mono text-grayscale-9">
-                    Meta: {goalTargets.targetReels}
-                  </span>
-                </div>
-                <div className="mt-2 h-1.5 w-full bg-grayscale-3 rounded-full overflow-hidden dark:bg-grayscale-4">
-                  <div
-                    className="h-full bg-red-9 rounded-full transition-all duration-300"
-                    style={{
-                      width: `${Math.min(100, Math.round((publishedReelsCount / (goalTargets.targetReels || 1)) * 100))}%`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-grayscale-3 bg-grayscale-2 p-3.5 dark:border-grayscale-4 dark:bg-grayscale-3">
-                <span className="text-[10px] font-mono font-bold uppercase text-grayscale-9">
-                  Carruseles
-                </span>
-                <div className="mt-1 flex items-baseline justify-between">
-                  <span className="text-xl font-bold font-mono text-grayscale-12">
-                    {publishedCarouselsCount}
-                  </span>
-                  <span className="text-xs font-mono text-grayscale-9">
-                    Meta: {goalTargets.targetCarousels}
-                  </span>
-                </div>
-                <div className="mt-2 h-1.5 w-full bg-grayscale-3 rounded-full overflow-hidden dark:bg-grayscale-4">
-                  <div
-                    className="h-full bg-violet-9 rounded-full transition-all duration-300"
-                    style={{
-                      width: `${Math.min(100, Math.round((publishedCarouselsCount / (goalTargets.targetCarousels || 1)) * 100))}%`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-grayscale-3 bg-grayscale-2 p-3.5 dark:border-grayscale-4 dark:bg-grayscale-3">
-                <span className="text-[10px] font-mono font-bold uppercase text-grayscale-9">
-                  Historias
-                </span>
-                <div className="mt-1 flex items-baseline justify-between">
-                  <span className="text-xl font-bold font-mono text-grayscale-12">
-                    {publishedStoriesCount}
-                  </span>
-                  <span className="text-xs font-mono text-grayscale-9">
-                    Meta: {goalTargets.targetStories}
-                  </span>
-                </div>
-                <div className="mt-2 h-1.5 w-full bg-grayscale-3 rounded-full overflow-hidden dark:bg-grayscale-4">
-                  <div
-                    className="h-full bg-orange-9 rounded-full transition-all duration-300"
-                    style={{
-                      width: `${Math.min(100, Math.round((publishedStoriesCount / (goalTargets.targetStories || 1)) * 100))}%`,
-                    }}
-                  />
-                </div>
-              </div>
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+              <MetricCard
+                label="Total Publicaciones"
+                valor={publishedPostsCount}
+                total={goalTargets.targetPosts}
+                detalle={`Meta: ${goalTargets.targetPosts}`}
+                dot="bg-blue-500"
+                tono="blue"
+              />
+              <MetricCard
+                label="Reels / Shorts"
+                valor={publishedReelsCount}
+                total={goalTargets.targetReels}
+                detalle={`Meta: ${goalTargets.targetReels}`}
+                dot="bg-amber-500"
+                tono="amber"
+              />
+              <MetricCard
+                label="Carruseles"
+                valor={publishedCarouselsCount}
+                total={goalTargets.targetCarousels}
+                detalle={`Meta: ${goalTargets.targetCarousels}`}
+                dot="bg-grayscale-9"
+                tono="neutral"
+              />
+              <MetricCard
+                label="Historias"
+                valor={publishedStoriesCount}
+                total={goalTargets.targetStories}
+                detalle={`Meta: ${goalTargets.targetStories}`}
+                dot="bg-emerald-600"
+                tono="emerald"
+              />
             </div>
 
             {/* EDIT GOALS SECTION */}
-            <div className="rounded-xl border border-grayscale-3 bg-grayscale-1 p-4 dark:border-grayscale-4 dark:bg-grayscale-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
-                <h4 className="text-xs font-mono font-bold uppercase text-grayscale-12">
-                  Metas Mensuales de Publicación (
-                  {getSpanishMonthYearName(selectedMonth)})
-                </h4>
+            <div className="card-shell">
+              <div className="card-panel p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
+                  <h4 className="text-xs font-mono font-bold uppercase text-grayscale-12">
+                    Metas Mensuales de Publicación (
+                    {getSpanishMonthYearName(selectedMonth)})
+                  </h4>
 
-                <Button
-                  variant="secondary"
-                  className="px-2 py-1 text-xs"
-                  onClick={() => {
-                    setGoalForm({
-                      targetPosts: goalTargets.targetPosts,
-                      targetReels: goalTargets.targetReels,
-                      targetStories: goalTargets.targetStories,
-                      targetCarousels: goalTargets.targetCarousels,
-                      notes: currentGoal?.notes ?? "",
-                    });
-                    setEditingGoal(!editingGoal);
-                  }}
-                >
-                  <PencilSimpleIcon size={14} />
-                  {editingGoal ? "Cancelar" : "Definir metas"}
-                </Button>
+                  <Button
+                    variant="secondary"
+                    className="h-8 px-2.5 text-[12px]"
+                    onClick={() => {
+                      setGoalForm({
+                        targetPosts: goalTargets.targetPosts,
+                        targetReels: goalTargets.targetReels,
+                        targetStories: goalTargets.targetStories,
+                        targetCarousels: goalTargets.targetCarousels,
+                        notes: currentGoal?.notes ?? "",
+                      });
+                      setEditingGoal(!editingGoal);
+                    }}
+                  >
+                    <PencilSimpleIcon size={14} />
+                    {editingGoal ? "Cancelar" : "Definir metas"}
+                  </Button>
+                </div>
+
+                {editingGoal ? (
+                  <form
+                    onSubmit={handleSaveGoal}
+                    className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2"
+                  >
+                    <div>
+                      <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
+                        Meta Total (Publicaciones)
+                      </span>
+                      <Input
+                        type="number"
+                        value={goalForm.targetPosts}
+                        onChange={(e) =>
+                          setGoalForm((prev) => ({
+                            ...prev,
+                            targetPosts: Number(e.target.value),
+                          }))
+                        }
+                      />
+                    </div>
+                    <div>
+                      <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
+                        Meta Reels / Shorts
+                      </span>
+                      <Input
+                        type="number"
+                        value={goalForm.targetReels}
+                        onChange={(e) => {
+                          const reels = Number(e.target.value);
+                          setGoalForm((prev) => ({
+                            ...prev,
+                            targetReels: reels,
+                            targetPosts:
+                              reels + prev.targetCarousels + prev.targetStories,
+                          }));
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
+                        Meta Carruseles
+                      </span>
+                      <Input
+                        type="number"
+                        value={goalForm.targetCarousels}
+                        onChange={(e) => {
+                          const carousels = Number(e.target.value);
+                          setGoalForm((prev) => ({
+                            ...prev,
+                            targetCarousels: carousels,
+                            targetPosts:
+                              prev.targetReels + carousels + prev.targetStories,
+                          }));
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
+                        Meta Historias
+                      </span>
+                      <Input
+                        type="number"
+                        value={goalForm.targetStories}
+                        onChange={(e) => {
+                          const stories = Number(e.target.value);
+                          setGoalForm((prev) => ({
+                            ...prev,
+                            targetStories: stories,
+                            targetPosts:
+                              prev.targetReels + prev.targetCarousels + stories,
+                          }));
+                        }}
+                      />
+                    </div>
+
+                    <div className="col-span-2 sm:col-span-4 flex justify-end gap-2 mt-2">
+                      <Button type="submit" className="h-8 px-2.5 text-[12px]">
+                        Guardar Metas
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  <p className="text-xs text-grayscale-10">
+                    {currentGoal?.notes
+                      ? `Objetivo del cliente: ${currentGoal.notes}`
+                      : "Modifica los objetivos de contenido para que los contadores del mes reflejen el progreso esperado del cliente."}
+                  </p>
+                )}
               </div>
-
-              {editingGoal ? (
-                <form
-                  onSubmit={handleSaveGoal}
-                  className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2"
-                >
-                  <div>
-                    <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
-                      Meta Total (Publicaciones)
-                    </span>
-                    <Input
-                      type="number"
-                      value={goalForm.targetPosts}
-                      onChange={(e) =>
-                        setGoalForm((prev) => ({
-                          ...prev,
-                          targetPosts: Number(e.target.value),
-                        }))
-                      }
-                    />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
-                      Meta Reels / Shorts
-                    </span>
-                    <Input
-                      type="number"
-                      value={goalForm.targetReels}
-                      onChange={(e) => {
-                        const reels = Number(e.target.value);
-                        setGoalForm((prev) => ({
-                          ...prev,
-                          targetReels: reels,
-                          targetPosts:
-                            reels + prev.targetCarousels + prev.targetStories,
-                        }));
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
-                      Meta Carruseles
-                    </span>
-                    <Input
-                      type="number"
-                      value={goalForm.targetCarousels}
-                      onChange={(e) => {
-                        const carousels = Number(e.target.value);
-                        setGoalForm((prev) => ({
-                          ...prev,
-                          targetCarousels: carousels,
-                          targetPosts:
-                            prev.targetReels + carousels + prev.targetStories,
-                        }));
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
-                      Meta Historias
-                    </span>
-                    <Input
-                      type="number"
-                      value={goalForm.targetStories}
-                      onChange={(e) => {
-                        const stories = Number(e.target.value);
-                        setGoalForm((prev) => ({
-                          ...prev,
-                          targetStories: stories,
-                          targetPosts:
-                            prev.targetReels + prev.targetCarousels + stories,
-                        }));
-                      }}
-                    />
-                  </div>
-
-                  <div className="col-span-2 sm:col-span-4 flex justify-end gap-2 mt-2">
-                    <Button type="submit" className="px-2 py-1 text-xs">
-                      Guardar Metas
-                    </Button>
-                  </div>
-                </form>
-              ) : (
-                <p className="text-xs text-grayscale-10">
-                  {currentGoal?.notes
-                    ? `Objetivo del cliente: ${currentGoal.notes}`
-                    : "Modifica los objetivos de contenido para que los contadores del mes reflejen el progreso esperado del cliente."}
-                </p>
-              )}
             </div>
 
             {/* MONTHLY RECENT ACTIVITY & METRICS SUMMARY */}
-            <div className="rounded-xl border border-grayscale-3 bg-grayscale-1 p-4 dark:border-grayscale-4 dark:bg-grayscale-2">
-              <h4 className="text-xs font-mono font-bold uppercase text-grayscale-12 mb-3">
-                Desglose de Contenido Publicado
-              </h4>
-              {monthPosts.length === 0 ? (
-                <p className="text-xs text-grayscale-9 italic">
-                  No hay publicaciones registradas este mes.
-                </p>
-              ) : (
-                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                  {monthPosts.map((p: Doc<"socialMediaPosts">) => (
-                    <div
-                      key={p._id}
-                      className="flex items-center justify-between p-2.5 rounded-lg border border-grayscale-3 bg-grayscale-2 text-xs dark:border-grayscale-4 dark:bg-grayscale-3"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-mono text-[10px] text-grayscale-9">
-                          {formatDateDDMMYYYY(p.scheduledDate)}
-                        </span>
+            <div className="card-shell">
+              <div className="card-panel p-4">
+                <h4 className="mb-3 font-mono text-xs font-bold uppercase text-grayscale-12">
+                  Desglose de Contenido Publicado
+                </h4>
+                {monthPosts.length === 0 ? (
+                  <p className="text-xs text-grayscale-9 italic">
+                    No hay publicaciones registradas este mes.
+                  </p>
+                ) : (
+                  <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                    {monthPosts.map((p: Doc<"socialMediaPosts">) => (
+                      <div
+                        key={p._id}
+                        className="surface-soft flex items-center justify-between p-2.5 text-xs"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-mono text-[10px] text-grayscale-9">
+                            {formatDateDDMMYYYY(p.scheduledDate)}
+                          </span>
 
-                        <Badge
-                          variant="gray"
-                          className="capitalize text-[10px] font-mono"
-                        >
-                          {p.platform}
-                        </Badge>
-                        <span className="font-semibold text-grayscale-12 line-clamp-1">
-                          {p.title}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          variant={
-                            p.status === "publicado"
-                              ? "green"
-                              : p.status === "en_proceso"
-                                ? "orange"
-                                : p.status === "cancelado"
-                                  ? "red"
-                                  : "gray"
-                          }
-                          className="font-mono text-[10px] uppercase"
-                        >
-                          {POST_STATUSES.find((s) => s.value === p.status)
-                            ?.label || p.status.replace(/_/g, " ")}
-                        </Badge>
-                        {p.postUrl && (
-                          <a
-                            href={p.postUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-grayscale-9 hover:text-accent-9"
+                          <Badge
+                            variant="gray"
+                            className="capitalize text-[10px] font-mono"
                           >
-                            <ArrowSquareOutIcon size={14} />
-                          </a>
-                        )}
+                            {p.platform}
+                          </Badge>
+                          <span className="font-semibold text-grayscale-12 line-clamp-1">
+                            {p.title}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Badge
+                            variant={
+                              p.status === "publicado"
+                                ? "green"
+                                : p.status === "en_proceso"
+                                  ? "orange"
+                                  : p.status === "cancelado"
+                                    ? "red"
+                                    : "gray"
+                            }
+                            className="font-mono text-[10px] uppercase"
+                          >
+                            {POST_STATUSES.find((s) => s.value === p.status)
+                              ?.label || p.status.replace(/_/g, " ")}
+                          </Badge>
+                          {p.postUrl && (
+                            <a
+                              href={p.postUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-grayscale-9 hover:text-accent-9"
+                            >
+                              <ArrowSquareOutIcon size={14} />
+                            </a>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </Tabs.Panel>
 
@@ -917,7 +857,7 @@ export default function ClientSocialMediaModal({
                   <div className="flex items-center gap-2">
                     <Button
                       variant="secondary"
-                      className="px-2 py-1 text-xs"
+                      className="h-8 px-2.5 text-[12px]"
                       onClick={() => setIsVaultUnlocked(false)}
                       title="Bloquear Bóveda"
                     >
@@ -925,7 +865,7 @@ export default function ClientSocialMediaModal({
                       Bloquear
                     </Button>
                     <Button
-                      className="px-2 py-1 text-xs"
+                      className="h-8 px-2.5 text-[12px]"
                       onClick={() => {
                         setEditingCredId(null);
                         setCredForm({
@@ -949,11 +889,11 @@ export default function ClientSocialMediaModal({
                 {credFormOpen && (
                   <form
                     onSubmit={handleSaveCredential}
-                    className="p-4 rounded-xl border border-grayscale-3 bg-grayscale-2 dark:border-grayscale-4 dark:bg-grayscale-3 space-y-3"
+                    className="surface-soft space-y-3 p-4"
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
+                        <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
                           Plataforma
                         </span>
                         <Select
@@ -971,7 +911,7 @@ export default function ClientSocialMediaModal({
                         />
                       </div>
                       <div>
-                        <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
+                        <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
                           Usuario / Email
                         </span>
                         <Input
@@ -987,7 +927,7 @@ export default function ClientSocialMediaModal({
                         />
                       </div>
                       <div>
-                        <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
+                        <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
                           Contraseña
                         </span>
                         <Input
@@ -1004,7 +944,7 @@ export default function ClientSocialMediaModal({
                         />
                       </div>
                       <div>
-                        <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
+                        <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
                           URL Perfil / Suite
                         </span>
                         <Input
@@ -1018,7 +958,7 @@ export default function ClientSocialMediaModal({
                     </div>
 
                     <div>
-                      <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
+                      <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
                         Notas de Acceso / 2FA
                       </span>
                       <Input
@@ -1033,13 +973,13 @@ export default function ClientSocialMediaModal({
                     <div className="flex justify-end gap-2 pt-2">
                       <Button
                         variant="secondary"
-                        className="px-2 py-1 text-xs"
+                        className="h-8 px-2.5 text-[12px]"
                         type="button"
                         onClick={() => setCredFormOpen(false)}
                       >
                         Cancelar
                       </Button>
-                      <Button className="px-2 py-1 text-xs" type="submit">
+                      <Button className="h-8 px-2.5 text-[12px]" type="submit">
                         {editingCredId ? "Actualizar Acceso" : "Guardar Acceso"}
                       </Button>
                     </div>
@@ -1048,15 +988,11 @@ export default function ClientSocialMediaModal({
 
                 {/* CREDENTIAL CARDS LIST */}
                 {credentials.length === 0 ? (
-                  <div className="p-8 text-center border border-dashed border-grayscale-3 rounded-xl dark:border-grayscale-4">
-                    <LockKeyIcon
-                      size={24}
-                      className="mx-auto text-grayscale-9 mb-2"
-                    />
-                    <p className="text-xs text-grayscale-10">
-                      No hay accesos registrados para este cliente.
-                    </p>
-                  </div>
+                  <EmptyState
+                    icon={LockKeyIcon}
+                    titulo="Sin accesos registrados"
+                    descripcion="No hay accesos registrados para este cliente."
+                  />
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {credentials.map((cred: Doc<"clientCredentials">) => {
@@ -1068,7 +1004,7 @@ export default function ClientSocialMediaModal({
                       return (
                         <div
                           key={cred._id}
-                          className="p-4 rounded-xl border border-grayscale-3 bg-grayscale-1 dark:border-grayscale-4 dark:bg-grayscale-2 flex flex-col justify-between"
+                          className="card-shell flex flex-col justify-between p-4"
                         >
                           <div>
                             <div className="flex items-center justify-between mb-2">
@@ -1111,7 +1047,7 @@ export default function ClientSocialMediaModal({
                             </div>
 
                             {/* USERNAME FIELD */}
-                            <div className="flex items-center justify-between py-1.5 px-2 bg-grayscale-2 rounded-lg border border-grayscale-3 mb-2 dark:bg-grayscale-3 dark:border-grayscale-4">
+                            <div className="surface-soft mb-2 flex items-center justify-between px-2 py-1.5">
                               <span className="font-mono text-xs text-grayscale-12 truncate pr-2">
                                 {cred.username}
                               </span>
@@ -1134,7 +1070,7 @@ export default function ClientSocialMediaModal({
                             </div>
 
                             {/* PASSWORD FIELD WITH HIDE/SHOW */}
-                            <div className="flex items-center justify-between py-1.5 px-2 bg-grayscale-2 rounded-lg border border-grayscale-3 dark:bg-grayscale-3 dark:border-grayscale-4">
+                            <div className="surface-soft flex items-center justify-between px-2 py-1.5">
                               <span className="font-mono text-xs text-grayscale-12">
                                 {isVisible ? cred.password : "••••••••••••"}
                               </span>
@@ -1216,7 +1152,7 @@ export default function ClientSocialMediaModal({
                 </h4>
               </div>
               <Button
-                className="px-2 py-1 text-xs"
+                className="h-8 px-2.5 text-[12px]"
                 onClick={() => {
                   setEditingPostId(null);
                   setPostForm({
@@ -1246,11 +1182,11 @@ export default function ClientSocialMediaModal({
             {postFormOpen && (
               <form
                 onSubmit={handleSavePost}
-                className="p-4 rounded-xl border border-grayscale-3 bg-grayscale-2 dark:border-grayscale-4 dark:bg-grayscale-3 space-y-3"
+                className="surface-soft space-y-3 p-4"
               >
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-2">
-                    <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
                       Título del Post
                     </span>
                     <Input
@@ -1263,7 +1199,7 @@ export default function ClientSocialMediaModal({
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
                       Plataforma
                     </span>
                     <Select
@@ -1281,7 +1217,7 @@ export default function ClientSocialMediaModal({
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
                       Tipo de Contenido
                     </span>
                     <Select
@@ -1296,7 +1232,7 @@ export default function ClientSocialMediaModal({
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
                       Fecha Programada
                     </span>
                     <SpanishDatePicker
@@ -1310,7 +1246,7 @@ export default function ClientSocialMediaModal({
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
                       Estado
                     </span>
                     <Select
@@ -1328,7 +1264,7 @@ export default function ClientSocialMediaModal({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
                       URL de Publicación (Link)
                     </span>
                     <Input
@@ -1340,7 +1276,7 @@ export default function ClientSocialMediaModal({
                     />
                   </div>
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-grayscale-9 block mb-1">
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
                       Texto / Caption
                     </span>
                     <Input
@@ -1356,13 +1292,13 @@ export default function ClientSocialMediaModal({
                 <div className="flex justify-end gap-2 pt-2">
                   <Button
                     variant="secondary"
-                    className="px-2 py-1 text-xs"
+                    className="h-8 px-2.5 text-[12px]"
                     type="button"
                     onClick={() => setPostFormOpen(false)}
                   >
                     Cancelar
                   </Button>
-                  <Button className="px-2 py-1 text-xs" type="submit">
+                  <Button className="h-8 px-2.5 text-[12px]" type="submit">
                     {editingPostId ? "Actualizar Post" : "Guardar Post"}
                   </Button>
                 </div>
@@ -1370,79 +1306,81 @@ export default function ClientSocialMediaModal({
             )}
 
             {/* CALENDAR MATRIX GRID */}
-            <div className="rounded-xl border border-grayscale-3 bg-grayscale-1 p-3 dark:border-grayscale-4 dark:bg-grayscale-2">
-              <div className="grid grid-cols-7 gap-1 text-center font-mono text-[10px] uppercase font-bold text-grayscale-9 mb-2">
-                {WEEKDAYS.map((w) => (
-                  <div key={w} className="py-1">
-                    {w}
-                  </div>
-                ))}
-              </div>
+            <div className="card-shell">
+              <div className="card-panel p-3">
+                <div className="grid grid-cols-7 gap-1 text-center font-mono text-[10px] uppercase font-bold text-grayscale-9 mb-2">
+                  {WEEKDAYS.map((w) => (
+                    <div key={w} className="py-1">
+                      {w}
+                    </div>
+                  ))}
+                </div>
 
-              <div className="grid grid-cols-7 gap-1">
-                {calendarDays.map((cd) => {
-                  if (!cd.dayNumber || !cd.dateStr) {
+                <div className="grid grid-cols-7 gap-1">
+                  {calendarDays.map((cd) => {
+                    if (!cd.dayNumber || !cd.dateStr) {
+                      return (
+                        <div
+                          key={cd.id}
+                          className="h-16 rounded-lg bg-transparent"
+                        />
+                      );
+                    }
+
+                    const dayPosts = monthPosts.filter(
+                      (p: Doc<"socialMediaPosts">) =>
+                        p.scheduledDate === cd.dateStr,
+                    );
+
                     return (
                       <div
                         key={cd.id}
-                        className="h-16 rounded-lg bg-transparent"
-                      />
-                    );
-                  }
-
-                  const dayPosts = monthPosts.filter(
-                    (p: Doc<"socialMediaPosts">) =>
-                      p.scheduledDate === cd.dateStr,
-                  );
-
-                  return (
-                    <div
-                      key={cd.id}
-                      className="h-16 p-1 rounded-lg border border-grayscale-3 bg-grayscale-2 dark:border-grayscale-4 dark:bg-grayscale-3 flex flex-col justify-between overflow-hidden"
-                    >
-                      <span className="font-mono text-[10px] font-bold text-grayscale-10">
-                        {cd.dayNumber}
-                      </span>
-                      <div className="space-y-0.5 overflow-y-auto no-scrollbar">
-                        {dayPosts.map((dp: Doc<"socialMediaPosts">) => (
-                          <button
-                            type="button"
-                            key={dp._id}
-                            title={`${dp.platform}: ${dp.title} (${POST_STATUSES.find((s) => s.value === dp.status)?.label || dp.status})`}
-                            onClick={() => {
-                              setEditingPostId(dp._id);
-                              setPostForm({
-                                title: dp.title,
-                                platform: dp.platform,
-                                contentType: dp.contentType,
-                                scheduledDate: dp.scheduledDate,
-                                scheduledTime: dp.scheduledTime || "12:00",
-                                status: dp.status,
-                                postUrl: dp.postUrl || "",
-                                caption: dp.caption || "",
-                                notes: dp.notes || "",
-                                views: dp.views || 0,
-                                likes: dp.likes || 0,
-                                comments: dp.comments || 0,
-                                shares: dp.shares || 0,
-                              });
-                              setPostFormOpen(true);
-                            }}
-                            className={`w-full text-left px-1 py-0.5 rounded text-[9px] font-mono truncate cursor-pointer font-medium ${
-                              dp.status === "publicado"
-                                ? "bg-green-9 text-white"
-                                : dp.status === "en_proceso"
-                                  ? "bg-orange-9 text-white"
-                                  : "bg-grayscale-4 text-grayscale-12"
-                            }`}
-                          >
-                            {dp.title}
-                          </button>
-                        ))}
+                        className="surface-soft flex h-16 flex-col justify-between overflow-hidden p-1"
+                      >
+                        <span className="font-mono text-[10px] font-bold text-grayscale-10">
+                          {cd.dayNumber}
+                        </span>
+                        <div className="space-y-0.5 overflow-y-auto no-scrollbar">
+                          {dayPosts.map((dp: Doc<"socialMediaPosts">) => (
+                            <button
+                              type="button"
+                              key={dp._id}
+                              title={`${dp.platform}: ${dp.title} (${POST_STATUSES.find((s) => s.value === dp.status)?.label || dp.status})`}
+                              onClick={() => {
+                                setEditingPostId(dp._id);
+                                setPostForm({
+                                  title: dp.title,
+                                  platform: dp.platform,
+                                  contentType: dp.contentType,
+                                  scheduledDate: dp.scheduledDate,
+                                  scheduledTime: dp.scheduledTime || "12:00",
+                                  status: dp.status,
+                                  postUrl: dp.postUrl || "",
+                                  caption: dp.caption || "",
+                                  notes: dp.notes || "",
+                                  views: dp.views || 0,
+                                  likes: dp.likes || 0,
+                                  comments: dp.comments || 0,
+                                  shares: dp.shares || 0,
+                                });
+                                setPostFormOpen(true);
+                              }}
+                              className={`w-full text-left px-1 py-0.5 rounded text-[9px] font-mono truncate cursor-pointer font-medium ${
+                                dp.status === "publicado"
+                                  ? "bg-green-9 text-white"
+                                  : dp.status === "en_proceso"
+                                    ? "bg-orange-9 text-white"
+                                    : "bg-grayscale-4 text-grayscale-12"
+                              }`}
+                            >
+                              {dp.title}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </Tabs.Panel>
@@ -1459,7 +1397,7 @@ export default function ClientSocialMediaModal({
                 weight="duotone"
                 className="text-amber-9"
               />
-              <span className="inline-block px-3 py-1 rounded-full bg-amber-3 text-amber-11 dark:bg-amber-9/20 dark:text-amber-9 text-xs font-mono font-bold uppercase tracking-wider">
+              <span className="inline-block px-3 py-1 rounded-md bg-amber-3 text-amber-11 dark:bg-amber-9/20 dark:text-amber-9 text-xs font-mono font-bold uppercase tracking-wider">
                 Módulo en construcción
               </span>
             </div>

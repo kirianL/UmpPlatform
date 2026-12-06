@@ -135,8 +135,9 @@ export function formatExpirationFromYmd(ymd?: string): {
   value: string;
 } | null {
   if (!ymd) return null;
-  const normalized =
-    /^\d{4}-\d{2}-\d{2}$/.test(ymd.trim()) ? ymd.trim() : toCostaRicaYmd(ymd);
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(ymd.trim())
+    ? ymd.trim()
+    : toCostaRicaYmd(ymd);
   const match = normalized.slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return null;
   const year = Number(match[1]);
@@ -496,7 +497,7 @@ export function CarnetCard({
       >
         {/* Card Container (Static, Stable, No Continuous Motion) */}
         <div
-          className="relative aspect-[1011/639] w-full rounded-2xl overflow-hidden shadow-lg border border-white/20 transition-all duration-300"
+          className="relative aspect-[1011/639] w-full rounded-2xl overflow-hidden shadow-lg border border-white/20 transition-[border-color,box-shadow] duration-300"
           style={{ fontFamily: "'Pattanakarn', sans-serif" }}
         >
           {/* Background Card Image Template (VIP or Elite) */}
@@ -630,23 +631,23 @@ export function CarnetModal({
         </div>
 
         {/* Affiliate Quick Details */}
-        <div className="w-full grid grid-cols-2 gap-2 text-xs bg-grayscale-2 dark:bg-grayscale-3/60 p-3 rounded-xl border border-grayscale-3 dark:border-grayscale-4">
-          <div>
-            <span className="text-grayscale-9 text-[11px] block">
-              Afiliado:
+        <div className="surface-soft grid w-full grid-cols-2 gap-3 p-3.5 text-xs">
+          <div className="min-w-0">
+            <span className="section-label block font-mono uppercase tracking-[0.06em]">
+              Afiliado
             </span>
-            <span className="font-semibold text-grayscale-12 truncate block">
+            <span className="mt-0.5 block truncate font-semibold text-grayscale-12">
               {ally.fullName}
             </span>
           </div>
-          <div>
-            <span className="text-grayscale-9 text-[11px] block">
-              Código ID:
+          <div className="min-w-0">
+            <span className="section-label block font-mono uppercase tracking-[0.06em]">
+              Código ID
             </span>
             <button
               type="button"
               onClick={handleCopyCode}
-              className="font-mono font-bold text-grayscale-12 inline-flex items-center gap-1 hover:text-grayscale-11 transition-colors"
+              className="mt-0.5 inline-flex cursor-pointer items-center gap-1.5 font-mono font-semibold text-grayscale-12 transition-colors hover:text-grayscale-10"
             >
               <span>{ally.code || "N/A"}</span>
               {copiedCode ? (
@@ -659,7 +660,7 @@ export function CarnetModal({
         </div>
 
         {/* Download Action Button */}
-        <div className="w-full flex items-center justify-between gap-3 pt-1">
+        <div className="flex w-full items-center justify-between gap-3 pt-1">
           <Button
             variant="secondary"
             onClick={() => onOpenChange(false)}
@@ -672,7 +673,7 @@ export function CarnetModal({
             variant="primary"
             onClick={handleDownload}
             disabled={downloading}
-            className="flex-1 gap-2 text-xs font-bold shadow-md"
+            className="flex-1 gap-2 text-xs font-semibold"
           >
             <DownloadSimpleIcon size={16} weight="bold" />
             <span>

@@ -1,30 +1,31 @@
 "use client";
 
 import {
-  ChartBarIcon,
   ClockIcon,
   EyeIcon,
   FacebookLogo,
-  HeartIcon,
   InstagramLogo,
   ShareNetworkIcon,
   TiktokLogo,
   TrendUpIcon,
   YoutubeLogo,
 } from "@phosphor-icons/react/dist/ssr";
-import { useState, useMemo } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { useMemo, useState } from "react";
+import { Area, AreaChart } from "@/components/charts/area-chart";
+import { Grid } from "@/components/charts/grid";
+import { ChartTooltip } from "@/components/charts/tooltip";
+import { XAxis } from "@/components/charts/x-axis";
 import Badge from "@/components/public/Badge";
-import PageContainer from "@/components/public/PageContainer";
-import StatCard from "@/components/public/StatCard";
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
 import Button from "@/components/public/Button";
 import ConfirmModal from "@/components/public/ConfirmModal";
-
-import { AreaChart, Area } from "@/components/charts/area-chart";
-import { Grid } from "@/components/charts/grid";
-import { XAxis } from "@/components/charts/x-axis";
-import { ChartTooltip } from "@/components/charts/tooltip";
+import PageContainer from "@/components/public/PageContainer";
+import StatCard from "@/components/public/StatCard";
+import { MetricCard } from "@/components/ui/MetricCard";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { SlotNumber } from "@/components/ui/SlotNumber";
+import { api } from "@/convex/_generated/api";
 
 // ---------------------------------------------------------------------------
 // Mock Data
@@ -200,7 +201,7 @@ const MOCK_TOP_CONTENT = [
   },
   {
     id: "3",
-    title: "Bloopers y Risas en el Set Exterior 🎬",
+    title: "Bloopers y Risas en el Set Exterior",
     platform: "tiktok",
     views: 295000,
     likes: 45000,
@@ -357,15 +358,27 @@ const MOCK_YOUTUBE_DEMOGRAPHICS = {
 // Component
 // ---------------------------------------------------------------------------
 
+function parseNumericMetric(raw?: string): number | null {
+  if (!raw) return null;
+  const cleaned = raw.replace(/,/g, "").match(/-?\d+(\.\d+)?/);
+  if (!cleaned) return null;
+  const parsed = Number(cleaned[0]);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+const PLATFORM_SEGMENTS = [
+  { id: "all" as const, label: "Todos los canales" },
+  { id: "youtube" as const, label: "YouTube", icon: YoutubeLogo },
+  { id: "instagram" as const, label: "Instagram", icon: InstagramLogo },
+  { id: "tiktok" as const, label: "TikTok", icon: TiktokLogo },
+  { id: "facebook" as const, label: "Facebook", icon: FacebookLogo },
+];
+
 export default function AnalyticsPage() {
   const [platform, setPlatform] = useState<
     "all" | "youtube" | "instagram" | "tiktok" | "facebook"
   >("all");
   const [timeframe, setTimeframe] = useState("30");
-  const [hoveredPoint, setHoveredPoint] = useState<{
-    ratio: number;
-    retention: number;
-  } | null>(null);
 
   const dbStats = useQuery(api.analytics.getStats) ?? [];
   const dbTopContent = useQuery(api.analytics.getTopContent) ?? [];
@@ -547,329 +560,300 @@ export default function AnalyticsPage() {
     }
   };
 
+  const watchTimeNumeric = parseNumericMetric(stats.watchTime);
+  const retentionNumeric = parseNumericMetric(stats.avgRetention);
+
   return (
     <PageContainer size="wide">
-      <div className="flex flex-col gap-6">
+      <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-1">
-            <h1 className="font-mono text-xl font-bold uppercase text-grayscale-12">
-              Social Media Analytics
-            </h1>
-            <p className="text-sm text-grayscale-10">
-              Rendimiento y alcance del contenido audiovisual en redes sociales
-            </p>
-          </div>
-          <div className="mt-3 flex items-center gap-2 sm:mt-0">
-            {platform === "youtube" && (
-              <>
-                {stats.watchTime === "Requiere OAuth" && (
+        <PageHeader
+          eyebrow="Analítica"
+          titulo="Social Media Analytics"
+          descripcion="Rendimiento y alcance del contenido audiovisual en redes sociales"
+          acciones={
+            <>
+              {platform === "youtube" && (
+                <>
+                  {stats.watchTime === "Requiere OAuth" && (
+                    <Button
+                      variant="secondary"
+                      href="/api/auth/youtube"
+                      className="text-xs border-red-6/60 text-red-11 hover:bg-red-2/50"
+                    >
+                      Vincular YouTube (OAuth)
+                    </Button>
+                  )}
                   <Button
-                    variant="secondary"
-                    href="/api/auth/youtube"
-                    className="text-xs flex items-center gap-1.5 border-red-9/50 text-red-6 hover:bg-red-2/30 dark:text-red-9 dark:hover:bg-red-9/10"
+                    variant="primary"
+                    onClick={handleSyncYoutube}
+                    disabled={syncing}
+                    className="text-xs"
                   >
-                    Vincular YouTube (OAuth)
+                    {syncing ? "Sincronizando..." : "Sincronizar YouTube"}
                   </Button>
-                )}
-                <Button
-                  variant="primary"
-                  onClick={handleSyncYoutube}
-                  disabled={syncing}
-                  className="text-xs bg-[#0f172a] hover:bg-[#1e293b] text-white border-transparent flex items-center gap-1.5 dark:bg-[#1e293b] dark:hover:bg-[#334155]"
-                >
-                  {syncing ? "Sincronizando..." : "Sincronizar YouTube"}
-                </Button>
-              </>
-            )}
-            <select
-              value={timeframe}
-              onChange={(e) => setTimeframe(e.target.value)}
-              className="rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-1.5 font-mono text-xs font-semibold text-grayscale-11 uppercase outline-none focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3"
-            >
-              <option value="7">Últimos 7 días</option>
-              <option value="30">Últimos 30 días</option>
-              <option value="90">Últimos 90 días</option>
-            </select>
-          </div>
-        </div>
+                </>
+              )}
+              <select
+                value={timeframe}
+                onChange={(e) => setTimeframe(e.target.value)}
+                aria-label="Periodo de analítica"
+                className="campo h-9 cursor-pointer px-3 font-mono text-xs font-medium uppercase text-grayscale-11"
+              >
+                <option value="7">Últimos 7 días</option>
+                <option value="30">Últimos 30 días</option>
+                <option value="90">Últimos 90 días</option>
+              </select>
+            </>
+          }
+        />
 
         {/* Platform Tabs Filter */}
-        <div className="flex justify-start border-b border-grayscale-3 dark:border-grayscale-4 overflow-x-auto no-scrollbar max-w-[calc(100vw-8rem)]">
-          <button
-            type="button"
-            onClick={() => setPlatform("all")}
-            className={`border-b-2 px-4 py-2.5 font-mono text-xs font-bold uppercase transition-colors cursor-pointer whitespace-nowrap ${
-              platform === "all"
-                ? "border-accent-9 text-grayscale-12"
-                : "border-transparent text-grayscale-9 hover:text-grayscale-12"
-            }`}
-          >
-            Todos los canales
-          </button>
-          <button
-            type="button"
-            onClick={() => setPlatform("youtube")}
-            className={`flex items-center gap-1.5 border-b-2 px-4 py-2.5 font-mono text-xs font-bold uppercase transition-colors cursor-pointer whitespace-nowrap ${
-              platform === "youtube"
-                ? "border-red-9 text-red-11"
-                : "border-transparent text-grayscale-9 hover:text-grayscale-12"
-            }`}
-          >
-            <YoutubeLogo
-              size={16}
-              weight="fill"
-              className={platform === "youtube" ? "text-red-9" : ""}
-            />
-            YouTube
-          </button>
-          <button
-            type="button"
-            onClick={() => setPlatform("instagram")}
-            className={`flex items-center gap-1.5 border-b-2 px-4 py-2.5 font-mono text-xs font-bold uppercase transition-colors cursor-pointer whitespace-nowrap ${
-              platform === "instagram"
-                ? "border-violet-9 text-violet-11"
-                : "border-transparent text-grayscale-9 hover:text-grayscale-12"
-            }`}
-          >
-            <InstagramLogo
-              size={16}
-              className={platform === "instagram" ? "text-violet-9" : ""}
-            />
-            Instagram
-          </button>
-          <button
-            type="button"
-            onClick={() => setPlatform("tiktok")}
-            className={`flex items-center gap-1.5 border-b-2 px-4 py-2.5 font-mono text-xs font-bold uppercase transition-colors cursor-pointer whitespace-nowrap ${
-              platform === "tiktok"
-                ? "border-cyan-9 text-cyan-11"
-                : "border-transparent text-grayscale-9 hover:text-grayscale-12"
-            }`}
-          >
-            <TiktokLogo
-              size={16}
-              className={platform === "tiktok" ? "text-cyan-9" : ""}
-            />
-            TikTok
-          </button>
-          <button
-            type="button"
-            onClick={() => setPlatform("facebook")}
-            className={`flex items-center gap-1.5 border-b-2 px-4 py-2.5 font-mono text-xs font-bold uppercase transition-colors cursor-pointer whitespace-nowrap ${
-              platform === "facebook"
-                ? "border-blue-9 text-blue-11"
-                : "border-transparent text-grayscale-9 hover:text-grayscale-12"
-            }`}
-          >
-            <FacebookLogo
-              size={16}
-              weight="fill"
-              className={platform === "facebook" ? "text-blue-9" : ""}
-            />
-            Facebook
-          </button>
+        <div className="flex items-center">
+          <SegmentedControl
+            ariaLabel="Filtrar por plataforma"
+            items={PLATFORM_SEGMENTS}
+            value={platform}
+            onChange={setPlatform}
+          />
         </div>
 
         {/* AI Insights Section */}
         {stats.insights && stats.insights.length > 0 && (
-          <div className="flex flex-col gap-4 rounded-xl border border-grayscale-3 bg-grayscale-2/30 p-5 dark:border-grayscale-3 dark:bg-grayscale-2/10 animate-fade-in">
-            <div className="flex items-center justify-between border-b border-grayscale-3 dark:border-grayscale-4/40 pb-2">
-              <h2 className="font-mono text-xs font-semibold uppercase text-grayscale-12 tracking-wider flex items-center gap-2">
-                AI Insights
-                <span className="text-[9px] font-mono text-grayscale-9 lowercase font-normal">
-                  (gemini assistant)
-                </span>
-              </h2>
-            </div>
+          <div className="card-shell animate-fade-in">
+            <div className="card-panel flex flex-col gap-4 p-5">
+              <div className="flex items-center justify-between border-b border-[var(--card-divider)] pb-2.5">
+                <h2 className="section-label flex items-center gap-2 font-mono uppercase tracking-[0.06em] text-grayscale-12">
+                  AI Insights
+                  <span className="font-mono text-[10px] font-normal lowercase tracking-normal text-grayscale-9">
+                    (gemini assistant)
+                  </span>
+                </h2>
+              </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {stats.insights.map((insight: any, idx: number) => {
-                const label =
-                  insight.type === "warning"
-                    ? "WARN"
-                    : insight.type === "tip"
-                      ? "TIP"
-                      : "INFO";
+              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+                {stats.insights.map(
+                  (insight: {
+                    title: string;
+                    description: string;
+                    type: string;
+                  }) => {
+                    const label =
+                      insight.type === "warning"
+                        ? "WARN"
+                        : insight.type === "tip"
+                          ? "TIP"
+                          : "INFO";
 
-                const badgeColor =
-                  insight.type === "warning"
-                    ? "border border-red-9/20 text-red-9 bg-red-9/5"
-                    : insight.type === "tip"
-                      ? "border border-green-9/20 text-green-9 bg-green-9/5"
-                      : "border border-blue-9/20 text-blue-9 bg-blue-9/5";
+                    const badgeVariant =
+                      insight.type === "warning"
+                        ? "red"
+                        : insight.type === "tip"
+                          ? "green"
+                          : "accent";
 
-                return (
-                  <div
-                    key={idx}
-                    className="flex flex-col gap-2 rounded-lg border border-grayscale-3 bg-grayscale-2/30 p-4 transition-all hover:translate-y-[-2px] hover:border-grayscale-4 dark:border-grayscale-4 dark:bg-grayscale-3/10"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="font-mono text-xs font-bold text-grayscale-12 leading-snug">
-                        {insight.title}
-                      </span>
-                      <span
-                        className={`text-[8px] font-mono font-bold uppercase px-1.5 py-0.5 rounded shrink-0 ${badgeColor}`}
+                    return (
+                      <div
+                        key={`${insight.type}-${insight.title}`}
+                        className="surface-soft flex flex-col gap-2 p-4 transition-colors duration-150 hover:border-grayscale-5"
                       >
-                        {label}
-                      </span>
-                    </div>
-                    <p className="text-xs text-grayscale-10 leading-normal">
-                      {insight.description}
-                    </p>
-                  </div>
-                );
-              })}
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="font-mono text-xs font-semibold leading-snug text-grayscale-12">
+                            {insight.title}
+                          </span>
+                          <Badge
+                            variant={badgeVariant}
+                            className="shrink-0 font-mono text-[9px] uppercase tracking-[0.06em]"
+                          >
+                            {label}
+                          </Badge>
+                        </div>
+                        <p className="text-xs leading-relaxed text-grayscale-10">
+                          {insight.description}
+                        </p>
+                      </div>
+                    );
+                  },
+                )}
+              </div>
             </div>
           </div>
         )}
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
+        <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <MetricCard
             label="Seguidores Totales"
-            value={stats.followers.toLocaleString("es-CR")}
-            detail={`${stats.followersGrowth} este mes`}
-            icon={
-              <ShareNetworkIcon
-                size={18}
-                weight="bold"
-                className="text-accent-9"
-              />
-            }
+            valor={stats.followers}
+            detalle={`${stats.followersGrowth} este mes`}
+            dot="bg-blue-500"
+            tono="blue"
+            delay={0}
+            icon={ShareNetworkIcon}
           />
-          <StatCard
+          <MetricCard
             label="Reproducciones"
-            value={stats.views.toLocaleString("es-CR")}
-            detail={`${stats.viewsGrowth} vs anterior`}
-            icon={<EyeIcon size={18} weight="fill" className="text-green-9" />}
+            valor={stats.views}
+            detalle={`${stats.viewsGrowth} vs anterior`}
+            dot="bg-emerald-600"
+            tono="emerald"
+            delay={1}
+            icon={EyeIcon}
           />
-          <StatCard
-            label="Tiempo Reproducción"
-            value={stats.watchTime}
-            detail="Horas de consumo"
-            icon={
-              <ClockIcon size={18} weight="bold" className="text-violet-9" />
-            }
-          />
-          <StatCard
-            label="Retención Promedio"
-            value={stats.avgRetention}
-            detail="Permanencia en video"
-            icon={
-              <TrendUpIcon size={18} weight="bold" className="text-orange-9" />
-            }
-          />
+          {watchTimeNumeric !== null ? (
+            <MetricCard
+              label="Tiempo Reproducción"
+              valor={watchTimeNumeric}
+              unidad="h"
+              detalle="Horas de consumo"
+              dot="bg-grayscale-9"
+              tono="neutral"
+              delay={2}
+              icon={ClockIcon}
+            />
+          ) : (
+            <StatCard
+              label="Tiempo Reproducción"
+              value={stats.watchTime}
+              detail="Horas de consumo"
+              icon={<ClockIcon size={13} weight="bold" />}
+              index={2}
+            />
+          )}
+          {retentionNumeric !== null ? (
+            <MetricCard
+              label="Retención Promedio"
+              valor={retentionNumeric}
+              decimals={1}
+              unidad="%"
+              total={100}
+              detalle="Permanencia en video"
+              dot="bg-amber-500"
+              tono="amber"
+              delay={3}
+              icon={TrendUpIcon}
+            />
+          ) : (
+            <StatCard
+              label="Retención Promedio"
+              value={stats.avgRetention}
+              detail="Permanencia en video"
+              icon={<TrendUpIcon size={13} weight="bold" />}
+              index={3}
+            />
+          )}
         </div>
 
         {/* Multi-Section Graphics */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Chart performance comparisons */}
-          <div className="lg:col-span-3 flex flex-col gap-4 rounded-xl border border-grayscale-3 bg-grayscale-2/30 p-5 dark:border-grayscale-3 dark:bg-grayscale-2/10">
-            <div className="flex items-center justify-between">
-              <h2 className="font-mono text-xs font-semibold uppercase text-grayscale-12">
-                Historial de Reproducciones Mensuales
-              </h2>
-              <span className="text-[10px] text-grayscale-9 font-mono uppercase">
-                Millones de Vistas
-              </span>
-            </div>
+          <div className="card-shell lg:col-span-3 flex flex-col">
+            <div className="card-panel flex flex-col gap-4 p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="section-label font-mono uppercase tracking-[0.06em] text-grayscale-12">
+                  Historial de Reproducciones Mensuales
+                </h2>
+                <span className="section-label font-mono uppercase tracking-[0.06em]">
+                  Millones de Vistas
+                </span>
+              </div>
 
-            {/* Custom CSS Bar Chart */}
-            <div className="flex h-56 items-end justify-between gap-2 pt-6 pb-2 border-b border-grayscale-3 dark:border-grayscale-4">
-              {monthlyViewsToShow.map((data, mIdx) => {
-                const max = 500000;
-                const ytHeight = (data.youtube / max) * 100;
-                const igHeight = (data.instagram / max) * 100;
-                const tkHeight = (data.tiktok / max) * 100;
-                const fbHeight = (data.facebook / max) * 100;
+              {/* Custom CSS Bar Chart */}
+              <div className="flex h-56 items-end justify-between gap-2 border-b border-[var(--card-divider)] pt-6 pb-2">
+                {monthlyViewsToShow.map((data, mIdx) => {
+                  const max = 500000;
+                  const ytHeight = (data.youtube / max) * 100;
+                  const igHeight = (data.instagram / max) * 100;
+                  const tkHeight = (data.tiktok / max) * 100;
+                  const fbHeight = (data.facebook / max) * 100;
 
-                return (
-                  <div
-                    key={data.month}
-                    className="flex flex-1 flex-col items-center h-full justify-end"
-                  >
-                    <div className="flex w-full items-end gap-0.5 px-0.5 h-full max-w-[65px]">
-                      {/* YouTube Bar */}
-                      <div
-                        className="flex-1 rounded-t bg-red-9/80 dark:bg-red-9/60 transition-all hover:bg-red-9 cursor-pointer relative group animate-grow-up"
-                        style={{
-                          height: `${ytHeight}%`,
-                          animationDelay: `${mIdx * 80}ms`,
-                        }}
-                      >
-                        <span className="absolute -top-7 left-1/2 -translate-x-1/2 scale-0 rounded bg-grayscale-12 px-1.5 py-0.5 text-[8px] text-grayscale-1 shadow transition-all duration-200 ease-out group-hover:scale-100 origin-bottom font-mono whitespace-nowrap z-10">
-                          YT: {(data.youtube / 1000).toFixed(0)}k
-                        </span>
+                  return (
+                    <div
+                      key={data.month}
+                      className="flex h-full flex-1 flex-col items-center justify-end"
+                    >
+                      <div className="flex h-full w-full max-w-[65px] items-end gap-0.5 px-0.5">
+                        {/* YouTube Bar */}
+                        <div
+                          className="animate-grow-up group relative flex-1 cursor-pointer rounded-t bg-red-9/80 transition-colors hover:bg-red-9 dark:bg-red-9/60"
+                          style={{
+                            height: `${ytHeight}%`,
+                            animationDelay: `${mIdx * 80}ms`,
+                          }}
+                        >
+                          <span className="absolute -top-7 left-1/2 z-10 origin-bottom -translate-x-1/2 scale-95 opacity-0 whitespace-nowrap rounded-md bg-grayscale-12 px-1.5 py-0.5 font-mono text-[9px] text-grayscale-1 shadow transition-[transform,opacity] duration-150 ease-[var(--ease-out-soft)] group-hover:scale-100 group-hover:opacity-100">
+                            YT: {(data.youtube / 1000).toFixed(0)}k
+                          </span>
+                        </div>
+                        {/* Instagram Bar */}
+                        <div
+                          className="animate-grow-up group relative flex-1 cursor-pointer rounded-t bg-violet-9/80 transition-colors hover:bg-violet-9 dark:bg-violet-9/60"
+                          style={{
+                            height: `${igHeight}%`,
+                            animationDelay: `${mIdx * 80 + 20}ms`,
+                          }}
+                        >
+                          <span className="absolute -top-7 left-1/2 z-10 origin-bottom -translate-x-1/2 scale-95 opacity-0 whitespace-nowrap rounded-md bg-grayscale-12 px-1.5 py-0.5 font-mono text-[9px] text-grayscale-1 shadow transition-[transform,opacity] duration-150 ease-[var(--ease-out-soft)] group-hover:scale-100 group-hover:opacity-100">
+                            IG: {(data.instagram / 1000).toFixed(0)}k
+                          </span>
+                        </div>
+                        {/* TikTok Bar */}
+                        <div
+                          className="animate-grow-up group relative flex-1 cursor-pointer rounded-t bg-cyan-9/80 transition-colors hover:bg-cyan-9 dark:bg-cyan-9/60"
+                          style={{
+                            height: `${tkHeight}%`,
+                            animationDelay: `${mIdx * 80 + 40}ms`,
+                          }}
+                        >
+                          <span className="absolute -top-7 left-1/2 z-10 origin-bottom -translate-x-1/2 scale-95 opacity-0 whitespace-nowrap rounded-md bg-grayscale-12 px-1.5 py-0.5 font-mono text-[9px] text-grayscale-1 shadow transition-[transform,opacity] duration-150 ease-[var(--ease-out-soft)] group-hover:scale-100 group-hover:opacity-100">
+                            TK: {(data.tiktok / 1000).toFixed(0)}k
+                          </span>
+                        </div>
+                        {/* Facebook Bar */}
+                        <div
+                          className="animate-grow-up group relative flex-1 cursor-pointer rounded-t bg-blue-9/80 transition-colors hover:bg-blue-9 dark:bg-blue-9/60"
+                          style={{
+                            height: `${fbHeight}%`,
+                            animationDelay: `${mIdx * 80 + 60}ms`,
+                          }}
+                        >
+                          <span className="absolute -top-7 left-1/2 z-10 origin-bottom -translate-x-1/2 scale-95 opacity-0 whitespace-nowrap rounded-md bg-grayscale-12 px-1.5 py-0.5 font-mono text-[9px] text-grayscale-1 shadow transition-[transform,opacity] duration-150 ease-[var(--ease-out-soft)] group-hover:scale-100 group-hover:opacity-100">
+                            FB: {(data.facebook / 1000).toFixed(0)}k
+                          </span>
+                        </div>
                       </div>
-                      {/* Instagram Bar */}
-                      <div
-                        className="flex-1 rounded-t bg-violet-9/80 dark:bg-violet-9/60 transition-all hover:bg-violet-9/60 hover:bg-violet-9 cursor-pointer relative group animate-grow-up"
-                        style={{
-                          height: `${igHeight}%`,
-                          animationDelay: `${mIdx * 80 + 20}ms`,
-                        }}
-                      >
-                        <span className="absolute -top-7 left-1/2 -translate-x-1/2 scale-0 rounded bg-grayscale-12 px-1.5 py-0.5 text-[8px] text-grayscale-1 shadow transition-all duration-200 ease-out group-hover:scale-100 origin-bottom font-mono whitespace-nowrap z-10">
-                          IG: {(data.instagram / 1000).toFixed(0)}k
-                        </span>
-                      </div>
-                      {/* TikTok Bar */}
-                      <div
-                        className="flex-1 rounded-t bg-cyan-9/80 dark:bg-cyan-9/60 transition-all hover:bg-cyan-9 cursor-pointer relative group animate-grow-up"
-                        style={{
-                          height: `${tkHeight}%`,
-                          animationDelay: `${mIdx * 80 + 40}ms`,
-                        }}
-                      >
-                        <span className="absolute -top-7 left-1/2 -translate-x-1/2 scale-0 rounded bg-grayscale-12 px-1.5 py-0.5 text-[8px] text-grayscale-1 shadow transition-all duration-200 ease-out group-hover:scale-100 origin-bottom font-mono whitespace-nowrap z-10">
-                          TK: {(data.tiktok / 1000).toFixed(0)}k
-                        </span>
-                      </div>
-                      {/* Facebook Bar */}
-                      <div
-                        className="flex-1 rounded-t bg-blue-9/80 dark:bg-blue-9/60 transition-all hover:bg-blue-9 cursor-pointer relative group animate-grow-up"
-                        style={{
-                          height: `${fbHeight}%`,
-                          animationDelay: `${mIdx * 80 + 60}ms`,
-                        }}
-                      >
-                        <span className="absolute -top-7 left-1/2 -translate-x-1/2 scale-0 rounded bg-grayscale-12 px-1.5 py-0.5 text-[8px] text-grayscale-1 shadow transition-all duration-200 ease-out group-hover:scale-100 origin-bottom font-mono whitespace-nowrap z-10">
-                          FB: {(data.facebook / 1000).toFixed(0)}k
-                        </span>
-                      </div>
+                      <span className="mt-2 font-mono text-[10px] text-grayscale-9">
+                        {data.month}
+                      </span>
                     </div>
-                    <span className="mt-2 font-mono text-[10px] text-grayscale-9">
-                      {data.month}
-                    </span>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
 
             {/* Chart Legend */}
-            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 mt-2">
+            <div className="flex flex-wrap items-center justify-center gap-4 px-5 py-2.5 sm:gap-6">
               <div className="flex items-center gap-1.5">
-                <span className="size-2 rounded bg-red-9" />
-                <span className="text-[10px] font-mono text-grayscale-9">
+                <span className="size-2 rounded-full bg-red-9" />
+                <span className="font-mono text-[10px] text-grayscale-10">
                   YouTube
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="size-2 rounded bg-violet-9" />
-                <span className="text-[10px] font-mono text-grayscale-9">
+                <span className="size-2 rounded-full bg-violet-9" />
+                <span className="font-mono text-[10px] text-grayscale-10">
                   Instagram
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="size-2 rounded bg-cyan-9" />
-                <span className="text-[10px] font-mono text-grayscale-9">
+                <span className="size-2 rounded-full bg-cyan-9" />
+                <span className="font-mono text-[10px] text-grayscale-10">
                   TikTok
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="size-2 rounded bg-blue-9" />
-                <span className="text-[10px] font-mono text-grayscale-9">
+                <span className="size-2 rounded-full bg-blue-9" />
+                <span className="font-mono text-[10px] text-grayscale-10">
                   Facebook
                 </span>
               </div>
@@ -880,169 +864,171 @@ export default function AnalyticsPage() {
         {/* Audience Retention & Demographics Section */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Audience Retention Chart (Bklit UI AreaChart) */}
-          <div className="lg:col-span-2 flex flex-col gap-4 rounded-xl border border-grayscale-3 bg-grayscale-2/30 p-5 dark:border-grayscale-3 dark:bg-grayscale-2/10">
-            <div className="flex flex-col gap-1">
-              <h2 className="font-mono text-xs font-semibold uppercase text-grayscale-12">
-                Curva de Retención de Video
-              </h2>
-              <p className="text-[10px] text-grayscale-10 leading-tight">
-                Retención promedio a lo largo de la duración de reproducción
-                (video popular)
-              </p>
-            </div>
-
-            {/* Bklit AreaChart */}
-            <div className="relative flex flex-col items-center justify-center flex-1 py-1 w-full min-h-[200px]">
-              <AreaChart
-                data={chartData}
-                xDataKey="date"
-                aspectRatio="2.5 / 1"
-                className="w-full"
-              >
-                <Grid
-                  horizontal
-                  stroke="var(--chart-grid)"
-                  strokeDasharray="3,3"
-                />
-                <Area
-                  dataKey="retention"
-                  fill="#ef4444"
-                  stroke="#ef4444"
-                  fillOpacity={0.18}
-                  strokeWidth={2}
-                />
-                <XAxis numTicks={5} />
-                <ChartTooltip
-                  rows={(point) => [
-                    {
-                      label: "Retención",
-                      value: `${Math.round(point.retention as number)}%`,
-                      color: "#ef4444",
-                    },
-                  ]}
-                />
-              </AreaChart>
-            </div>
-
-            <div className="rounded-lg bg-grayscale-2 p-3 dark:bg-grayscale-4/30">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-grayscale-10">
-                  Punto de Abandono Crítico
-                </span>
-                <span className="font-mono font-bold text-red-9">
-                  0:45 min (Intro)
-                </span>
+          <div className="card-shell lg:col-span-2 flex flex-col">
+            <div className="card-panel flex flex-1 flex-col gap-4 p-5">
+              <div className="flex flex-col gap-1">
+                <h2 className="section-label font-mono uppercase tracking-[0.06em] text-grayscale-12">
+                  Curva de Retención de Video
+                </h2>
+                <p className="text-[11px] leading-tight text-grayscale-9">
+                  Retención promedio a lo largo de la duración de reproducción
+                  (video popular)
+                </p>
               </div>
+
+              {/* Bklit AreaChart */}
+              <div className="relative flex min-h-[200px] w-full flex-1 flex-col items-center justify-center py-1">
+                <AreaChart
+                  data={chartData}
+                  xDataKey="date"
+                  aspectRatio="2.5 / 1"
+                  className="w-full"
+                >
+                  <Grid
+                    horizontal
+                    stroke="var(--chart-grid)"
+                    strokeDasharray="3,3"
+                  />
+                  <Area
+                    dataKey="retention"
+                    fill="#ef4444"
+                    stroke="#ef4444"
+                    fillOpacity={0.18}
+                    strokeWidth={2}
+                  />
+                  <XAxis numTicks={5} />
+                  <ChartTooltip
+                    rows={(point) => [
+                      {
+                        label: "Retención",
+                        value: `${Math.round(point.retention as number)}%`,
+                        color: "#ef4444",
+                      },
+                    ]}
+                  />
+                </AreaChart>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between px-5 py-2.5 text-xs">
+              <span className="text-[11px] font-medium text-grayscale-10">
+                Punto de Abandono Crítico
+              </span>
+              <span className="font-mono text-[11px] font-bold text-red-9">
+                0:45 min (Intro)
+              </span>
             </div>
           </div>
 
           {/* Demographics Panel */}
-          <div className="lg:col-span-1 flex flex-col gap-5 rounded-xl border border-grayscale-3 bg-grayscale-2/30 p-5 dark:border-grayscale-3 dark:bg-grayscale-2/10">
-            <h2 className="font-mono text-xs font-semibold uppercase text-grayscale-12">
-              Distribución Demográfica de la Audiencia
-            </h2>
+          <div className="card-shell lg:col-span-1 flex flex-col">
+            <div className="card-panel flex flex-1 flex-col gap-5 p-5">
+              <h2 className="section-label font-mono uppercase tracking-[0.06em] text-grayscale-12">
+                Distribución Demográfica de la Audiencia
+              </h2>
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-              {/* Age groups */}
-              <div className="flex flex-col gap-3">
-                <h3 className="font-mono text-[10px] font-bold uppercase text-grayscale-9 tracking-wide">
-                  Grupos de Edad
-                </h3>
-                <div className="flex flex-col gap-2.5">
-                  {demographicsToShow.age.map((item, idx) => (
-                    <div key={item.label} className="flex flex-col gap-1">
-                      <div className="flex justify-between text-xs text-grayscale-11">
-                        <span>{item.label}</span>
-                        <span className="font-mono font-bold">
-                          {item.value}%
-                        </span>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                {/* Age groups */}
+                <div className="flex flex-col gap-3">
+                  <h3 className="section-label font-mono uppercase tracking-[0.06em]">
+                    Grupos de Edad
+                  </h3>
+                  <div className="flex flex-col gap-2.5">
+                    {demographicsToShow.age.map((item, idx) => (
+                      <div key={item.label} className="flex flex-col gap-1">
+                        <div className="flex justify-between text-xs text-grayscale-11">
+                          <span>{item.label}</span>
+                          <span className="num font-mono font-bold text-grayscale-12">
+                            {item.value}%
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-grayscale-3 dark:bg-white/[0.08]">
+                          <div
+                            className="animate-slide-in-left h-full origin-left rounded-full bg-accent-9"
+                            style={{
+                              width: `${item.value}%`,
+                              animationDelay: `${idx * 100}ms`,
+                            }}
+                          />
+                        </div>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-grayscale-3 dark:bg-grayscale-4 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-accent-9 animate-slide-in-left origin-left"
-                          style={{
-                            width: `${item.value}%`,
-                            animationDelay: `${idx * 100}ms`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Location groups */}
-              <div className="flex flex-col gap-3">
-                <h3 className="font-mono text-[10px] font-bold uppercase text-grayscale-9 tracking-wide">
-                  Ubicaciones Principales{" "}
-                  {platform === "youtube" ? "(Países)" : "(Costa Rica)"}
-                </h3>
-                <div className="flex flex-col gap-2.5">
-                  {demographicsToShow.location.map((item, idx) => (
-                    <div key={item.label} className="flex flex-col gap-1">
-                      <div className="flex justify-between text-xs text-grayscale-11">
-                        <span>{item.label}</span>
-                        <span className="font-mono font-bold">
-                          {item.value}%
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full rounded-full bg-grayscale-3 dark:bg-grayscale-4 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-green-9 animate-slide-in-left origin-left"
-                          style={{
-                            width: `${item.value}%`,
-                            animationDelay: `${idx * 100}ms`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Gender distributions */}
-            <div className="border-t border-grayscale-3 dark:border-grayscale-4/60 pt-4 mt-2">
-              <h3 className="font-mono text-[10px] font-bold uppercase text-grayscale-9 tracking-wide mb-3">
-                Distribución por Género
-              </h3>
-
-              {/* Segmented bar chart */}
-              <div className="h-3 w-full rounded-full bg-grayscale-3 dark:bg-grayscale-4 flex overflow-hidden">
-                {demographicsToShow.gender.map((item, idx) => (
-                  <div
-                    key={item.label}
-                    className={`h-full ${item.color} first:rounded-l-full last:rounded-r-full animate-slide-in-left origin-left`}
-                    style={{
-                      width: `${item.value}%`,
-                      animationDelay: `${idx * 150}ms`,
-                    }}
-                    title={`${item.label}: ${item.value}%`}
-                  />
-                ))}
-              </div>
-
-              {/* Legend with percentages */}
-              <div className="flex items-center gap-6 mt-3">
-                {demographicsToShow.gender.map((item) => (
-                  <div key={item.label} className="flex items-center gap-1.5">
-                    <span className={`size-2 rounded-full ${item.color}`} />
-                    <span className="text-xs text-grayscale-11">
-                      {item.label}
-                    </span>
-                    <span className="font-mono text-xs font-bold text-grayscale-12">
-                      {item.value}%
-                    </span>
+                    ))}
                   </div>
-                ))}
+                </div>
+
+                {/* Location groups */}
+                <div className="flex flex-col gap-3">
+                  <h3 className="section-label font-mono uppercase tracking-[0.06em]">
+                    Ubicaciones Principales{" "}
+                    {platform === "youtube" ? "(Países)" : "(Costa Rica)"}
+                  </h3>
+                  <div className="flex flex-col gap-2.5">
+                    {demographicsToShow.location.map((item, idx) => (
+                      <div key={item.label} className="flex flex-col gap-1">
+                        <div className="flex justify-between text-xs text-grayscale-11">
+                          <span>{item.label}</span>
+                          <span className="num font-mono font-bold text-grayscale-12">
+                            {item.value}%
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-grayscale-3 dark:bg-white/[0.08]">
+                          <div
+                            className="animate-slide-in-left h-full origin-left rounded-full bg-green-9"
+                            style={{
+                              width: `${item.value}%`,
+                              animationDelay: `${idx * 100}ms`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Gender distributions */}
+              <div className="mt-1 border-t border-[var(--card-divider)] pt-4">
+                <h3 className="section-label mb-3 font-mono uppercase tracking-[0.06em]">
+                  Distribución por Género
+                </h3>
+
+                {/* Segmented bar chart */}
+                <div className="flex h-3 w-full overflow-hidden rounded-full bg-grayscale-3 dark:bg-white/[0.08]">
+                  {demographicsToShow.gender.map((item, idx) => (
+                    <div
+                      key={item.label}
+                      className={`animate-slide-in-left h-full origin-left ${item.color} first:rounded-l-full last:rounded-r-full`}
+                      style={{
+                        width: `${item.value}%`,
+                        animationDelay: `${idx * 150}ms`,
+                      }}
+                      title={`${item.label}: ${item.value}%`}
+                    />
+                  ))}
+                </div>
+
+                {/* Legend with percentages */}
+                <div className="mt-3 flex flex-wrap items-center gap-5">
+                  {demographicsToShow.gender.map((item) => (
+                    <div key={item.label} className="flex items-center gap-1.5">
+                      <span className={`size-2 rounded-full ${item.color}`} />
+                      <span className="text-xs text-grayscale-11">
+                        {item.label}
+                      </span>
+                      <span className="num font-mono text-xs font-bold text-grayscale-12">
+                        {item.value}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
         </div>
 
         {/* Top Performing Content Grid */}
-        <div className="flex flex-col gap-3">
-          <h2 className="font-mono text-xs font-semibold uppercase text-grayscale-10">
+        <div className="flex flex-col gap-3.5">
+          <h2 className="section-label font-mono uppercase tracking-[0.06em]">
             Contenido con Mayor Rendimiento
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1068,100 +1054,108 @@ export default function AnalyticsPage() {
               return (
                 <div
                   key={(item as any)._id || (item as any).id || item.title}
-                  className="small-shadow flex flex-col gap-3 rounded-xl border border-grayscale-3 bg-grayscale-1 p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-grayscale-4 dark:border-grayscale-4 dark:bg-grayscale-3 overflow-hidden"
+                  className="card-shell card-shell-hover group flex flex-col"
                 >
-                  {/* Thumbnail / Portada Container */}
-                  <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-grayscale-2 dark:bg-grayscale-4 flex items-center justify-center group-hover:scale-102 transition-transform">
-                    {item.thumbnailUrl ? (
-                      <img
-                        src={item.thumbnailUrl}
-                        alt={item.title}
-                        className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                      />
-                    ) : (
-                      <div
-                        className={`w-full h-full flex items-center justify-center bg-gradient-to-br from-grayscale-2 to-grayscale-3 dark:from-grayscale-4 dark:to-grayscale-5`}
-                      >
-                        <Icon
-                          size={32}
-                          className={`opacity-40 ${item.platform === "youtube" ? "text-red-9" : item.platform === "instagram" ? "text-violet-9" : item.platform === "tiktok" ? "text-cyan-9" : "text-blue-9"}`}
-                          weight={
-                            item.platform === "youtube" ||
-                            item.platform === "facebook"
-                              ? "fill"
-                              : "regular"
-                          }
+                  <div className="card-panel flex flex-1 flex-col gap-3.5 px-5 py-4">
+                    {/* Thumbnail / Portada Container */}
+                    <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl bg-grayscale-2 dark:bg-[#131312]">
+                      {item.thumbnailUrl ? (
+                        <img
+                          src={item.thumbnailUrl}
+                          alt={item.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
-                      </div>
-                    )}
-                    {/* Duration Badge */}
-                    {item.duration && (
-                      <span className="absolute bottom-2 right-2 rounded bg-black/85 px-1.5 py-0.5 text-[9px] font-mono font-bold text-white tracking-wider">
-                        {item.duration}
-                      </span>
-                    )}
-                  </div>
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-grayscale-2 to-grayscale-3 dark:from-[#1b1b1a] dark:to-[#242422]">
+                          <Icon
+                            size={32}
+                            className={`opacity-40 ${item.platform === "youtube" ? "text-red-9" : item.platform === "instagram" ? "text-violet-9" : item.platform === "tiktok" ? "text-cyan-9" : "text-blue-9"}`}
+                            weight={
+                              item.platform === "youtube" ||
+                              item.platform === "facebook"
+                                ? "fill"
+                                : "regular"
+                            }
+                          />
+                        </div>
+                      )}
+                      {/* Duration Badge */}
+                      {item.duration && (
+                        <span className="absolute right-2 bottom-2 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-white">
+                          {item.duration}
+                        </span>
+                      )}
+                    </div>
 
-                  {/* Header Row: Platform Icon and Date */}
-                  <div className="flex items-center justify-between gap-2 mt-1">
-                    <div className="flex items-center gap-1.5">
-                      <div
-                        className={`flex size-6 items-center justify-center rounded-md ${platformColor}`}
-                      >
-                        <Icon
-                          size={14}
-                          weight={
-                            item.platform === "youtube" ||
-                            item.platform === "facebook"
-                              ? "fill"
-                              : "regular"
-                          }
-                        />
+                    {/* Header Row: Platform Icon and Date */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <div
+                          className={`flex size-6 items-center justify-center rounded-md ${platformColor}`}
+                        >
+                          <Icon
+                            size={14}
+                            weight={
+                              item.platform === "youtube" ||
+                              item.platform === "facebook"
+                                ? "fill"
+                                : "regular"
+                            }
+                          />
+                        </div>
+                        <span className="section-label font-mono font-semibold uppercase tracking-[0.06em] text-grayscale-11">
+                          {item.platform}
+                        </span>
                       </div>
-                      <span className="font-mono text-[10px] text-grayscale-10 uppercase tracking-wide font-semibold">
-                        {item.platform}
+                      <span className="font-mono text-[10px] text-grayscale-9">
+                        {item.date}
                       </span>
                     </div>
-                    <span className="font-mono text-[9px] text-grayscale-9">
-                      {item.date}
-                    </span>
+
+                    {/* Title */}
+                    <p className="min-h-[40px] line-clamp-2 text-sm font-semibold leading-snug text-grayscale-12">
+                      {item.title}
+                    </p>
                   </div>
 
-                  {/* Title */}
-                  <p className="text-sm font-semibold text-grayscale-12 leading-snug line-clamp-2 min-h-[40px]">
-                    {item.title}
-                  </p>
-
-                  {/* Divider */}
-                  <div className="border-t border-grayscale-3 dark:border-grayscale-4/60 my-0.5" />
-
-                  {/* Metrics Row */}
-                  <div className="grid grid-cols-3 gap-2 mt-1">
+                  {/* Metrics Footer Strip */}
+                  <div className="grid grid-cols-3 gap-2 px-5 py-2.5">
                     <div className="flex flex-col gap-0.5">
-                      <span className="text-[9px] font-mono text-grayscale-9 uppercase">
+                      <span className="section-label font-mono text-[9.5px] uppercase tracking-[0.06em]">
                         Vistas
                       </span>
-                      <span className="text-xs font-bold font-mono text-grayscale-12">
-                        {item.views >= 1000000
-                          ? `${(item.views / 1000000).toFixed(1)}M`
-                          : item.views >= 1000
-                            ? `${(item.views / 1000).toFixed(0)}k`
-                            : item.views}
+                      <span className="num font-mono text-xs font-bold text-grayscale-12">
+                        {item.views >= 1000000 ? (
+                          `${(item.views / 1000000).toFixed(1)}M`
+                        ) : item.views >= 1000 ? (
+                          <SlotNumber
+                            value={Math.round(item.views / 1000)}
+                            suffix="k"
+                            className="text-xs font-bold text-grayscale-12"
+                          />
+                        ) : (
+                          <SlotNumber
+                            value={item.views}
+                            className="text-xs font-bold text-grayscale-12"
+                          />
+                        )}
                       </span>
                     </div>
                     <div className="flex flex-col gap-0.5">
-                      <span className="text-[9px] font-mono text-grayscale-9 uppercase">
+                      <span className="section-label font-mono text-[9.5px] uppercase tracking-[0.06em]">
                         Watch Time
                       </span>
-                      <span className="text-xs font-bold font-mono text-grayscale-12">
+                      <span className="num font-mono text-xs font-bold text-grayscale-12">
                         {item.watchTime}
                       </span>
                     </div>
                     <div className="flex flex-col gap-0.5">
-                      <span className="text-[9px] font-mono text-grayscale-9 uppercase">
+                      <span className="section-label font-mono text-[9.5px] uppercase tracking-[0.06em]">
                         Retención
                       </span>
-                      <span className="text-xs font-bold font-mono text-grayscale-12">
+                      <span className="num font-mono text-xs font-bold text-grayscale-12">
                         {item.retention}
                       </span>
                     </div>

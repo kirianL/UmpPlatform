@@ -10,6 +10,28 @@ type StatCardProps = {
   index?: number;
 };
 
+const SPARK_BARS = [
+  { id: "b1", height: 38, active: false },
+  { id: "b2", height: 56, active: false },
+  { id: "b3", height: 44, active: false },
+  { id: "b4", height: 72, active: true },
+  { id: "b5", height: 60, active: true },
+  { id: "b6", height: 88, active: true },
+] as const;
+
+const TICK_SLOTS = [
+  { id: "t1", active: true },
+  { id: "t2", active: true },
+  { id: "t3", active: true },
+  { id: "t4", active: true },
+  { id: "t5", active: true },
+  { id: "t6", active: true },
+  { id: "t7", active: true },
+  { id: "t8", active: false },
+  { id: "t9", active: false },
+  { id: "t10", active: false },
+] as const;
+
 export default function StatCard({
   label,
   value,
@@ -17,23 +39,97 @@ export default function StatCard({
   className,
   detail,
   style,
+  index = 0,
 }: StatCardProps) {
+  const toneClass =
+    index % 3 === 1
+      ? "bg-accent-9 dark:bg-accent-8"
+      : index % 3 === 2
+        ? "bg-amber-9 dark:bg-amber-8"
+        : "bg-grayscale-7 dark:bg-grayscale-8";
+
+  const dotClass =
+    index % 3 === 1
+      ? "bg-accent-9"
+      : index % 3 === 2
+        ? "bg-amber-9"
+        : "bg-grayscale-8";
+
   return (
     <div
       className={cn(
-        "small-shadow flex flex-col gap-1 rounded-lg border border-grayscale-3 bg-grayscale-1 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-accent-6 transform-gpu dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:border-accent-7",
+        "card-shell card-shell-hover flex min-w-0 flex-col",
         className,
       )}
       style={style}
     >
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium font-mono uppercase text-grayscale-9">
-          {label}
-        </span>
-        {icon && <span className="text-grayscale-8">{icon}</span>}
+      <div className="card-panel flex min-w-0 flex-1 flex-col justify-between px-4 py-3.5">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span
+              aria-hidden
+              className={cn("size-1.5 shrink-0 rounded-full", dotClass)}
+            />
+            <span className="truncate font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-grayscale-9">
+              {label}
+            </span>
+          </div>
+          {icon && (
+            <span
+              aria-hidden
+              className="flex size-6.5 shrink-0 items-center justify-center rounded-full border border-grayscale-3/90 bg-grayscale-1 text-grayscale-10 shadow-2xs dark:border-grayscale-4/70 dark:bg-grayscale-3"
+            >
+              {icon}
+            </span>
+          )}
+        </div>
+
+        <div className="mt-2.5 flex min-w-0 flex-col gap-2.5">
+          <div className="flex min-w-0 items-end justify-between gap-2">
+            <p className="num min-w-0 truncate py-1 font-mono text-[21px] sm:text-[23px] 2xl:text-[26px] font-bold leading-tight tracking-tight text-grayscale-12 tabular-nums">
+              {value}
+            </p>
+            <div
+              aria-hidden
+              className="flex h-6 shrink-0 items-end gap-[2.5px]"
+            >
+              {SPARK_BARS.map((bar) => (
+                <span
+                  key={bar.id}
+                  className={cn(
+                    "w-[2.5px] rounded-full transition-colors duration-300",
+                    bar.active
+                      ? toneClass
+                      : "bg-grayscale-4 dark:bg-grayscale-5",
+                  )}
+                  style={{ height: `${bar.height}%` }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div aria-hidden className="grid grid-cols-10 gap-1 pt-0.5">
+            {TICK_SLOTS.map((tick) => (
+              <span
+                key={tick.id}
+                className={cn(
+                  "h-1 rounded-full",
+                  tick.active
+                    ? toneClass
+                    : "bg-grayscale-3 dark:bg-grayscale-4",
+                )}
+              />
+            ))}
+          </div>
+        </div>
       </div>
-      <p className="text-2xl font-bold text-grayscale-12">{value}</p>
-      {detail && <p className="text-xs text-grayscale-10">{detail}</p>}
+
+      <div className="flex items-center justify-between gap-2 px-4 py-2 text-[11px] text-grayscale-9">
+        <span className="truncate font-medium">{detail || "Resumen"}</span>
+        <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.04em] text-grayscale-8">
+          Período
+        </span>
+      </div>
     </div>
   );
 }

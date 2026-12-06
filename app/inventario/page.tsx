@@ -8,19 +8,20 @@ import {
   TrashIcon,
   WrenchIcon,
 } from "@phosphor-icons/react/dist/ssr";
+import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import Badge from "@/components/public/Badge";
 import Button from "@/components/public/Button";
 import DataTable, { type Column } from "@/components/public/DataTable";
-import EmptyState from "@/components/public/EmptyState";
 import Input from "@/components/public/Input";
 import Modal from "@/components/public/Modal";
-import Select from "@/components/public/Select";
-import StatCard from "@/components/public/StatCard";
-import { EQUIPMENT_CATEGORY_LABELS } from "@/lib/mock-data";
 import PageContainer from "@/components/public/PageContainer";
-import { useMutation, useQuery } from "convex/react";
+import Select from "@/components/public/Select";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { MetricCard } from "@/components/ui/MetricCard";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { api } from "@/convex/_generated/api";
+import { EQUIPMENT_CATEGORY_LABELS } from "@/lib/mock-data";
 
 function formatDate(iso: string): string {
   if (!iso) return "N/A";
@@ -225,53 +226,46 @@ export default function InventarioPage() {
 
   return (
     <PageContainer size="wide">
-      <div className="flex flex-col gap-8">
-        {/* Header */}
-        <div className="flex flex-col gap-1">
-          <h1 className="font-mono text-xl font-bold uppercase text-grayscale-12">
-            Inventario
-          </h1>
-          <p className="text-sm text-grayscale-10">
-            Control de equipos, cámaras, óptica y accesorios
-          </p>
-        </div>
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Operación"
+          titulo="Inventario"
+          descripcion="Control de equipos, cámaras, óptica y accesorios"
+        />
 
-        {/* Stats */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <StatCard
+        {/* Métricas */}
+        <section className="stagger grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <MetricCard
             label="Disponibles"
-            value={available}
-            detail={`${equipment.length} total de unidades`}
-            icon={<FilmSlateIcon size={18} weight="fill" />}
-            index={0}
+            valor={available}
+            detalle={`${equipment.length} total de unidades`}
+            dot="bg-grayscale-8"
+            icon={FilmSlateIcon}
+            delay={0}
           />
-          <StatCard
+          <MetricCard
             label="En Uso / Rodaje"
-            value={inUse}
-            detail="Operando actualmente"
-            icon={
-              <FilmSlateIcon
-                size={18}
-                weight="fill"
-                className="text-accent-9"
-              />
-            }
-            index={1}
+            valor={inUse}
+            detalle="Operando actualmente"
+            dot="bg-blue-8"
+            tono="blue"
+            icon={FilmSlateIcon}
+            delay={1}
           />
-          <StatCard
+          <MetricCard
             label="Mantenimiento"
-            value={maintenance}
-            detail="En revisión técnica"
-            icon={
-              <WrenchIcon size={18} weight="bold" className="text-orange-9" />
-            }
-            index={2}
+            valor={maintenance}
+            detalle="En revisión técnica"
+            dot="bg-amber-8"
+            tono="amber"
+            icon={WrenchIcon}
+            delay={2}
           />
-        </div>
+        </section>
 
         {/* Toolbar */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative">
+        <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative min-w-0">
             <MagnifyingGlassIcon
               size={16}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
@@ -281,7 +275,7 @@ export default function InventarioPage() {
               placeholder="Buscar por nombre o serie..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-2 pl-9 pr-3 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-colors focus:border-accent-8 dark:border-grayscale-5 dark:bg-grayscale-3 sm:w-72"
+              className="campo w-full py-2 pl-9 pr-3 text-sm sm:w-72"
             />
           </div>
           <Button variant="primary" className="text-xs" onClick={openCreate}>
@@ -290,21 +284,21 @@ export default function InventarioPage() {
           </Button>
         </div>
 
-        {/* Table */}
+        {/* Tabla */}
         <DataTable
           columns={columns}
           data={filtered}
           keyExtractor={(e) => e._id}
           emptyState={
             <EmptyState
-              icon={<FilmSlateIcon size={40} weight="duotone" />}
-              title="Sin resultados"
-              description={
+              icon={FilmSlateIcon}
+              titulo="Sin resultados"
+              descripcion={
                 search
                   ? "No se encontraron equipos con esa búsqueda."
                   : "Aún no hay equipos registrados."
               }
-              action={
+              accion={
                 !search && (
                   <Button
                     variant="primary"

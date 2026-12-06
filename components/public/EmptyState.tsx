@@ -18,18 +18,26 @@ export default function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-grayscale-4 bg-grayscale-2 px-6 py-12 text-center dark:border-grayscale-4 dark:bg-grayscale-2",
+        "card flex flex-col items-center justify-center gap-3 px-6 py-14 text-center",
         className,
       )}
     >
-      {icon && <span className="text-grayscale-7">{icon}</span>}
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-grayscale-11">{title}</p>
+      {icon && (
+        <div className="flex size-11 items-center justify-center rounded-xl border border-grayscale-3 bg-grayscale-2 text-grayscale-9">
+          {icon}
+        </div>
+      )}
+      <div className="space-y-1">
+        <p className="text-sm font-semibold tracking-tight text-grayscale-12">
+          {title}
+        </p>
         {description && (
-          <p className="text-xs text-grayscale-9">{description}</p>
+          <p className="mx-auto max-w-sm text-[13px] leading-relaxed text-grayscale-10">
+            {description}
+          </p>
         )}
       </div>
-      {action}
+      {action && <div className="pt-1">{action}</div>}
     </div>
   );
 }

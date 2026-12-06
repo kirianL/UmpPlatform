@@ -9,18 +9,20 @@
 
   --text-tiny: 0.625rem;
 
-  --color-grayscale-1: var(--gray-1);
-  --color-grayscale-2: var(--gray-2);
-  --color-grayscale-3: var(--gray-3);
-  --color-grayscale-4: var(--gray-4);
-  --color-grayscale-5: var(--gray-5);
-  --color-grayscale-6: var(--gray-6);
-  --color-grayscale-7: var(--gray-7);
-  --color-grayscale-8: var(--gray-8);
-  --color-grayscale-9: var(--gray-9);
-  --color-grayscale-10: var(--gray-10);
-  --color-grayscale-11: var(--gray-11);
-  --color-grayscale-12: var(--gray-12);
+  /* Neutro cálido: la interfaz usa la escala "sand" de Radix para que las
+     superficies se lean como papel, no como gris de panel de administración. */
+  --color-grayscale-1: var(--sand-1);
+  --color-grayscale-2: var(--sand-2);
+  --color-grayscale-3: var(--sand-3);
+  --color-grayscale-4: var(--sand-4);
+  --color-grayscale-5: var(--sand-5);
+  --color-grayscale-6: var(--sand-6);
+  --color-grayscale-7: var(--sand-7);
+  --color-grayscale-8: var(--sand-8);
+  --color-grayscale-9: var(--sand-9);
+  --color-grayscale-10: var(--sand-10);
+  --color-grayscale-11: var(--sand-11);
+  --color-grayscale-12: var(--sand-12);
 
   --color-gray-1: var(--gray-1);
   --color-gray-2: var(--gray-2);
@@ -372,4 +374,17 @@
   --color-grass-10: var(--grass-10);
   --color-grass-11: var(--grass-11);
   --color-grass-12: var(--grass-12);
+
+  --color-amber-1: var(--amber-1);
+  --color-amber-2: var(--amber-2);
+  --color-amber-3: var(--amber-3);
+  --color-amber-4: var(--amber-4);
+  --color-amber-5: var(--amber-5);
+  --color-amber-6: var(--amber-6);
+  --color-amber-7: var(--amber-7);
+  --color-amber-8: var(--amber-8);
+  --color-amber-9: var(--amber-9);
+  --color-amber-10: var(--amber-10);
+  --color-amber-11: var(--amber-11);
+  --color-amber-12: var(--amber-12);
 }

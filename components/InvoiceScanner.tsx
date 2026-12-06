@@ -1,16 +1,16 @@
 "use client";
 
 import {
-  CameraIcon,
-  ScanIcon,
   ArrowCounterClockwiseIcon,
-  CheckCircleIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-  StorefrontIcon,
   CalendarIcon,
+  CameraIcon,
+  CheckCircleIcon,
   FileIcon,
   ImageIcon,
+  ScanIcon,
+  SpinnerIcon,
+  StorefrontIcon,
+  WarningCircleIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { useCallback, useRef, useState } from "react";
 import Button from "@/components/public/Button";
@@ -222,7 +222,10 @@ export default function InvoiceScanner({
           data: result,
           image: archiveBlob,
           fileName: fileName
-            ? fileName.replace(/\.[^.]+$/, archiveBlob.type === "application/pdf" ? ".pdf" : ".jpg")
+            ? fileName.replace(
+                /\.[^.]+$/,
+                archiveBlob.type === "application/pdf" ? ".pdf" : ".jpg",
+              )
             : archiveBlob.type === "application/pdf"
               ? "factura.pdf"
               : "factura.jpg",
@@ -276,10 +279,10 @@ export default function InvoiceScanner({
             <button
               type="button"
               onClick={() => cameraRef.current?.click()}
-              className="group flex cursor-pointer items-center gap-3.5 rounded-xl border-2 border-dashed border-grayscale-4 bg-grayscale-2 px-5 py-5 transition-all duration-200 hover:border-accent-8 hover:bg-accent-2 active:scale-[0.98] dark:border-grayscale-5 dark:bg-grayscale-3 dark:hover:border-accent-8 dark:hover:bg-accent-3"
+              className="group flex cursor-pointer items-center gap-3.5 rounded-2xl border border-dashed border-grayscale-5 bg-grayscale-2/70 px-5 py-5 transition-[background-color,border-color,transform] duration-150 ease-[var(--ease-out-soft)] hover:border-grayscale-7 hover:bg-grayscale-2 active:scale-[0.98] dark:border-white/[0.14] dark:bg-[#131312] dark:hover:border-white/[0.24] dark:hover:bg-[#1b1b1a]"
             >
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-3 text-accent-11 transition-transform duration-200 group-hover:scale-110 dark:bg-accent-4">
-                <CameraIcon size={22} weight="duotone" />
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-full border border-grayscale-4 bg-grayscale-1 text-grayscale-12 shadow-2xs transition-transform duration-150 group-hover:scale-105 dark:border-white/[0.12] dark:bg-[#252522]">
+                <CameraIcon size={20} weight="duotone" />
               </div>
               <div className="text-left">
                 <p className="text-sm font-medium text-grayscale-12">
@@ -295,9 +298,9 @@ export default function InvoiceScanner({
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="group flex cursor-pointer items-center gap-3.5 rounded-xl border border-grayscale-3 bg-grayscale-1 px-5 py-4 transition-all duration-200 hover:border-grayscale-5 hover:bg-grayscale-2 active:scale-[0.98] dark:border-grayscale-4 dark:bg-grayscale-2 dark:hover:border-grayscale-5 dark:hover:bg-grayscale-3"
+              className="group flex cursor-pointer items-center gap-3.5 rounded-2xl border border-[var(--card-border)] bg-[var(--card-panel-bg)] px-5 py-4 shadow-[0_1px_2px_rgba(28,22,16,0.03)] transition-[background-color,border-color,transform] duration-150 ease-[var(--ease-out-soft)] hover:border-grayscale-5 hover:bg-grayscale-2/50 active:scale-[0.98] dark:border-white/[0.09] dark:bg-[#1b1b1a] dark:hover:border-white/[0.16] dark:hover:bg-[#222220]"
             >
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-grayscale-3 text-grayscale-10 transition-transform duration-200 group-hover:scale-105 dark:bg-grayscale-4">
+              <div className="icon-tile size-9 shrink-0 transition-transform duration-150 group-hover:scale-105">
                 <FileIcon size={18} weight="duotone" />
               </div>
               <div className="text-left">
@@ -315,15 +318,15 @@ export default function InvoiceScanner({
         {/* Processing */}
         {status === "processing" && (
           <div className="flex flex-col gap-3">
-            <div className="relative overflow-hidden rounded-lg border border-grayscale-4 dark:border-grayscale-5">
+            <div className="relative overflow-hidden rounded-2xl border border-[var(--card-border)] bg-grayscale-2 dark:border-white/[0.1] dark:bg-[#131312]">
               {preview && !isPdf ? (
                 <img
                   src={preview}
                   alt="Factura capturada"
-                  className="max-h-44 w-full object-contain bg-grayscale-2 dark:bg-grayscale-3"
+                  className="max-h-44 w-full bg-grayscale-2 object-contain dark:bg-[#131312]"
                 />
               ) : (
-                <div className="flex h-32 flex-col items-center justify-center gap-2 bg-grayscale-2 dark:bg-grayscale-3">
+                <div className="flex h-32 flex-col items-center justify-center gap-2 bg-grayscale-2 dark:bg-[#131312]">
                   {isPdf ? (
                     <FileIcon
                       size={32}
@@ -344,19 +347,21 @@ export default function InvoiceScanner({
                   )}
                 </div>
               )}
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-grayscale-1/70 backdrop-blur-sm dark:bg-grayscale-2/70">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-grayscale-1/75 backdrop-blur-sm dark:bg-[#181817]/80">
                 <SpinnerIcon
                   size={28}
                   weight="bold"
-                  className="animate-spin text-accent-9"
+                  className="animate-spin text-grayscale-12"
                 />
                 <p className="mt-2 text-sm font-medium text-grayscale-12">
-                  Analizando factura…
+                  Analizando factura...
                 </p>
-                <div className="mt-2 h-1.5 w-36 overflow-hidden rounded-full bg-grayscale-4 dark:bg-grayscale-5">
+                <div className="mt-2 h-1.5 w-36 overflow-hidden rounded-full bg-grayscale-4 dark:bg-white/[0.12]">
                   <div
-                    className="h-full rounded-full bg-accent-9 transition-all duration-300 ease-out"
-                    style={{ width: `${progress}%` }}
+                    className="h-full w-full origin-left rounded-full bg-grayscale-12 transition-transform duration-300 ease-out"
+                    style={{
+                      transform: `scaleX(${Math.max(0, Math.min(100, progress)) / 100})`,
+                    }}
                   />
                 </div>
               </div>
@@ -367,115 +372,121 @@ export default function InvoiceScanner({
         {/* Results */}
         {status === "done" && result && (
           <div className="flex flex-col gap-3">
-            <div className="relative overflow-hidden rounded-lg border border-grayscale-4 dark:border-grayscale-5">
-              {preview && !isPdf ? (
-                <img
-                  src={preview}
-                  alt="Vista previa de factura"
-                  className="max-h-44 w-full object-contain bg-grayscale-2 dark:bg-grayscale-3"
-                />
-              ) : isPdf ? (
-                <div className="flex h-32 flex-col items-center justify-center gap-2 bg-grayscale-2 dark:bg-grayscale-3">
-                  <FileIcon
-                    size={32}
-                    weight="duotone"
-                    className="text-grayscale-8"
+            {(preview && !isPdf) || isPdf ? (
+              <div className="relative overflow-hidden rounded-2xl border border-[var(--card-border)] bg-grayscale-2 dark:border-white/[0.1] dark:bg-[#131312]">
+                {preview && !isPdf ? (
+                  <img
+                    src={preview}
+                    alt="Vista previa de factura"
+                    className="max-h-44 w-full bg-grayscale-2 object-contain dark:bg-[#131312]"
                   />
-                  {fileName && (
-                    <p className="max-w-[200px] truncate text-xs text-grayscale-9">
-                      {fileName}
-                    </p>
-                  )}
-                </div>
-              ) : null}
-            </div>
+                ) : (
+                  <div className="flex h-32 flex-col items-center justify-center gap-2 bg-grayscale-2 dark:bg-[#131312]">
+                    <FileIcon
+                      size={32}
+                      weight="duotone"
+                      className="text-grayscale-8"
+                    />
+                    {fileName && (
+                      <p className="max-w-[200px] truncate text-xs text-grayscale-9">
+                        {fileName}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : null}
 
             {/* Results card */}
-            <div className="rounded-xl border border-grayscale-3 bg-grayscale-1/50 p-5 dark:border-grayscale-4 dark:bg-grayscale-2/30">
-              <div className="mb-4 flex items-center justify-between border-b border-grayscale-3 pb-3 dark:border-grayscale-4">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-green-9 dark:text-green-8">
-                  <CheckCircleIcon size={16} weight="fill" />
-                  Lectura Exitosa
-                </span>
-                <p className="text-[10px] text-grayscale-8 font-medium">
-                  {result.items.length === 1
-                    ? "1 ítem detectado"
-                    : `${result.items.length} ítems detectados`}
-                </p>
-              </div>
-
-              {/* Vendor, Date & Exchange Rate */}
-              {(result.vendor || result.date || result.currency !== "CRC") && (
-                <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  {result.vendor && (
-                    <span className="flex items-center gap-1 text-xs font-medium text-grayscale-11">
-                      <StorefrontIcon
-                        size={12}
-                        weight="bold"
-                        className="text-grayscale-8"
-                      />
-                      {result.vendor}
-                    </span>
-                  )}
-                  {result.date && (
-                    <span className="flex items-center gap-1 text-xs font-medium text-grayscale-11">
-                      <CalendarIcon
-                        size={12}
-                        weight="bold"
-                        className="text-grayscale-8"
-                      />
-                      {result.date}
-                    </span>
-                  )}
-                  {result.currency && result.currency !== "CRC" && (
-                    <span className="flex items-center gap-1 text-[11px] font-bold bg-amber-2 dark:bg-amber-4/30 text-amber-11 px-2.5 py-0.5 rounded border border-amber-5">
-                      {result.currency} @ ₡{result.exchangeRate.toFixed(2)}
-                    </span>
-                  )}
+            <div className="card-shell flex flex-col">
+              <div className="card-panel p-4">
+                <div className="mb-3.5 flex items-center justify-between border-b border-[var(--card-divider)] pb-3">
+                  <span className="badge bg-green-3 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-green-11">
+                    <CheckCircleIcon size={13} weight="fill" />
+                    Lectura Exitosa
+                  </span>
+                  <p className="section-label font-mono uppercase tracking-[0.06em] tabular-nums">
+                    {result.items.length === 1
+                      ? "1 ítem detectado"
+                      : `${result.items.length} ítems detectados`}
+                  </p>
                 </div>
-              )}
 
-              {/* Items list */}
-              <div className="space-y-2.5 max-h-64 overflow-y-auto no-scrollbar">
-                {result.items.map((item, i) => (
-                  <div
-                    key={`${item.description}-${i}`}
-                    className="flex items-center justify-between gap-3 rounded-lg bg-grayscale-2/50 px-3.5 py-2.5 dark:bg-grayscale-3/20"
-                  >
-                    <span className="min-w-0 truncate text-xs text-grayscale-11 dark:text-grayscale-10">
-                      {item.description}
-                    </span>
-                    <div className="shrink-0 text-right flex flex-col">
-                      <span className="text-xs font-semibold text-grayscale-12 dark:text-grayscale-11 font-mono">
-                        {result.currency !== "CRC"
-                          ? formatWithCurrency(item.amount, result.currency)
-                          : formatCurrency(item.amount)}
+                {/* Vendor, Date & Exchange Rate */}
+                {(result.vendor ||
+                  result.date ||
+                  result.currency !== "CRC") && (
+                  <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {result.vendor && (
+                      <span className="flex items-center gap-1.5 text-xs font-medium text-grayscale-11">
+                        <StorefrontIcon
+                          size={13}
+                          weight="bold"
+                          className="text-grayscale-8"
+                        />
+                        {result.vendor}
                       </span>
-                      {result.currency !== "CRC" && (
-                        <span className="text-[10px] text-grayscale-8 font-medium font-mono">
-                          ({formatCurrency(item.convertedAmount)})
-                        </span>
-                      )}
-                    </div>
+                    )}
+                    {result.date && (
+                      <span className="flex items-center gap-1.5 font-mono text-xs font-medium text-grayscale-11">
+                        <CalendarIcon
+                          size={13}
+                          weight="bold"
+                          className="text-grayscale-8"
+                        />
+                        {result.date}
+                      </span>
+                    )}
+                    {result.currency && result.currency !== "CRC" && (
+                      <span className="badge bg-amber-3 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-11">
+                        {result.currency} @ ₡{result.exchangeRate.toFixed(2)}
+                      </span>
+                    )}
                   </div>
-                ))}
+                )}
+
+                {/* Items list */}
+                <div className="no-scrollbar max-h-64 space-y-2 overflow-y-auto">
+                  {result.items.map((item, i) => (
+                    <div
+                      key={`${item.description}-${i}`}
+                      className="surface-soft flex items-center justify-between gap-3 px-3.5 py-2.5"
+                    >
+                      <span className="min-w-0 truncate text-xs text-grayscale-11">
+                        {item.description}
+                      </span>
+                      <div className="flex shrink-0 flex-col text-right">
+                        <span className="num font-mono text-xs font-semibold text-grayscale-12">
+                          {result.currency !== "CRC"
+                            ? formatWithCurrency(item.amount, result.currency)
+                            : formatCurrency(item.amount)}
+                        </span>
+                        {result.currency !== "CRC" && (
+                          <span className="num font-mono text-[10px] font-medium text-grayscale-9">
+                            ({formatCurrency(item.convertedAmount)})
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               {/* Total */}
               {result.total != null && result.items.length > 1 && (
-                <div className="mt-3.5 flex items-center justify-between border-t border-grayscale-3 pt-3.5 dark:border-grayscale-4">
-                  <span className="text-xs font-mono uppercase font-semibold text-grayscale-8">
+                <div className="flex items-center justify-between px-4 py-2.5">
+                  <span className="section-label font-mono uppercase tracking-[0.06em]">
                     Total
                   </span>
-                  <div className="text-right flex flex-col">
-                    <span className="text-sm font-bold text-grayscale-12 dark:text-grayscale-11 font-mono">
+                  <div className="flex flex-col text-right">
+                    <span className="num font-mono text-sm font-bold text-grayscale-12">
                       {result.currency !== "CRC"
                         ? formatWithCurrency(result.total, result.currency)
                         : formatCurrency(result.total)}
                     </span>
                     {result.currency !== "CRC" &&
                       result.convertedTotal != null && (
-                        <span className="text-xs font-semibold text-grayscale-8 font-mono">
+                        <span className="num font-mono text-xs font-semibold text-grayscale-9">
                           ({formatCurrency(result.convertedTotal)})
                         </span>
                       )}
@@ -486,15 +497,15 @@ export default function InvoiceScanner({
 
             {/* Raw text toggle */}
             <details className="group">
-              <summary className="cursor-pointer text-xs font-medium text-grayscale-9 transition-colors hover:text-grayscale-11">
+              <summary className="cursor-pointer text-xs font-medium text-grayscale-9 transition-colors hover:text-grayscale-12">
                 <ScanIcon
                   size={12}
                   weight="bold"
-                  className="mr-1 inline-block"
+                  className="mr-1.5 inline-block"
                 />
                 Ver respuesta de IA
               </summary>
-              <pre className="mt-2 max-h-28 overflow-auto rounded-lg bg-grayscale-2 p-3 text-xs text-grayscale-10 dark:bg-grayscale-3">
+              <pre className="surface-soft mt-2 max-h-28 overflow-auto p-3 font-mono text-xs text-grayscale-10">
                 {result.rawText || "Sin datos"}
               </pre>
             </details>

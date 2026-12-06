@@ -15,6 +15,11 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 
 import { SYSTEM_ACCOUNTS } from "@/components/notes/notes-helpers";
+import Button from "@/components/public/Button";
+import {
+  SegmentedControl,
+  type Segmento,
+} from "@/components/ui/SegmentedControl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/helpers/classname-helper";
@@ -68,7 +73,8 @@ export default function ProjectAccessModal({
   useEffect(() => {
     if (open) {
       setVisibility(
-        currentVisibility || (currentSharedWith?.length ? "selected" : "private"),
+        currentVisibility ||
+          (currentSharedWith?.length ? "selected" : "private"),
       );
       setSelectedEmails(currentSharedWith ?? []);
       setMemberSearch("");
@@ -78,7 +84,10 @@ export default function ProjectAccessModal({
 
   // Unificar usuarios del sistema con usuarios de base de datos
   const allMembers = useMemo(() => {
-    const map = new Map<string, { email: string; name: string; role?: string }>();
+    const map = new Map<
+      string,
+      { email: string; name: string; role?: string }
+    >();
 
     for (const u of SYSTEM_ACCOUNTS) {
       map.set(u.email.toLowerCase(), {
@@ -155,36 +164,35 @@ export default function ProjectAccessModal({
     onOpenChange(nextOpen);
   };
 
-  const MODES: {
-    id: Visibility;
-    label: string;
-    description: string;
-    icon: typeof LockKeyIcon;
-  }[] = [
+  const MODES: Segmento<Visibility>[] = [
     {
       id: "private",
-      label: "Solo creador y administradores",
-      description: "Nadie más del equipo podrá ver este proyecto.",
+      label: "Privado",
       icon: LockKeyIcon,
     },
     {
       id: "all",
       label: "Todo el equipo",
-      description: "Cualquier persona con acceso a la plataforma puede verlo.",
       icon: GlobeSimpleIcon,
     },
     {
       id: "selected",
-      label: "Usuarios específicos",
-      description: "Selecciona individualmente quiénes tienen acceso.",
+      label: "Específicos",
+      count: selectedEmails.length,
       icon: UsersIcon,
     },
   ];
 
+  const MODE_DESCRIPTIONS: Record<Visibility, string> = {
+    private: "Solo el creador y administradores pueden ver este proyecto.",
+    all: "Cualquier persona con acceso a la plataforma puede verlo.",
+    selected: "Selecciona individualmente quiénes tienen acceso.",
+  };
+
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-100 bg-black/60 backdrop-blur-md animate-backdrop" />
+        <Dialog.Backdrop className="fixed inset-0 z-100 bg-black/50 backdrop-blur-md animate-backdrop" />
 
         <div className="fixed inset-0 z-100 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
           <Dialog.Popup
@@ -196,225 +204,196 @@ export default function ProjectAccessModal({
                 }
               }
             }}
-            className="relative my-auto flex w-full max-w-[480px] flex-col rounded-2xl border border-grayscale-4 bg-grayscale-1 dark:border-grayscale-4 dark:bg-grayscale-2 shadow-2xl shadow-black/25 outline-none animate-modal overflow-hidden ring-1 ring-black/5 dark:ring-white/10"
+            className={cn(
+              "relative my-auto flex w-full flex-col overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--card-shell-bg)] shadow-[0_24px_60px_-20px_rgba(28,22,16,0.35)] outline-none animate-modal dark:bg-[#131312] dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.75)]",
+              visibility === "selected" ? "max-w-[640px]" : "max-w-[500px]",
+            )}
           >
-            {/* Header */}
-            <div className="flex items-start justify-between gap-4 p-5 sm:p-6 pb-4 border-b border-grayscale-3 dark:border-grayscale-4">
-              <div className="flex items-start gap-3.5 min-w-0">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-grayscale-4 bg-grayscale-2 dark:bg-grayscale-3 text-grayscale-12 shadow-2xs">
-                  <ShieldCheckIcon size={20} weight="bold" />
+            {/* Panel principal */}
+            <div className="flex flex-col rounded-b-2xl border-b border-[var(--card-divider)] bg-[var(--card-panel-bg)]">
+              {/* Header */}
+              <div className="flex items-start justify-between gap-4 border-b border-[var(--card-divider)] px-5 pt-5 pb-4">
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--card-border)] bg-[var(--card-shell-bg)] text-grayscale-12">
+                    <ShieldCheckIcon size={18} weight="bold" />
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <Dialog.Title className="text-[15px] font-semibold tracking-tight text-grayscale-12">
+                      Acceso al proyecto
+                    </Dialog.Title>
+                    <p className="truncate text-[12px] text-grayscale-9">
+                      {projectTitle}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  <Dialog.Title className="text-sm sm:text-base font-bold text-grayscale-12 tracking-tight">
-                    Acceso al proyecto
-                  </Dialog.Title>
-                  <p className="text-xs text-grayscale-11 truncate max-w-[280px] sm:max-w-[320px]">
-                    {projectTitle}
+
+                <Dialog.Close
+                  aria-label="Cerrar modal"
+                  className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[var(--card-border)] bg-[var(--card-panel-bg)] text-grayscale-10 transition-colors hover:bg-grayscale-2 hover:text-grayscale-12 dark:hover:bg-grayscale-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-grayscale-8"
+                >
+                  <XIcon size={14} weight="bold" />
+                </Dialog.Close>
+              </div>
+
+              {/* Body */}
+              <div className="flex flex-col gap-4 px-5 py-4">
+                {error && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-red-6 bg-red-2 p-3 text-xs text-red-11"
+                  >
+                    {error}
+                  </div>
+                )}
+
+                {/* Visibility Segmented Control */}
+                <div className="flex flex-col gap-2">
+                  <span className="section-label">Nivel de visibilidad</span>
+
+                  <SegmentedControl
+                    items={MODES}
+                    value={visibility}
+                    onChange={setVisibility}
+                    ariaLabel="Nivel de visibilidad"
+                    className="w-fit max-w-full"
+                  />
+
+                  <p className="text-[12px] text-grayscale-9">
+                    {MODE_DESCRIPTIONS[visibility]}
                   </p>
                 </div>
-              </div>
 
-              <Dialog.Close
-                aria-label="Cerrar modal"
-                className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-grayscale-4 bg-grayscale-1 text-grayscale-11 transition-all hover:bg-grayscale-3 hover:text-grayscale-12 hover:border-grayscale-5 active:scale-[0.96] dark:bg-grayscale-3 dark:hover:bg-grayscale-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-8"
-              >
-                <XIcon size={14} weight="bold" />
-              </Dialog.Close>
-            </div>
-
-            {/* Body */}
-            <div className="flex flex-col gap-4 p-5 sm:p-6 overflow-y-auto max-h-[calc(90vh-140px)]">
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-red-6 bg-red-2 p-3 text-xs text-red-11"
-                >
-                  {error}
-                </div>
-              )}
-
-              {/* Modes Selection Group */}
-              <div className="flex flex-col gap-1.5">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-grayscale-10">
-                  Nivel de visibilidad
-                </span>
-
-                <div className="rounded-xl border border-grayscale-4 bg-grayscale-1 dark:border-grayscale-4 dark:bg-grayscale-2 divide-y divide-grayscale-3 dark:divide-grayscale-4 overflow-hidden shadow-2xs">
-                  {MODES.map((mode) => {
-                    const Icon = mode.icon;
-                    const isSelected = visibility === mode.id;
-
-                    return (
-                      <button
-                        key={mode.id}
-                        type="button"
-                        onClick={() => setVisibility(mode.id)}
-                        className={cn(
-                          "w-full flex items-center gap-3.5 p-3.5 text-left transition-colors cursor-pointer outline-none focus-visible:bg-grayscale-2",
-                          isSelected
-                            ? "bg-accent-2/30 dark:bg-accent-3/20"
-                            : "hover:bg-grayscale-2/60 dark:hover:bg-grayscale-3/40",
-                        )}
-                      >
-                        <div
-                          className={cn(
-                            "flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors",
-                            isSelected
-                              ? "border-accent-6 bg-accent-3 text-accent-11 dark:border-accent-7 dark:bg-accent-4"
-                              : "border-grayscale-4 bg-grayscale-2 text-grayscale-11 dark:bg-grayscale-3",
-                          )}
+                {/* Specific Users Selector */}
+                {visibility === "selected" && (
+                  <div className="flex flex-col gap-2.5 border-t border-[var(--card-divider)] pt-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="section-label">
+                        Miembros con acceso ({selectedEmails.length})
+                      </span>
+                      <div className="flex items-center gap-2 text-[11.5px]">
+                        <button
+                          type="button"
+                          onClick={selectAll}
+                          className="cursor-pointer font-medium text-grayscale-10 transition-colors hover:text-grayscale-12"
                         >
-                          <Icon size={17} weight={isSelected ? "bold" : "regular"} />
-                        </div>
-
-                        <div className="flex flex-1 flex-col gap-0.5 min-w-0 pr-2">
-                          <p className="text-xs font-semibold text-grayscale-12 leading-snug">
-                            {mode.label}
-                          </p>
-                          <p className="text-[11px] text-grayscale-11 leading-normal text-pretty">
-                            {mode.description}
-                          </p>
-                        </div>
-
-                        {/* Custom Modern Radio */}
-                        <div
-                          className={cn(
-                            "flex size-4.5 shrink-0 items-center justify-center rounded-full border transition-all",
-                            isSelected
-                              ? "border-accent-9 bg-accent-9 shadow-2xs"
-                              : "border-grayscale-5 bg-transparent dark:border-grayscale-6",
-                          )}
+                          Seleccionar todos
+                        </button>
+                        <span className="text-grayscale-6" aria-hidden>
+                          |
+                        </span>
+                        <button
+                          type="button"
+                          onClick={deselectAll}
+                          className="cursor-pointer font-medium text-grayscale-10 transition-colors hover:text-grayscale-12"
                         >
-                          {isSelected && (
-                            <div className="size-1.5 rounded-full bg-white" />
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Specific Users Selector */}
-              {visibility === "selected" && (
-                <div className="flex flex-col gap-2.5 pt-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-grayscale-10">
-                      Miembros con acceso ({selectedEmails.length})
-                    </span>
-                    <div className="flex items-center gap-2 text-xs">
-                      <button
-                        type="button"
-                        onClick={selectAll}
-                        className="text-[11px] font-semibold text-grayscale-11 hover:text-grayscale-12 cursor-pointer transition-colors"
-                      >
-                        Seleccionar todos
-                      </button>
-                      <span className="text-grayscale-6 text-[10px]">·</span>
-                      <button
-                        type="button"
-                        onClick={deselectAll}
-                        className="text-[11px] font-semibold text-grayscale-11 hover:text-grayscale-12 cursor-pointer transition-colors"
-                      >
-                        Limpiar
-                      </button>
+                          Limpiar
+                        </button>
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Search Bar */}
-                  <div className="relative flex items-center">
-                    <MagnifyingGlassIcon
-                      size={14}
-                      className="absolute left-3 text-grayscale-10 pointer-events-none"
-                    />
-                    <input
-                      type="text"
-                      value={memberSearch}
-                      onChange={(e) => setMemberSearch(e.target.value)}
-                      placeholder="Buscar por nombre o correo..."
-                      className="h-9 w-full rounded-xl border border-grayscale-4 bg-grayscale-2/60 pl-8.5 pr-8 text-xs text-grayscale-12 placeholder:text-grayscale-9 outline-none transition-colors focus:border-accent-8 focus:bg-grayscale-1 dark:bg-grayscale-3/60 dark:focus:bg-grayscale-2"
-                    />
-                    {memberSearch && (
-                      <button
-                        type="button"
-                        onClick={() => setMemberSearch("")}
-                        className="absolute right-2.5 flex size-4 items-center justify-center rounded-full text-grayscale-10 hover:text-grayscale-12"
-                      >
-                        <XIcon size={12} weight="bold" />
-                      </button>
-                    )}
-                  </div>
+                    {/* Search Bar */}
+                    <div className="relative flex items-center">
+                      <MagnifyingGlassIcon
+                        size={14}
+                        aria-hidden
+                        className="pointer-events-none absolute left-3 text-grayscale-9"
+                      />
+                      <input
+                        type="text"
+                        value={memberSearch}
+                        onChange={(e) => setMemberSearch(e.target.value)}
+                        placeholder="Buscar por nombre o correo..."
+                        className="campo h-[36px] w-full pl-9 pr-8 text-[12.5px] outline-none"
+                      />
+                      {memberSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setMemberSearch("")}
+                          aria-label="Limpiar búsqueda"
+                          className="absolute right-2.5 flex size-5 cursor-pointer items-center justify-center rounded-md text-grayscale-9 transition-colors hover:bg-grayscale-2 hover:text-grayscale-12 dark:hover:bg-grayscale-3"
+                        >
+                          <XIcon size={12} weight="bold" />
+                        </button>
+                      )}
+                    </div>
 
-                  {/* Member List */}
-                  <div className="max-h-52 overflow-y-auto rounded-xl border border-grayscale-4 bg-grayscale-1 dark:border-grayscale-4 dark:bg-grayscale-2 divide-y divide-grayscale-3/70 dark:divide-grayscale-4/70 shadow-2xs">
+                    {/* Member Grid */}
                     {filteredMembers.length === 0 ? (
-                      <div className="py-6 text-center text-xs text-grayscale-10">
+                      <div className="rounded-xl border border-[var(--card-border)] bg-[var(--card-shell-bg)] py-6 text-center text-[12.5px] text-grayscale-9">
                         No se encontraron miembros con ese término.
                       </div>
                     ) : (
-                      filteredMembers.map((member) => {
-                        const checked = selectedEmails.includes(member.email);
-                        const initials = getInitials(member.name, member.email);
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {filteredMembers.map((member) => {
+                          const checked = selectedEmails.includes(member.email);
+                          const initials = getInitials(
+                            member.name,
+                            member.email,
+                          );
 
-                        return (
-                          <button
-                            key={member.email}
-                            type="button"
-                            onClick={() => toggleEmail(member.email)}
-                            className={cn(
-                              "w-full flex items-center gap-3 px-3 py-2 text-left transition-colors cursor-pointer outline-none",
-                              checked
-                                ? "bg-accent-2/20 dark:bg-accent-3/15"
-                                : "hover:bg-grayscale-2/60 dark:hover:bg-grayscale-3/40",
-                            )}
-                          >
-                            {/* Avatar with Initials */}
-                            <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-grayscale-4 bg-grayscale-3 font-mono text-[10px] font-bold text-grayscale-12 dark:bg-grayscale-4">
-                              {initials}
-                            </div>
-
-                            <div className="flex flex-1 flex-col min-w-0 pr-2">
-                              <div className="flex items-center gap-1.5 truncate">
-                                <span className="truncate text-xs font-semibold text-grayscale-12">
-                                  {member.name}
-                                </span>
-                                {member.role && (
-                                  <span className="font-mono text-[9px] uppercase px-1.5 py-0.2 rounded bg-grayscale-3 text-grayscale-11 border border-grayscale-4 shrink-0">
-                                    {member.role}
-                                  </span>
-                                )}
-                              </div>
-                              <span className="truncate font-mono text-[10px] text-grayscale-10">
-                                {member.email}
-                              </span>
-                            </div>
-
-                            {/* Checkbox */}
-                            <div
+                          return (
+                            <button
+                              key={member.email}
+                              type="button"
+                              onClick={() => toggleEmail(member.email)}
                               className={cn(
-                                "flex size-4.5 shrink-0 items-center justify-center rounded-md border transition-all active:scale-[0.96]",
+                                "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors outline-none",
                                 checked
-                                  ? "border-accent-9 bg-accent-9 text-white shadow-2xs"
-                                  : "border-grayscale-5 bg-grayscale-1 dark:border-grayscale-6 dark:bg-grayscale-3",
+                                  ? "border-accent-7 bg-accent-2/35 dark:border-accent-7/80 dark:bg-accent-3/20"
+                                  : "border-[var(--card-border)] bg-[var(--card-panel-bg)] hover:border-grayscale-5 hover:bg-grayscale-2/60 dark:hover:bg-grayscale-3/40",
                               )}
                             >
-                              {checked && <CheckIcon size={12} weight="bold" />}
-                            </div>
-                          </button>
-                        );
-                      })
+                              <div
+                                className={cn(
+                                  "flex size-7 shrink-0 items-center justify-center rounded-md border font-mono text-[10px] font-semibold transition-colors",
+                                  checked
+                                    ? "border-accent-6 bg-accent-3 text-accent-11 dark:border-accent-7 dark:bg-accent-4"
+                                    : "border-[var(--card-border)] bg-[var(--card-shell-bg)] text-grayscale-11",
+                                )}
+                              >
+                                {initials}
+                              </div>
+
+                              <div className="flex min-w-0 flex-1 flex-col">
+                                <span className="truncate text-[12.5px] font-medium leading-snug text-grayscale-12">
+                                  {member.name}
+                                </span>
+                                <span className="truncate text-[11px] leading-snug text-grayscale-9">
+                                  {member.email}
+                                </span>
+                              </div>
+
+                              <div
+                                className={cn(
+                                  "flex size-4 shrink-0 items-center justify-center rounded-md border transition-colors",
+                                  checked
+                                    ? "border-accent-9 bg-accent-9 text-white"
+                                    : "border-grayscale-5 bg-[var(--card-panel-bg)] dark:border-grayscale-6",
+                                )}
+                              >
+                                {checked && (
+                                  <CheckIcon size={11} weight="bold" />
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
                     )}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between gap-3 p-4 sm:p-5 border-t border-grayscale-3 dark:border-grayscale-4 bg-grayscale-2/30 dark:bg-grayscale-3/20">
-              <div className="flex items-center gap-1.5 font-mono text-[11px] text-grayscale-11 truncate pr-2">
+            <div className="flex items-center justify-between gap-3 px-5 py-3.5">
+              <div className="flex min-w-0 items-center gap-1.5 pr-2 text-[12px] text-grayscale-9">
                 {visibility === "all" ? (
                   <>
-                    <GlobeSimpleIcon size={13} className="shrink-0 text-grayscale-11" />
+                    <GlobeSimpleIcon
+                      size={13}
+                      className="shrink-0 text-grayscale-9"
+                    />
                     <span className="truncate">Visible para el equipo</span>
                   </>
                 ) : visibility === "selected" ? (
@@ -427,30 +406,35 @@ export default function ProjectAccessModal({
                   </>
                 ) : (
                   <>
-                    <LockKeyIcon size={13} className="shrink-0 text-grayscale-10" />
+                    <LockKeyIcon
+                      size={13}
+                      className="shrink-0 text-grayscale-9"
+                    />
                     <span className="truncate">Solo administradores</span>
                   </>
                 )}
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <button
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
                   type="button"
+                  variant="secondary"
                   onClick={() => onOpenChange(false)}
                   disabled={saving}
-                  className="h-8.5 px-3.5 cursor-pointer rounded-lg text-xs font-semibold text-grayscale-11 hover:text-grayscale-12 hover:bg-grayscale-3 transition-colors active:scale-[0.96] disabled:opacity-50"
                 >
                   Cancelar
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="primary"
                   onClick={handleSave}
                   disabled={saving}
-                  className="flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg bg-grayscale-12 px-4 text-xs font-semibold text-grayscale-1 shadow-2xs transition-all hover:opacity-90 active:scale-[0.96] disabled:opacity-50 dark:bg-grayscale-12 dark:text-grayscale-1"
                 >
-                  {saving && <SpinnerGapIcon size={14} className="animate-spin" />}
+                  {saving && (
+                    <SpinnerGapIcon size={14} className="animate-spin" />
+                  )}
                   <span>Guardar cambios</span>
-                </button>
+                </Button>
               </div>
             </div>
           </Dialog.Popup>

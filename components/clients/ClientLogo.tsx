@@ -32,6 +32,7 @@ export default function ClientLogo({
   const [imgError, setImgError] = useState(false);
 
   // Reset error state when logoUrl changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: se reinicia el error de carga cuando cambia la URL del logo
   useEffect(() => {
     setImgError(false);
   }, [logoUrl]);
@@ -59,7 +60,7 @@ export default function ClientLogo({
   if (logoUrl && !imgError) {
     return (
       <div
-        className={`relative flex items-center justify-center shrink-0 overflow-hidden rounded-lg border border-grayscale-4 bg-white shadow-xs dark:border-grayscale-5 dark:bg-grayscale-2 ${currentSizeClass} ${className}`}
+        className={`relative flex items-center justify-center shrink-0 overflow-hidden rounded-xl border border-grayscale-4 bg-grayscale-1 shadow-2xs dark:border-grayscale-4 dark:bg-grayscale-2 ${currentSizeClass} ${className}`}
       >
         <img
           src={logoUrl}
@@ -73,7 +74,7 @@ export default function ClientLogo({
 
   return (
     <div
-      className={`relative flex items-center justify-center shrink-0 font-mono font-bold uppercase rounded-lg border border-grayscale-4 bg-grayscale-3 text-grayscale-12 shadow-xs dark:border-grayscale-5 dark:bg-grayscale-3 dark:text-grayscale-12 ${currentSizeClass} ${className}`}
+      className={`relative flex items-center justify-center shrink-0 font-mono font-bold uppercase rounded-xl border border-grayscale-4 bg-grayscale-3 text-grayscale-12 shadow-2xs dark:border-grayscale-4 dark:bg-grayscale-3 dark:text-grayscale-12 ${currentSizeClass} ${className}`}
       title={company || name || "Cliente"}
     >
       {initials ? (

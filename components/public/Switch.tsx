@@ -9,7 +9,7 @@ const Root = ({
 }: React.ComponentProps<typeof BaseSwitch.Root>) => (
   <BaseSwitch.Root
     className={cn(
-      "relative flex h-4 w-7 cursor-pointer rounded-full border border-grayscale-6 data-[checked]:border-accent-10 bg-grayscale-5 p-px transition-[background-color,opacity] duration-150 data-[checked]:bg-accent-9 dark:border-grayscale-5 dark:bg-grayscale-4 dark:data-[checked]:bg-accent-9",
+      "relative flex h-4 w-7 cursor-pointer rounded-full border border-grayscale-6 bg-grayscale-5 p-px transition-[background-color,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-[checked]:border-accent-10 data-[checked]:bg-accent-9 dark:border-grayscale-5 dark:bg-grayscale-4 dark:data-[checked]:bg-accent-9",
       className,
     )}
     {...props}
@@ -22,7 +22,7 @@ const Thumb = ({
 }: React.ComponentProps<typeof BaseSwitch.Thumb>) => (
   <BaseSwitch.Thumb
     className={cn(
-      "aspect-square h-full rounded-full bg-grayscale-1 data-[checked]:bg-accent-4 dark:data-[checked]:bg-accent-12 shadow-sm transition-transform duration-150 data-[checked]:translate-x-3 dark:bg-grayscale-10",
+      "aspect-square h-full rounded-full bg-grayscale-1 shadow-sm transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-[checked]:translate-x-3 data-[checked]:bg-accent-4 dark:bg-grayscale-10 dark:data-[checked]:bg-accent-12",
       className,
     )}
     {...props}

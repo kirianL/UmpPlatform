@@ -2,6 +2,7 @@
 
 import {
   AddressBookIcon,
+  ArrowRightIcon,
   CalendarDotsIcon,
   CheckSquareOffsetIcon,
   CurrencyDollarIcon,
@@ -11,14 +12,14 @@ import {
   TrendUpIcon,
   UsersIcon,
 } from "@phosphor-icons/react/dist/ssr";
+import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import Badge from "@/components/public/Badge";
-import Button from "@/components/public/Button";
 import PageContainer from "@/components/public/PageContainer";
-import StatCard from "@/components/public/StatCard";
-import { EVENT_TYPE_LABELS } from "@/lib/mock-data";
-import { useMutation, useQuery } from "convex/react";
+import { MetricCard } from "@/components/ui/MetricCard";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { api } from "@/convex/_generated/api";
+import { EVENT_TYPE_LABELS } from "@/lib/mock-data";
 
 function formatCurrency(n: number): string {
   return new Intl.NumberFormat("es-CR", {
@@ -78,19 +79,15 @@ export default function DashboardPage() {
 
   return (
     <PageContainer>
-      <div className="flex flex-col gap-8">
-        {/* Header */}
-        <div className="flex flex-col gap-1">
-          <h1 className="font-mono text-xl font-bold uppercase text-grayscale-12">
-            Dashboard
-          </h1>
-          <p className="text-sm text-grayscale-10">
-            Resumen general de UmpPlatform
-          </p>
-        </div>
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Panel general"
+          titulo="Dashboard"
+          descripcion="Resumen general de UmpPlatform"
+        />
 
-        {/* Quick Links */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {/* Accesos rápidos */}
+        <section className="stagger grid grid-cols-2 gap-3.5 sm:grid-cols-4">
           {[
             { href: "/aliados", label: "Aliados", Icon: HandshakeIcon },
             { href: "/tareas", label: "Tareas", Icon: CheckSquareOffsetIcon },
@@ -108,136 +105,159 @@ export default function DashboardPage() {
             <Link
               key={href}
               href={href}
-              className="small-shadow flex flex-col items-center gap-2 rounded-lg border border-grayscale-3 bg-grayscale-1 p-4 text-grayscale-10 transition-all duration-200 hover:border-accent-6 hover:bg-accent-2 hover:text-accent-11 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] transform-gpu dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:border-accent-6 dark:hover:bg-accent-3"
+              className="card card-hover group flex items-center gap-2.5 px-3 py-2.5"
             >
-              <Icon size={22} weight="duotone" />
-              <span className="text-xs font-mono font-medium uppercase">
+              <span className="icon-tile size-8 shrink-0 transition-colors group-hover:bg-grayscale-3">
+                <Icon size={16} weight="duotone" />
+              </span>
+              <span className="truncate font-mono text-[11.5px] font-medium uppercase tracking-[0.04em] text-grayscale-11 transition-colors group-hover:text-grayscale-12">
                 {label}
               </span>
             </Link>
           ))}
-        </div>
+        </section>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
+        {/* Métricas clave */}
+        <section className="stagger grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <MetricCard
             label="Personal Activo"
-            value={activeEmployees}
-            detail={`${employees.length} total`}
-            icon={<UsersIcon size={18} weight="fill" />}
-            index={0}
+            valor={activeEmployees}
+            detalle={`${employees.length} total`}
+            dot="bg-grayscale-8"
+            icon={UsersIcon}
+            delay={0}
           />
-          <StatCard
+          <MetricCard
             label="Ingresos"
-            value={formatCurrency(totalIncome)}
-            detail="Este periodo"
-            icon={<TrendUpIcon size={18} weight="bold" />}
-            index={1}
+            valor={totalIncome}
+            unidad="CRC"
+            detalle="Este periodo"
+            dot="bg-blue-8"
+            tono="blue"
+            icon={TrendUpIcon}
+            delay={1}
           />
-          <StatCard
+          <MetricCard
             label="Egresos"
-            value={formatCurrency(totalExpenses)}
-            detail="Gastos totales"
-            icon={<CurrencyDollarIcon size={18} weight="fill" />}
-            index={2}
+            valor={totalExpenses}
+            unidad="CRC"
+            detalle="Gastos totales"
+            dot="bg-amber-8"
+            tono="amber"
+            icon={CurrencyDollarIcon}
+            delay={2}
           />
-          <StatCard
+          <MetricCard
             label="Equipo Disponible"
-            value={`${availableEquipment}/${equipment.length}`}
-            detail="Unidades"
-            icon={<FilmSlateIcon size={18} weight="fill" />}
-            index={3}
+            valor={availableEquipment}
+            unidad={`/ ${equipment.length}`}
+            detalle="Unidades"
+            dot="bg-grayscale-8"
+            icon={FilmSlateIcon}
+            delay={3}
           />
-        </div>
+        </section>
 
-        {/* Two-column layout */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Recent Transactions */}
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-mono text-xs font-semibold uppercase text-grayscale-10">
+        {/* Cuerpo asimétrico: actividad + agenda */}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1.1fr)]">
+          {/* Movimientos recientes */}
+          <section className="flex min-w-0 flex-col gap-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="section-label font-mono uppercase tracking-[0.06em]">
                 Movimientos Recientes
               </h2>
               <Link
                 href="/finanzas"
-                className="text-xs text-accent-9 transition-colors hover:text-accent-11"
+                className="group inline-flex items-center gap-1 font-mono text-[11.5px] font-medium text-grayscale-10 transition-colors hover:text-grayscale-12"
               >
-                Ver todo →
+                <span>Ver todo</span>
+                <ArrowRightIcon
+                  size={11}
+                  className="transition-transform duration-150 ease-[var(--ease-out-soft)] group-hover:translate-x-0.5"
+                />
               </Link>
             </div>
-            <div className="flex flex-col rounded-xl border border-grayscale-3 bg-grayscale-2 divide-y divide-grayscale-3 dark:divide-grayscale-3 min-h-[100px]">
-              {recentTransactions.map((t) => (
-                <div
-                  key={t._id}
-                  className="flex items-center justify-between px-4 py-3 transition-colors duration-150 hover:bg-grayscale-3/50 dark:hover:bg-grayscale-3/40"
-                >
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <p className="text-sm text-grayscale-11 whitespace-normal wrap-break-word">
-                      {t.concept}
-                    </p>
-                    <p className="text-xs text-grayscale-9">
-                      {formatDate(t.date)}
-                    </p>
-                  </div>
-                  <span
-                    className={`text-sm font-medium whitespace-nowrap ml-3 ${
-                      t.type === "income" ? "text-green-11" : "text-red-11"
-                    }`}
+            <div className="card-shell">
+              <div className="card-panel flex min-h-[100px] flex-col divide-y divide-grayscale-3/70">
+                {recentTransactions.map((t) => (
+                  <div
+                    key={t._id}
+                    className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-grayscale-2/60"
                   >
-                    {t.type === "income" ? "+" : "-"}
-                    {formatCurrency(t.amount)}
-                  </span>
-                </div>
-              ))}
-              {recentTransactions.length === 0 && (
-                <div className="p-8 text-center text-xs font-mono uppercase text-grayscale-8">
-                  Sin movimientos
-                </div>
-              )}
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <p className="text-sm text-grayscale-11 whitespace-normal wrap-break-word">
+                        {t.concept}
+                      </p>
+                      <p className="text-xs text-grayscale-9">
+                        {formatDate(t.date)}
+                      </p>
+                    </div>
+                    <span
+                      className={`ml-3 whitespace-nowrap font-mono text-sm font-medium ${
+                        t.type === "income" ? "text-green-11" : "text-red-11"
+                      }`}
+                    >
+                      {t.type === "income" ? "+" : "-"}
+                      {formatCurrency(t.amount)}
+                    </span>
+                  </div>
+                ))}
+                {recentTransactions.length === 0 && (
+                  <div className="p-8 text-center text-xs font-mono uppercase text-grayscale-8">
+                    Sin movimientos
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          </section>
 
-          {/* Upcoming Events */}
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-mono text-xs font-semibold uppercase text-grayscale-10">
+          {/* Próximos eventos */}
+          <aside className="flex min-w-0 flex-col gap-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="section-label font-mono uppercase tracking-[0.06em]">
                 Próximos Eventos
               </h2>
               <Link
                 href="/calendario"
-                className="text-xs text-accent-9 transition-colors hover:text-accent-11"
+                className="group inline-flex items-center gap-1 font-mono text-[11.5px] font-medium text-grayscale-10 transition-colors hover:text-grayscale-12"
               >
-                Ver todo →
+                <span>Ver todo</span>
+                <ArrowRightIcon
+                  size={11}
+                  className="transition-transform duration-150 ease-[var(--ease-out-soft)] group-hover:translate-x-0.5"
+                />
               </Link>
             </div>
-            <div className="flex flex-col rounded-xl border border-grayscale-3 bg-grayscale-2 divide-y divide-grayscale-3 dark:divide-grayscale-3 min-h-[100px]">
-              {upcomingEvents.map((ev) => (
-                <div
-                  key={ev._id}
-                  className="flex items-center justify-between px-4 py-3 transition-colors duration-150 hover:bg-grayscale-3/50 dark:hover:bg-grayscale-3/40"
-                >
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <p className="text-sm text-grayscale-11 truncate">
-                      {ev.title}
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <p className="text-xs text-grayscale-9">
-                        {formatDate(ev.date)} · {ev.time}
+            <div className="card-shell">
+              <div className="card-panel flex min-h-[100px] flex-col divide-y divide-grayscale-3/70">
+                {upcomingEvents.map((ev) => (
+                  <div
+                    key={ev._id}
+                    className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-150 hover:bg-grayscale-2/60"
+                  >
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <p className="truncate text-sm text-grayscale-11">
+                        {ev.title}
                       </p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-xs text-grayscale-9">
+                          {formatDate(ev.date)} / {ev.time}
+                        </p>
+                      </div>
                     </div>
+                    <Badge variant="accent">
+                      {EVENT_TYPE_LABELS[ev.type] || ev.type}
+                    </Badge>
                   </div>
-                  <Badge variant="accent">
-                    {EVENT_TYPE_LABELS[ev.type] || ev.type}
-                  </Badge>
-                </div>
-              ))}
-              {upcomingEvents.length === 0 && (
-                <div className="p-8 text-center text-xs font-mono uppercase text-grayscale-8">
-                  Sin eventos próximos
-                </div>
-              )}
+                ))}
+                {upcomingEvents.length === 0 && (
+                  <div className="p-8 text-center text-xs font-mono uppercase text-grayscale-8">
+                    Sin eventos próximos
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          </aside>
         </div>
       </div>
     </PageContainer>

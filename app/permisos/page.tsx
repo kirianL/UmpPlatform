@@ -1,7 +1,5 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
 import {
   AddressBookIcon,
   CalendarDotsIcon,
@@ -24,18 +22,22 @@ import {
   UsersIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react/dist/ssr";
-import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import { useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
-import PageContainer from "@/components/public/PageContainer";
-import Modal from "@/components/public/Modal";
+import Badge from "@/components/public/Badge";
+import Button from "@/components/public/Button";
 import ConfirmModal from "@/components/public/ConfirmModal";
 import Input from "@/components/public/Input";
-import Button from "@/components/public/Button";
+import Modal from "@/components/public/Modal";
+import PageContainer from "@/components/public/PageContainer";
 import Select from "@/components/public/Select";
-import Badge from "@/components/public/Badge";
-import Tabs from "@/components/public/Tabs";
 import { Switch } from "@/components/public/Switch";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { SlotNumber } from "@/components/ui/SlotNumber";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { cn } from "@/helpers/classname-helper";
 
 interface RouteOption {
@@ -43,7 +45,11 @@ interface RouteOption {
   name: string;
   category: "Operación" | "Comercial" | "General";
   description: string;
-  Icon: React.ComponentType<{ size?: number; className?: string; weight?: any }>;
+  Icon: React.ComponentType<{
+    size?: number;
+    className?: string;
+    weight?: any;
+  }>;
 }
 
 const AVAILABLE_ROUTES: RouteOption[] = [
@@ -51,35 +57,40 @@ const AVAILABLE_ROUTES: RouteOption[] = [
     href: "/",
     name: "Dashboard",
     category: "General",
-    description: "Métricas principales, estadísticas consolidadas y actividad reciente.",
+    description:
+      "Métricas principales, estadísticas consolidadas y actividad reciente.",
     Icon: SquaresFourIcon,
   },
   {
     href: "/tareas",
     name: "Tareas",
     category: "Operación",
-    description: "Tablero de asignaciones, checklists, subtareas y entregables.",
+    description:
+      "Tablero de asignaciones, checklists, subtareas y entregables.",
     Icon: CheckSquareOffsetIcon,
   },
   {
     href: "/notas",
     name: "Proyectos",
     category: "Operación",
-    description: "Kanban por proyecto, notas de producción y archivos compartidos.",
+    description:
+      "Kanban por proyecto, notas de producción y archivos compartidos.",
     Icon: FoldersIcon,
   },
   {
     href: "/personal",
     name: "Personal",
     category: "Operación",
-    description: "Directorio de colaboradores, equipo técnico, elenco y tarifas.",
+    description:
+      "Directorio de colaboradores, equipo técnico, elenco y tarifas.",
     Icon: UsersIcon,
   },
   {
     href: "/guiones",
     name: "Guiones",
     category: "Operación",
-    description: "Librería de guiones, control de versiones y estado de lectura.",
+    description:
+      "Librería de guiones, control de versiones y estado de lectura.",
     Icon: ScrollIcon,
   },
   {
@@ -114,14 +125,16 @@ const AVAILABLE_ROUTES: RouteOption[] = [
     href: "/clientes",
     name: "Clientes",
     category: "Comercial",
-    description: "Fichas de clientes, historial de cobros y servicios contratados.",
+    description:
+      "Fichas de clientes, historial de cobros y servicios contratados.",
     Icon: AddressBookIcon,
   },
   {
     href: "/aliados",
     name: "Aliados",
     category: "Comercial",
-    description: "Alianzas estratégicas, descuentos y beneficios del ecosistema.",
+    description:
+      "Alianzas estratégicas, descuentos y beneficios del ecosistema.",
     Icon: HandshakeIcon,
   },
   {
@@ -172,7 +185,7 @@ export default function PermisosPage() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState<Id<"users"> | null>(
-    null
+    null,
   );
 
   // Forms
@@ -214,14 +227,16 @@ export default function PermisosPage() {
       {
         id: "staff",
         name: "Equipo de producción",
-        description: "Miembros del equipo técnico, roles, contactos y salarios.",
+        description:
+          "Miembros del equipo técnico, roles, contactos y salarios.",
         count: employees.length,
         Icon: UsersIcon,
       },
       {
         id: "actors",
         name: "Elenco y personajes",
-        description: "Actores del elenco, personajes asignados, tallas y redes.",
+        description:
+          "Actores del elenco, personajes asignados, tallas y redes.",
         count: actors.length,
         Icon: UserCheckIcon,
       },
@@ -242,7 +257,8 @@ export default function PermisosPage() {
       {
         id: "contacts",
         name: "Contactos potenciales",
-        description: "Contactos de la industria, marcas y agencias en seguimiento.",
+        description:
+          "Contactos de la industria, marcas y agencias en seguimiento.",
         count: potentialContacts.length,
         Icon: AddressBookIcon,
       },
@@ -253,7 +269,7 @@ export default function PermisosPage() {
       castingLeads.length,
       potentialCollaborators.length,
       potentialContacts.length,
-    ]
+    ],
   );
 
   const activePersonalTabs = useMemo<string[]>(() => {
@@ -317,8 +333,32 @@ export default function PermisosPage() {
     return AVAILABLE_ROUTES.filter((r) => r.category === selectedCategory);
   }, [selectedCategory]);
 
+  const categoryItems = useMemo(
+    () => [
+      { id: "all", label: "Todos", count: AVAILABLE_ROUTES.length },
+      {
+        id: "Operación",
+        label: "Operación",
+        count: AVAILABLE_ROUTES.filter((r) => r.category === "Operación")
+          .length,
+      },
+      {
+        id: "Comercial",
+        label: "Comercial",
+        count: AVAILABLE_ROUTES.filter((r) => r.category === "Comercial")
+          .length,
+      },
+      {
+        id: "General",
+        label: "General",
+        count: AVAILABLE_ROUTES.filter((r) => r.category === "General").length,
+      },
+    ],
+    [],
+  );
+
   const accessPercent = Math.round(
-    (activeRoutes.length / AVAILABLE_ROUTES.length) * 100
+    (activeRoutes.length / AVAILABLE_ROUTES.length) * 100,
   );
 
   async function handleToggleRoute(href: string) {
@@ -337,7 +377,7 @@ export default function PermisosPage() {
       setSaveStatus("Guardado");
       setTimeout(() => setSaveStatus(null), 2000);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      alert(`Error: ${err.message}`);
     }
   }
 
@@ -352,7 +392,7 @@ export default function PermisosPage() {
       setSaveStatus("Acceso total");
       setTimeout(() => setSaveStatus(null), 2000);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      alert(`Error: ${err.message}`);
     }
   }
 
@@ -367,7 +407,7 @@ export default function PermisosPage() {
       setSaveStatus("Accesos removidos");
       setTimeout(() => setSaveStatus(null), 2000);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      alert(`Error: ${err.message}`);
     }
   }
 
@@ -383,7 +423,7 @@ export default function PermisosPage() {
       setSaveStatus("Rol actualizado");
       setTimeout(() => setSaveStatus(null), 2000);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      alert(`Error: ${err.message}`);
     }
   }
 
@@ -403,7 +443,7 @@ export default function PermisosPage() {
       setSaveStatus("Guardado");
       setTimeout(() => setSaveStatus(null), 2000);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      alert(`Error: ${err.message}`);
     }
   }
 
@@ -413,18 +453,12 @@ export default function PermisosPage() {
       await updatePermissionsMutation({
         userId: activeUser._id as Id<"users">,
         allowedRoutes: activeRoutes,
-        personalTabs: [
-          "staff",
-          "actors",
-          "leads",
-          "collaborators",
-          "contacts",
-        ],
+        personalTabs: ["staff", "actors", "leads", "collaborators", "contacts"],
       });
       setSaveStatus("Secciones habilitadas");
       setTimeout(() => setSaveStatus(null), 2000);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      alert(`Error: ${err.message}`);
     }
   }
 
@@ -439,7 +473,7 @@ export default function PermisosPage() {
       setSaveStatus("Secciones removidas");
       setTimeout(() => setSaveStatus(null), 2000);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      alert(`Error: ${err.message}`);
     }
   }
 
@@ -526,7 +560,7 @@ export default function PermisosPage() {
       setSaveStatus("Usuario eliminado");
       setTimeout(() => setSaveStatus(null), 2000);
     } catch (err: any) {
-      alert("Error: " + err.message);
+      alert(`Error: ${err.message}`);
     }
   }
 
@@ -541,410 +575,429 @@ export default function PermisosPage() {
 
   return (
     <PageContainer size="wide">
-      <div className="flex flex-col gap-5">
-        {/* Header Superior Compacto */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-0.5">
-            <h1 className="font-mono text-xl font-bold uppercase tracking-wide text-grayscale-12">
-              Permisos del Sistema
-            </h1>
-            <p className="text-xs text-grayscale-10">
-              Control modular de accesos y visibilidad para miembros del equipo.
-            </p>
-          </div>
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Administración"
+          titulo="Permisos"
+          descripcion="Gestiona cuentas, roles y acceso a los módulos del equipo."
+          acciones={
+            <div className="flex items-center gap-2.5">
+              {saveStatus && (
+                <Badge variant="green">
+                  <CheckCircleIcon size={12} weight="fill" />
+                  <span>{saveStatus}</span>
+                </Badge>
+              )}
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setCreateError(null);
+                  setCreateModalOpen(true);
+                }}
+              >
+                <PlusIcon size={14} weight="bold" />
+                <span>Nuevo usuario</span>
+              </Button>
+            </div>
+          }
+        />
 
-          <div className="flex items-center gap-2.5">
-            {saveStatus && (
-              <span className="flex items-center gap-1.5 font-mono text-[11px] text-green-11">
-                <CheckCircleIcon size={14} weight="fill" />
-                {saveStatus}
-              </span>
-            )}
-            <Button
-              variant="primary"
-              onClick={() => {
-                setCreateError(null);
-                setCreateModalOpen(true);
-              }}
-            >
-              <PlusIcon size={14} weight="bold" />
-              <span>Nuevo usuario</span>
-            </Button>
-          </div>
-        </div>
-
-        {/* Layout Principal: 2 Columnas Optimizadas */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
           {/* Columna Izquierda: Directorio de Usuarios */}
-          <div className="lg:col-span-4 flex flex-col rounded-xl border border-grayscale-3 bg-grayscale-1 dark:border-grayscale-2 overflow-hidden shadow-xs">
-            <div className="p-3 border-b border-grayscale-3 dark:border-grayscale-2 bg-grayscale-2/30">
-              <div className="relative">
-                <MagnifyingGlassIcon
-                  size={14}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-grayscale-8"
-                />
-                <input
-                  type="text"
-                  placeholder="Buscar usuario..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="w-full rounded-lg border border-grayscale-4 bg-grayscale-1 py-1.5 pl-8 pr-3 font-mono text-xs text-grayscale-12 placeholder:text-grayscale-8 focus:border-grayscale-7 focus:outline-none dark:border-grayscale-3"
-                />
+          <div className="card-shell">
+            <div className="card-panel overflow-hidden">
+              <div className="space-y-3 border-b border-[var(--card-divider)] px-4 py-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="section-label">Usuarios</span>
+                  <SlotNumber
+                    value={users.length}
+                    className="text-[11.5px] font-medium text-grayscale-9"
+                  />
+                </div>
+
+                <div className="relative">
+                  <MagnifyingGlassIcon
+                    size={15}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Buscar usuario..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 placeholder:text-grayscale-8"
+                  />
+                </div>
               </div>
-            </div>
 
-            <div className="divide-y divide-grayscale-3 dark:divide-grayscale-2 max-h-[580px] overflow-y-auto">
-              {users.map((u) => {
-                const isSelected = activeUser?._id === u._id;
-                const userAllowedCount =
-                  u.allowedRoutes && Array.isArray(u.allowedRoutes)
-                    ? u.allowedRoutes.length
-                    : u.role === "admin"
-                      ? AVAILABLE_ROUTES.length
-                      : 4;
-
-                const initials = getUserInitials(u.name || u.email);
-
-                return (
-                  <button
-                    key={u._id}
-                    type="button"
-                    onClick={() => setSelectedUserId(u._id)}
-                    className={cn(
-                      "w-full text-left px-3.5 py-2.5 transition-colors flex items-center justify-between gap-3 cursor-pointer",
-                      isSelected
-                        ? "bg-grayscale-3 dark:bg-grayscale-3"
-                        : "hover:bg-grayscale-2/60 dark:hover:bg-grayscale-2/40"
-                    )}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className={cn(
-                          "size-7 rounded-lg flex items-center justify-center font-mono text-[10px] font-bold shrink-0 border",
-                          isSelected
-                            ? "bg-grayscale-12 text-grayscale-1 border-grayscale-12 dark:bg-grayscale-12 dark:text-grayscale-1"
-                            : "bg-grayscale-2 text-grayscale-11 border-grayscale-4 dark:bg-grayscale-3 dark:border-grayscale-4"
-                        )}
-                      >
-                        {initials}
-                      </div>
-
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-mono text-xs font-semibold text-grayscale-12 truncate leading-tight">
-                          {u.name || u.email.split("@")[0]}
-                        </span>
-                        <span className="text-[11px] text-grayscale-9 truncate">
-                          {u.email}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <Badge variant={u.role === "admin" ? "green" : "gray"}>
-                        {u.role || "produccion"}
-                      </Badge>
-                      <span className="font-mono text-[10px] text-grayscale-9">
-                        {userAllowedCount}/{AVAILABLE_ROUTES.length}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Columna Derecha: Panel de Configuración de Accesos */}
-          <div className="lg:col-span-8 flex flex-col gap-4">
-            {activeUser ? (
-              <div className="flex flex-col rounded-xl border border-grayscale-3 bg-grayscale-1 dark:border-grayscale-2 p-4 shadow-xs gap-4">
-                {/* Header del Usuario Activo */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-grayscale-3 dark:border-grayscale-2">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="size-9 rounded-lg bg-grayscale-12 text-grayscale-1 dark:bg-grayscale-5 flex items-center justify-center font-mono text-xs font-bold shrink-0">
-                      {getUserInitials(activeUser.name || activeUser.email)}
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-sm font-bold text-grayscale-12 truncate">
-                          {activeUser.name || activeUser.email}
-                        </span>
-                        <Badge variant="gray">{activeUser.email}</Badge>
-                      </div>
-                      <span className="text-[11px] text-grayscale-9 font-mono">
-                        {activeRoutes.length} de {AVAILABLE_ROUTES.length} módulos habilitados ({accessPercent}%)
-                      </span>
-                    </div>
+              <div className="max-h-[580px] divide-y divide-[var(--card-divider)] overflow-y-auto">
+                {users.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-[12.5px] text-grayscale-9">
+                    Sin resultados para esta búsqueda.
                   </div>
+                ) : (
+                  users.map((u) => {
+                    const isSelected = activeUser?._id === u._id;
+                    const userAllowedCount =
+                      u.allowedRoutes && Array.isArray(u.allowedRoutes)
+                        ? u.allowedRoutes.length
+                        : u.role === "admin"
+                          ? AVAILABLE_ROUTES.length
+                          : 4;
 
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        setPasswordError(null);
-                        setNewPassword("");
-                        setPasswordModalOpen(true);
-                      }}
-                    >
-                      <LockKeyIcon size={14} />
-                      <span>Clave</span>
-                    </Button>
-
-                    {activeUser.email !== "admin@ultimate.cr" &&
-                      activeUser.email !== currentEmail && (
-                        <button
-                          type="button"
-                          className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-grayscale-3 text-grayscale-9 transition-colors hover:border-red-6 hover:bg-red-3 hover:text-red-11 dark:border-grayscale-3"
-                          onClick={() =>
-                            setDeleteConfirmId(activeUser._id as Id<"users">)
-                          }
-                          title="Eliminar usuario"
-                        >
-                          <TrashIcon size={14} />
-                        </button>
-                      )}
-                  </div>
-                </div>
-
-                {/* Rol y Cobertura en barra horizontal compacta */}
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center p-3 rounded-lg border border-grayscale-3 bg-grayscale-2/40 dark:border-grayscale-3">
-                  <div className="sm:col-span-7 flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono font-medium uppercase text-grayscale-10">
-                        Cobertura de accesos
-                      </span>
-                      <span className="text-[11px] font-mono text-grayscale-11">
-                        {accessPercent}%
-                      </span>
-                    </div>
-                    {/* Barra de progreso segmentada compacta */}
-                    <div className="flex gap-1">
-                      {AVAILABLE_ROUTES.map((_, i) => {
-                        const isFilled = i < activeRoutes.length;
-                        return (
-                          <div
-                            key={i}
-                            className={cn(
-                              "h-1.5 flex-1 rounded-xs transition-all",
-                              isFilled
-                                ? "bg-grayscale-12 dark:bg-grayscale-6"
-                                : "bg-grayscale-4 dark:bg-grayscale-3"
-                            )}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-5 flex items-center gap-2 sm:pl-3 sm:border-l border-grayscale-3 dark:border-grayscale-3">
-                    <span className="text-xs font-mono uppercase text-grayscale-10 shrink-0">
-                      Rol:
-                    </span>
-                    <div className="w-full">
-                      <Select
-                        options={PRESET_ROLES}
-                        value={activeUser.role || "produccion"}
-                        onChange={(e) => handleRoleChange(e.target.value)}
-                        className="py-1 text-xs"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Tabs del Componente Public Tabs y Acciones */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-b border-grayscale-3 dark:border-grayscale-2 pb-2">
-                  <Tabs.Root
-                    value={selectedCategory}
-                    onValueChange={setSelectedCategory}
-                  >
-                    <Tabs.List className="border-0 pb-0 gap-1">
-                      <Tabs.Tab
-                        value="all"
-                        className="font-mono text-xs font-semibold uppercase py-1 px-2.5"
-                      >
-                        Todos
-                      </Tabs.Tab>
-                      <Tabs.Tab
-                        value="Operación"
-                        className="font-mono text-xs font-semibold uppercase py-1 px-2.5"
-                      >
-                        Operación
-                      </Tabs.Tab>
-                      <Tabs.Tab
-                        value="Comercial"
-                        className="font-mono text-xs font-semibold uppercase py-1 px-2.5"
-                      >
-                        Comercial
-                      </Tabs.Tab>
-                      <Tabs.Tab
-                        value="General"
-                        className="font-mono text-xs font-semibold uppercase py-1 px-2.5"
-                      >
-                        General
-                      </Tabs.Tab>
-                      <Tabs.Indicator />
-                    </Tabs.List>
-                  </Tabs.Root>
-
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={handleGrantAll}
-                      className="cursor-pointer text-xs font-mono font-medium text-grayscale-10 hover:text-grayscale-12 transition-colors"
-                    >
-                      Habilitar todo
-                    </button>
-                    <span className="text-grayscale-4">|</span>
-                    <button
-                      type="button"
-                      onClick={handleRevokeAll}
-                      className="cursor-pointer text-xs font-mono font-medium text-red-10 hover:text-red-11 transition-colors"
-                    >
-                      Deshabilitar todo
-                    </button>
-                  </div>
-                </div>
-
-                {/* Grilla Compacta: 2 Columnas de Módulos con Switch */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                  {displayedRoutes.map((route) => {
-                    const isAllowed = activeRoutes.includes(route.href);
-                    const RouteIcon = route.Icon;
+                    const initials = getUserInitials(u.name || u.email);
 
                     return (
-                      <div
-                        key={route.href}
-                        onClick={() => handleToggleRoute(route.href)}
+                      <button
+                        key={u._id}
+                        type="button"
+                        onClick={() => setSelectedUserId(u._id)}
                         className={cn(
-                          "group flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border transition-all cursor-pointer select-none active:scale-[0.99]",
-                          isAllowed
-                            ? "border-grayscale-5 bg-grayscale-2/60 dark:border-grayscale-4 dark:bg-grayscale-2/40"
-                            : "border-grayscale-3 bg-grayscale-1 hover:border-grayscale-4 hover:bg-grayscale-2/30 dark:border-grayscale-3 dark:bg-grayscale-1/40 dark:hover:bg-grayscale-2/20"
+                          "flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors",
+                          isSelected
+                            ? "bg-grayscale-2 dark:bg-grayscale-3/70"
+                            : "hover:bg-grayscale-2/50 dark:hover:bg-grayscale-2/30",
                         )}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0 pointer-events-none">
+                        <div className="flex min-w-0 items-center gap-3">
                           <div
                             className={cn(
-                              "flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors",
-                              isAllowed
-                                ? "border-grayscale-12 bg-grayscale-12 text-grayscale-1 dark:border-grayscale-5 dark:bg-grayscale-5 dark:text-grayscale-12"
-                                : "border-grayscale-4 bg-grayscale-2 text-grayscale-9 dark:border-grayscale-3 dark:bg-grayscale-2"
+                              "flex size-8 shrink-0 items-center justify-center rounded-lg border font-mono text-[11px] font-semibold transition-colors",
+                              isSelected
+                                ? "border-grayscale-12 bg-grayscale-12 text-grayscale-1"
+                                : "border-grayscale-4 bg-grayscale-2 text-grayscale-11 dark:border-grayscale-4 dark:bg-grayscale-3",
                             )}
                           >
-                            <RouteIcon size={15} weight={isAllowed ? "bold" : "regular"} />
+                            {initials}
                           </div>
 
-                          <div className="flex flex-col min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-mono text-xs font-bold text-grayscale-12 truncate">
-                                {route.name}
-                              </span>
-                              <span className="font-mono text-[10px] text-grayscale-8">
-                                {route.href}
-                              </span>
-                            </div>
-                            <span className="text-[11px] text-grayscale-9 truncate">
-                              {route.description}
+                          <div className="flex min-w-0 flex-col">
+                            <span className="truncate text-[13px] font-medium leading-tight text-grayscale-12">
+                              {u.name || u.email.split("@")[0]}
+                            </span>
+                            <span className="truncate text-[11.5px] text-grayscale-9">
+                              {u.email}
                             </span>
                           </div>
                         </div>
 
-                        <div className="shrink-0 pointer-events-none">
-                          <Switch.Composed checked={isAllowed} readOnly />
+                        <span className="num shrink-0 font-mono text-[11px] text-grayscale-9">
+                          {userAllowedCount}/{AVAILABLE_ROUTES.length}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Columna Derecha: Panel de Configuración de Accesos */}
+          <div className="min-w-0 space-y-5">
+            {activeUser ? (
+              <>
+                {/* Card 1: Cuenta y rol */}
+                <div className="card-shell">
+                  <div className="card-panel space-y-4 px-5 py-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-grayscale-12 font-mono text-xs font-semibold text-grayscale-1">
+                          {getUserInitials(activeUser.name || activeUser.email)}
+                        </div>
+                        <div className="min-w-0">
+                          <h2 className="truncate text-[16px] font-semibold tracking-tight text-grayscale-12">
+                            {activeUser.name || activeUser.email}
+                          </h2>
+                          <p className="truncate text-[12.5px] text-grayscale-9">
+                            {activeUser.email}
+                          </p>
                         </div>
                       </div>
-                    );
-                  })}
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button
+                          variant="secondary"
+                          onClick={() => {
+                            setPasswordError(null);
+                            setNewPassword("");
+                            setPasswordModalOpen(true);
+                          }}
+                        >
+                          <LockKeyIcon size={14} />
+                          <span>Cambiar clave</span>
+                        </Button>
+
+                        {activeUser.email !== "admin@ultimate.cr" &&
+                          activeUser.email !== currentEmail && (
+                            <button
+                              type="button"
+                              aria-label="Eliminar usuario"
+                              title="Eliminar usuario"
+                              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-grayscale-4 bg-grayscale-1 text-grayscale-9 transition-colors hover:border-red-6 hover:bg-red-3 hover:text-red-11 dark:border-grayscale-4 dark:bg-grayscale-2"
+                              onClick={() =>
+                                setDeleteConfirmId(
+                                  activeUser._id as Id<"users">,
+                                )
+                              }
+                            >
+                              <TrashIcon size={15} />
+                            </button>
+                          )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-[1fr_220px]">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="section-label">
+                            Cobertura de accesos
+                          </span>
+                          <SlotNumber
+                            value={accessPercent}
+                            suffix="%"
+                            className="text-[12px] font-medium text-grayscale-11"
+                          />
+                        </div>
+                        <div className="flex gap-1">
+                          {AVAILABLE_ROUTES.map((route, i) => {
+                            const isFilled = i < activeRoutes.length;
+                            return (
+                              <div
+                                key={route.href}
+                                className={cn(
+                                  "h-1.5 flex-1 rounded-full transition-colors",
+                                  isFilled
+                                    ? "bg-grayscale-12 dark:bg-grayscale-11"
+                                    : "bg-grayscale-4 dark:bg-grayscale-3",
+                                )}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <Select
+                        label="Rol"
+                        id="userRoleSelect"
+                        options={PRESET_ROLES}
+                        value={activeUser.role || "produccion"}
+                        onChange={(e) => handleRoleChange(e.target.value)}
+                        className="h-[38px] py-0 text-[13px]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="px-5 py-2.5 text-[11.5px] text-grayscale-9">
+                    {activeRoutes.length} de {AVAILABLE_ROUTES.length} módulos
+                    activos | {activePersonalTabs.length} de{" "}
+                    {personalTabOptions.length} vistas de Personal
+                  </div>
                 </div>
 
-                {/* Secciones Específicas de Personal */}
-                <div className="flex flex-col gap-3 pt-3 border-t border-grayscale-3 dark:border-grayscale-2">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <div className="flex size-6 items-center justify-center rounded-md border border-grayscale-4 bg-grayscale-2 text-grayscale-11 dark:border-grayscale-3 dark:bg-grayscale-3">
-                        <UsersIcon size={14} weight="bold" />
+                {/* Card 2: Módulos de acceso */}
+                <div className="card-shell">
+                  <div className="card-panel space-y-4 px-5 py-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="space-y-0.5">
+                        <h2 className="text-[15px] font-semibold tracking-tight text-grayscale-12">
+                          Módulos de acceso
+                        </h2>
+                        <p className="text-[12.5px] text-grayscale-9">
+                          Define a qué secciones de la plataforma puede entrar
+                          este usuario.
+                        </p>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold uppercase text-grayscale-12">
-                          Secciones de Personal
-                        </span>
-                        <Badge variant={activePersonalTabs.length > 0 ? "accent" : "gray"}>
-                          {activePersonalTabs.length} de {personalTabOptions.length}
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button
+                          variant="secondary"
+                          className="h-8 px-2.5 text-[12px]"
+                          onClick={handleGrantAll}
+                        >
+                          Activar todos
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          className="h-8 px-2.5 text-[12px]"
+                          onClick={handleRevokeAll}
+                        >
+                          Quitar todos
+                        </Button>
+                      </div>
+                    </div>
+
+                    <SegmentedControl
+                      items={categoryItems}
+                      value={selectedCategory}
+                      onChange={setSelectedCategory}
+                      ariaLabel="Filtrar módulos por categoría"
+                    />
+
+                    <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                      {displayedRoutes.map((route) => {
+                        const isAllowed = activeRoutes.includes(route.href);
+                        const RouteIcon = route.Icon;
+
+                        return (
+                          <div
+                            key={route.href}
+                            className={cn(
+                              "flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 transition-colors",
+                              isAllowed
+                                ? "border-grayscale-5 bg-grayscale-2/55 dark:border-grayscale-4 dark:bg-grayscale-2/40"
+                                : "border-grayscale-3 bg-grayscale-1 hover:border-grayscale-4 dark:border-grayscale-3 dark:bg-grayscale-1/40",
+                            )}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleToggleRoute(route.href)}
+                              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+                            >
+                              <div
+                                className={cn(
+                                  "icon-tile size-9 shrink-0 transition-colors",
+                                  isAllowed
+                                    ? "border-grayscale-12 bg-grayscale-12 text-grayscale-1 dark:border-grayscale-5 dark:bg-grayscale-5 dark:text-grayscale-12"
+                                    : "text-grayscale-9",
+                                )}
+                              >
+                                <RouteIcon
+                                  size={16}
+                                  weight={isAllowed ? "bold" : "regular"}
+                                />
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-[13px] font-medium text-grayscale-12">
+                                  {route.name}
+                                </div>
+                                <div className="truncate text-[12px] text-grayscale-9">
+                                  {route.description}
+                                </div>
+                              </div>
+                            </button>
+
+                            <Switch.Composed
+                              checked={isAllowed}
+                              onCheckedChange={() =>
+                                handleToggleRoute(route.href)
+                              }
+                              aria-label={`Alternar acceso a ${route.name}`}
+                              className="shrink-0"
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card 3: Pestañas de Personal */}
+                <div className="card-shell">
+                  <div className="card-panel space-y-4 px-5 py-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <h2 className="text-[15px] font-semibold tracking-tight text-grayscale-12">
+                          Pestañas de Personal
+                        </h2>
+                        <Badge
+                          variant={
+                            activePersonalTabs.length > 0 ? "accent" : "gray"
+                          }
+                        >
+                          {activePersonalTabs.length} de{" "}
+                          {personalTabOptions.length}
                         </Badge>
                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={handleGrantAllPersonalTabs}
-                        className="cursor-pointer text-xs font-mono font-medium text-grayscale-10 hover:text-grayscale-12 transition-colors"
-                      >
-                        Habilitar todas
-                      </button>
-                      <span className="text-grayscale-4">|</span>
-                      <button
-                        type="button"
-                        onClick={handleRevokeAllPersonalTabs}
-                        className="cursor-pointer text-xs font-mono font-medium text-red-10 hover:text-red-11 transition-colors"
-                      >
-                        Deshabilitar todas
-                      </button>
-                    </div>
-                  </div>
-
-                  <p className="text-[11px] text-grayscale-9">
-                    Selecciona qué pestañas específicas puede visualizar este usuario cuando ingresa a Personal (/personal):
-                  </p>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                    {personalTabOptions.map((tab) => {
-                      const isAllowed = activePersonalTabs.includes(tab.id);
-                      const TabIcon = tab.Icon;
-
-                      return (
-                        <div
-                          key={tab.id}
-                          onClick={() => handleTogglePersonalTab(tab.id)}
-                          className={cn(
-                            "group flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border transition-all cursor-pointer select-none active:scale-[0.99]",
-                            isAllowed
-                              ? "border-grayscale-5 bg-grayscale-2/60 dark:border-grayscale-4 dark:bg-grayscale-2/40"
-                              : "border-grayscale-3 bg-grayscale-1 hover:border-grayscale-4 hover:bg-grayscale-2/30 dark:border-grayscale-3 dark:bg-grayscale-1/40 dark:hover:bg-grayscale-2/20"
-                          )}
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button
+                          variant="secondary"
+                          className="h-8 px-2.5 text-[12px]"
+                          onClick={handleGrantAllPersonalTabs}
                         >
-                          <div className="flex items-center gap-2.5 min-w-0 pointer-events-none">
-                            <div
-                              className={cn(
-                                "flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors",
-                                isAllowed
-                                  ? "border-grayscale-12 bg-grayscale-12 text-grayscale-1 dark:border-grayscale-5 dark:bg-grayscale-5 dark:text-grayscale-12"
-                                  : "border-grayscale-4 bg-grayscale-2 text-grayscale-9 dark:border-grayscale-3 dark:bg-grayscale-2"
-                              )}
+                          Activar todas
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          className="h-8 px-2.5 text-[12px]"
+                          onClick={handleRevokeAllPersonalTabs}
+                        >
+                          Quitar todas
+                        </Button>
+                      </div>
+                    </div>
+
+                    {!activeRoutes.includes("/personal") && (
+                      <div className="surface-soft rounded-xl px-3.5 py-2.5 text-[12px] text-grayscale-10">
+                        El módulo Personal no está habilitado arriba. Actívalo
+                        para que este usuario pueda ver estas vistas.
+                      </div>
+                    )}
+
+                    <div className="divide-y divide-[var(--card-divider)] overflow-hidden rounded-xl border border-[var(--card-divider)]">
+                      {personalTabOptions.map((tab) => {
+                        const isAllowed = activePersonalTabs.includes(tab.id);
+                        const TabIcon = tab.Icon;
+
+                        return (
+                          <div
+                            key={tab.id}
+                            className={cn(
+                              "flex items-center justify-between gap-3 px-3.5 py-3 transition-colors",
+                              isAllowed
+                                ? "bg-grayscale-2/40 dark:bg-grayscale-2/30"
+                                : "bg-transparent hover:bg-grayscale-2/30 dark:hover:bg-grayscale-2/20",
+                            )}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleTogglePersonalTab(tab.id)}
+                              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
                             >
-                              <TabIcon size={15} weight={isAllowed ? "bold" : "regular"} />
-                            </div>
-
-                            <div className="flex flex-col min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-mono text-xs font-bold text-grayscale-12 truncate">
-                                  {tab.name} ({tab.count})
-                                </span>
+                              <div
+                                className={cn(
+                                  "icon-tile size-9 shrink-0 transition-colors",
+                                  isAllowed
+                                    ? "border-grayscale-12 bg-grayscale-12 text-grayscale-1 dark:border-grayscale-5 dark:bg-grayscale-5 dark:text-grayscale-12"
+                                    : "text-grayscale-9",
+                                )}
+                              >
+                                <TabIcon
+                                  size={16}
+                                  weight={isAllowed ? "bold" : "regular"}
+                                />
                               </div>
-                              <span className="text-[11px] text-grayscale-9 truncate">
-                                {tab.description}
-                              </span>
-                            </div>
-                          </div>
 
-                          <div className="shrink-0 pointer-events-none">
-                            <Switch.Composed checked={isAllowed} readOnly />
+                              <div className="min-w-0 flex-1">
+                                <div className="truncate text-[13px] font-medium text-grayscale-12">
+                                  {tab.name}
+                                </div>
+                                <div className="truncate text-[12px] text-grayscale-9">
+                                  {tab.description}
+                                </div>
+                              </div>
+
+                              <span className="inline-flex shrink-0 items-center rounded-full bg-grayscale-2 px-2 py-0.5 font-mono text-[11px] text-grayscale-10 dark:bg-grayscale-3">
+                                <SlotNumber value={tab.count} />
+                              </span>
+                            </button>
+
+                            <Switch.Composed
+                              checked={isAllowed}
+                              onCheckedChange={() =>
+                                handleTogglePersonalTab(tab.id)
+                              }
+                              aria-label={`Alternar acceso a ${tab.name}`}
+                              className="shrink-0"
+                            />
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
-              </div>
+              </>
             ) : null}
           </div>
         </div>
@@ -994,13 +1047,13 @@ export default function PermisosPage() {
           />
 
           {createError && (
-            <div className="flex items-center gap-2 rounded-md bg-red-3/40 border border-red-5 p-2 text-xs text-red-11">
+            <div className="flex items-center gap-2 rounded-md border border-red-5 bg-red-3/40 p-2 text-xs text-red-11">
               <WarningCircleIcon size={14} />
               <span>{createError}</span>
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-grayscale-3 dark:border-grayscale-2">
+          <div className="flex items-center justify-end gap-2 border-t border-grayscale-3 pt-2 dark:border-grayscale-2">
             <Button
               type="button"
               variant="secondary"
@@ -1019,7 +1072,7 @@ export default function PermisosPage() {
       <Modal
         open={passwordModalOpen}
         onOpenChange={setPasswordModalOpen}
-        title={`Cambiar contraseña de ${activeUser?.name || activeUser?.email}`}
+        title={`Cambiar contraseña de ${activeUser?.name || activeUser?.email || "usuario"}`}
       >
         <form onSubmit={handleChangePassword} className="flex flex-col gap-4">
           <Input
@@ -1033,13 +1086,13 @@ export default function PermisosPage() {
           />
 
           {passwordError && (
-            <div className="flex items-center gap-2 rounded-md bg-red-3/40 border border-red-5 p-2 text-xs text-red-11">
+            <div className="flex items-center gap-2 rounded-md border border-red-5 bg-red-3/40 p-2 text-xs text-red-11">
               <WarningCircleIcon size={14} />
               <span>{passwordError}</span>
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-grayscale-3 dark:border-grayscale-2">
+          <div className="flex items-center justify-end gap-2 border-t border-grayscale-3 pt-2 dark:border-grayscale-2">
             <Button
               type="button"
               variant="secondary"

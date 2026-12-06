@@ -28,8 +28,8 @@ import {
   formatExpirationFromYmd,
 } from "@/components/CarnetModal";
 import Logo from "@/components/Logo";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import Button from "@/components/public/Button";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { api } from "@/convex/_generated/api";
 
 type PackageType = "elite" | "vip";
@@ -317,9 +317,9 @@ export default function PublicAllyFormClient() {
         {isFormActive && (
           <div className="h-0.5 w-full bg-grayscale-3 dark:bg-grayscale-3 overflow-hidden">
             <motion.div
-              className="h-full bg-grayscale-12 dark:bg-grayscale-12"
-              initial={{ width: 0 }}
-              animate={{ width: `${Math.max(progressPercent, 14)}%` }}
+              className="h-full w-full origin-left bg-grayscale-12 dark:bg-grayscale-12"
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: Math.max(progressPercent, 14) / 100 }}
               transition={{ duration: 0.35, ease: "easeOut" }}
             />
           </div>
@@ -381,7 +381,7 @@ export default function PublicAllyFormClient() {
                 className="mt-5 flex items-center justify-between pb-3.5 border-b border-grayscale-3 dark:border-grayscale-3"
               >
                 <div>
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-grayscale-9 block">
+                  <span className="section-label block font-mono uppercase tracking-[0.06em]">
                     Tu ID oficial de aliado
                   </span>
                   <span className="font-mono text-xl sm:text-2xl font-black text-grayscale-12 tracking-wider">
@@ -395,7 +395,6 @@ export default function PublicAllyFormClient() {
                     setCopiedCode(true);
                     setTimeout(() => setCopiedCode(false), 2500);
                   }}
-                  className="px-3 py-1.5 text-xs font-mono font-bold"
                 >
                   {copiedCode ? (
                     <>
@@ -428,7 +427,7 @@ export default function PublicAllyFormClient() {
               className="mt-3 text-xs space-y-2"
             >
               <div className="flex justify-between items-center py-1 border-b border-grayscale-3/60 dark:border-grayscale-3/40">
-                <span className="text-grayscale-9 font-mono uppercase text-[11px]">
+                <span className="section-label font-mono uppercase tracking-[0.06em]">
                   Nombre
                 </span>
                 <span className="font-semibold text-grayscale-12 text-right">
@@ -437,7 +436,7 @@ export default function PublicAllyFormClient() {
               </div>
 
               <div className="flex justify-between items-center py-1 border-b border-grayscale-3/60 dark:border-grayscale-3/40">
-                <span className="text-grayscale-9 font-mono uppercase text-[11px]">
+                <span className="section-label font-mono uppercase tracking-[0.06em]">
                   Cédula
                 </span>
                 <span className="font-semibold font-mono text-grayscale-12 text-right">
@@ -446,7 +445,7 @@ export default function PublicAllyFormClient() {
               </div>
 
               <div className="flex justify-between items-center py-1 border-b border-grayscale-3/60 dark:border-grayscale-3/40">
-                <span className="text-grayscale-9 font-mono uppercase text-[11px]">
+                <span className="section-label font-mono uppercase tracking-[0.06em]">
                   Celular
                 </span>
                 <span className="font-semibold font-mono text-grayscale-12 text-right">
@@ -455,7 +454,7 @@ export default function PublicAllyFormClient() {
               </div>
 
               <div className="flex justify-between items-center py-1 border-b border-grayscale-3/60 dark:border-grayscale-3/40">
-                <span className="text-grayscale-9 font-mono uppercase text-[11px]">
+                <span className="section-label font-mono uppercase tracking-[0.06em]">
                   Correo
                 </span>
                 <span className="font-semibold text-grayscale-12 truncate max-w-[200px] sm:max-w-xs text-right">
@@ -464,7 +463,7 @@ export default function PublicAllyFormClient() {
               </div>
 
               <div className="flex justify-between items-center py-1 border-b border-grayscale-3/60 dark:border-grayscale-3/40">
-                <span className="text-grayscale-9 font-mono uppercase text-[11px]">
+                <span className="section-label font-mono uppercase tracking-[0.06em]">
                   Paquete
                 </span>
                 <span className="font-bold font-mono text-grayscale-12 uppercase text-right">
@@ -474,7 +473,7 @@ export default function PublicAllyFormClient() {
               </div>
 
               <div className="flex justify-between items-center py-1">
-                <span className="text-grayscale-9 font-mono uppercase text-[11px]">
+                <span className="section-label font-mono uppercase tracking-[0.06em]">
                   WhatsApp exclusivo
                 </span>
                 <span className="font-semibold text-grayscale-12 text-right">
@@ -497,8 +496,9 @@ export default function PublicAllyFormClient() {
                   package: submittedData.package,
                   idCard: submittedData.idCard,
                   validUntil: submittedData.paidUntil,
-                  validityMonth: formatExpirationFromYmd(submittedData.paidUntil)
-                    ?.value,
+                  validityMonth: formatExpirationFromYmd(
+                    submittedData.paidUntil,
+                  )?.value,
                 }}
               />
             </motion.div>
@@ -515,7 +515,7 @@ export default function PublicAllyFormClient() {
                 variant="primary"
                 onClick={handleDownloadCarnet}
                 disabled={downloadingCarnet}
-                className="w-full sm:w-auto px-8 py-3 text-sm font-bold shadow-xl cursor-pointer justify-center"
+                className="w-full sm:w-auto h-10 px-6 shadow-xl cursor-pointer justify-center"
               >
                 <DownloadSimpleIcon size={18} weight="bold" />
                 <span>
@@ -557,7 +557,7 @@ export default function PublicAllyFormClient() {
                 target="_blank"
                 rel="noopener noreferrer"
                 variant="primary"
-                className="px-6 py-2.5 text-xs font-bold"
+                className="px-6"
               >
                 <span>Contactar por WhatsApp</span>
               </Button>
@@ -600,7 +600,7 @@ export default function PublicAllyFormClient() {
                 target="_blank"
                 rel="noopener noreferrer"
                 variant="primary"
-                className="px-6 py-2.5 text-xs font-bold"
+                className="px-6"
               >
                 <span>Solicitar nuevo enlace por WhatsApp</span>
               </Button>
@@ -622,8 +622,8 @@ export default function PublicAllyFormClient() {
                   className="space-y-4 sm:space-y-6"
                 >
                   <div>
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-grayscale-9 block mb-1">
-                      Paso 1 — Membresía
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
+                      Paso 1 - Membresía
                     </span>
                     <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-grayscale-12">
                       Elige tu paquete de aliado
@@ -639,10 +639,10 @@ export default function PublicAllyFormClient() {
                     <button
                       type="button"
                       onClick={() => setSelectedPackage("vip")}
-                      className={`relative cursor-pointer rounded-2xl border p-4 sm:p-5 transition-all text-left focus:outline-none w-full ${
+                      className={`relative w-full cursor-pointer rounded-2xl border p-4 text-left transition-[background-color,border-color,color,box-shadow,transform] focus:outline-none sm:p-5 ${
                         selectedPackage === "vip"
-                          ? "border-grayscale-12 bg-grayscale-2 dark:border-grayscale-4 dark:bg-grayscale-3 ring-2 ring-grayscale-12/20 dark:ring-grayscale-1/20 shadow-md"
-                          : "border-grayscale-4 bg-grayscale-1/80 dark:border-grayscale-4 dark:bg-grayscale-3/40 hover:border-grayscale-12"
+                          ? "border-grayscale-12 bg-grayscale-2 ring-2 ring-grayscale-12/15"
+                          : "border-grayscale-4 bg-grayscale-1 hover:border-grayscale-8"
                       }`}
                     >
                       <div className="absolute -top-2.5 right-4 rounded-full bg-grayscale-12 px-3 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-grayscale-1 shadow-sm dark:bg-grayscale-1 dark:text-grayscale-12">
@@ -708,10 +708,10 @@ export default function PublicAllyFormClient() {
                     <button
                       type="button"
                       onClick={() => setSelectedPackage("elite")}
-                      className={`relative cursor-pointer rounded-2xl border p-4 sm:p-5 transition-all text-left focus:outline-none w-full ${
+                      className={`relative w-full cursor-pointer rounded-2xl border p-4 text-left transition-[background-color,border-color,color,box-shadow,transform] focus:outline-none sm:p-5 ${
                         selectedPackage === "elite"
-                          ? "border-grayscale-12 bg-grayscale-2 dark:border-grayscale-4 dark:bg-grayscale-3 ring-2 ring-grayscale-12/20 dark:ring-grayscale-1/20 shadow-md"
-                          : "border-grayscale-4 bg-grayscale-1/80 dark:border-grayscale-4 dark:bg-grayscale-3/40 hover:border-grayscale-12"
+                          ? "border-grayscale-12 bg-grayscale-2 ring-2 ring-grayscale-12/15"
+                          : "border-grayscale-4 bg-grayscale-1 hover:border-grayscale-8"
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -771,8 +771,8 @@ export default function PublicAllyFormClient() {
                   className="space-y-4 max-w-xl"
                 >
                   <div>
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-grayscale-9 block mb-1">
-                      Paso 2 — Identidad
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
+                      Paso 2 - Identidad
                     </span>
                     <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-grayscale-12">
                       ¿Cuál es tu nombre completo?
@@ -804,7 +804,6 @@ export default function PublicAllyFormClient() {
                       <input
                         ref={inputRef}
                         type="text"
-                        autoFocus
                         value={fullName}
                         onChange={(e) => {
                           if (stepError) setStepError("");
@@ -812,10 +811,10 @@ export default function PublicAllyFormClient() {
                         }}
                         onKeyDown={handleKeyDown}
                         placeholder="Ej. Kirian Luna Quiros"
-                        className={`w-full bg-transparent border-b-2 pl-9 pr-2 py-3 text-lg sm:text-2xl font-medium placeholder:text-grayscale-7 focus:outline-none transition-colors ${
+                        className={`campo w-full py-3 pl-9 pr-2 text-lg font-medium placeholder:text-grayscale-8 sm:text-2xl ${
                           stepError
-                            ? "border-rose-500 text-rose-600 dark:text-rose-400"
-                            : "border-grayscale-4 text-grayscale-12 focus:border-grayscale-12"
+                            ? "campo-invalido text-rose-600 dark:text-rose-400"
+                            : ""
                         }`}
                       />
                     </motion.div>
@@ -845,8 +844,8 @@ export default function PublicAllyFormClient() {
                   className="space-y-4 max-w-xl"
                 >
                   <div>
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-grayscale-9 block mb-1">
-                      Paso 3 — Documento
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
+                      Paso 3 - Documento
                     </span>
                     <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-grayscale-12">
                       Número de cédula o identificación
@@ -878,7 +877,6 @@ export default function PublicAllyFormClient() {
                       <input
                         ref={inputRef}
                         type="text"
-                        autoFocus
                         value={idCard}
                         onChange={(e) => {
                           if (stepError) setStepError("");
@@ -886,10 +884,10 @@ export default function PublicAllyFormClient() {
                         }}
                         onKeyDown={handleKeyDown}
                         placeholder="Ej. 1-1234-0567"
-                        className={`w-full bg-transparent border-b-2 pl-9 pr-2 py-3 text-lg sm:text-2xl font-mono font-medium placeholder:text-grayscale-7 focus:outline-none transition-colors ${
+                        className={`campo w-full py-3 pl-9 pr-2 font-mono text-lg font-medium placeholder:text-grayscale-8 sm:text-2xl ${
                           stepError
-                            ? "border-rose-500 text-rose-600 dark:text-rose-400"
-                            : "border-grayscale-4 text-grayscale-12 focus:border-grayscale-12"
+                            ? "campo-invalido text-rose-600 dark:text-rose-400"
+                            : ""
                         }`}
                       />
                     </motion.div>
@@ -919,8 +917,8 @@ export default function PublicAllyFormClient() {
                   className="space-y-4 max-w-xl"
                 >
                   <div>
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-grayscale-9 block mb-1">
-                      Paso 4 — Contacto directo
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
+                      Paso 4 - Contacto directo
                     </span>
                     <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-grayscale-12">
                       Tu número de celular o WhatsApp
@@ -951,7 +949,6 @@ export default function PublicAllyFormClient() {
                       <input
                         ref={inputRef}
                         type="tel"
-                        autoFocus
                         value={phone}
                         onChange={(e) => {
                           if (stepError) setStepError("");
@@ -959,10 +956,10 @@ export default function PublicAllyFormClient() {
                         }}
                         onKeyDown={handleKeyDown}
                         placeholder="Ej. 8888-8888"
-                        className={`w-full bg-transparent border-b-2 pl-9 pr-2 py-3 text-lg sm:text-2xl font-mono font-medium placeholder:text-grayscale-7 focus:outline-none transition-colors ${
+                        className={`campo w-full py-3 pl-9 pr-2 font-mono text-lg font-medium placeholder:text-grayscale-8 sm:text-2xl ${
                           stepError
-                            ? "border-rose-500 text-rose-600 dark:text-rose-400"
-                            : "border-grayscale-4 text-grayscale-12 focus:border-grayscale-12"
+                            ? "campo-invalido text-rose-600 dark:text-rose-400"
+                            : ""
                         }`}
                       />
                     </motion.div>
@@ -992,8 +989,8 @@ export default function PublicAllyFormClient() {
                   className="space-y-4 max-w-xl"
                 >
                   <div>
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-grayscale-9 block mb-1">
-                      Paso 5 — Correo electrónico
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
+                      Paso 5 - Correo electrónico
                     </span>
                     <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-grayscale-12">
                       Tu correo electrónico
@@ -1024,7 +1021,6 @@ export default function PublicAllyFormClient() {
                       <input
                         ref={inputRef}
                         type="email"
-                        autoFocus
                         value={email}
                         onChange={(e) => {
                           if (stepError) setStepError("");
@@ -1032,10 +1028,10 @@ export default function PublicAllyFormClient() {
                         }}
                         onKeyDown={handleKeyDown}
                         placeholder="nombre@ejemplo.com"
-                        className={`w-full bg-transparent border-b-2 pl-9 pr-2 py-3 text-lg sm:text-2xl font-medium placeholder:text-grayscale-7 focus:outline-none transition-colors ${
+                        className={`campo w-full py-3 pl-9 pr-2 text-lg font-medium placeholder:text-grayscale-8 sm:text-2xl ${
                           stepError
-                            ? "border-rose-500 text-rose-600 dark:text-rose-400"
-                            : "border-grayscale-4 text-grayscale-12 focus:border-grayscale-12"
+                            ? "campo-invalido text-rose-600 dark:text-rose-400"
+                            : ""
                         }`}
                       />
                     </motion.div>
@@ -1065,8 +1061,8 @@ export default function PublicAllyFormClient() {
                   className="space-y-4 max-w-xl"
                 >
                   <div>
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-grayscale-9 block mb-1">
-                      Paso 6 — Comunidad WhatsApp
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
+                      Paso 6 - Comunidad WhatsApp
                     </span>
                     <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-grayscale-12">
                       Contenido exclusivo por WhatsApp
@@ -1081,10 +1077,10 @@ export default function PublicAllyFormClient() {
                     <button
                       type="button"
                       onClick={() => setWhatsappOptIn(true)}
-                      className={`cursor-pointer rounded-2xl border p-4 text-left transition-all flex items-center justify-between gap-3 ${
+                      className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-[background-color,border-color,color,box-shadow,transform] ${
                         whatsappOptIn === true
-                          ? "border-grayscale-12 bg-grayscale-2 dark:border-grayscale-4 dark:bg-grayscale-3 ring-2 ring-grayscale-12/15 shadow-sm"
-                          : "border-grayscale-4 bg-grayscale-1/80 hover:border-grayscale-5 dark:border-grayscale-4 dark:bg-grayscale-3/40"
+                          ? "border-grayscale-12 bg-grayscale-2 ring-2 ring-grayscale-12/15"
+                          : "border-grayscale-4 bg-grayscale-1 hover:border-grayscale-8"
                       }`}
                     >
                       <div className="flex items-center gap-3">
@@ -1121,10 +1117,10 @@ export default function PublicAllyFormClient() {
                     <button
                       type="button"
                       onClick={() => setWhatsappOptIn(false)}
-                      className={`cursor-pointer rounded-2xl border p-4 text-left transition-all flex items-center justify-between gap-3 ${
+                      className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-[background-color,border-color,color,box-shadow,transform] ${
                         whatsappOptIn === false
-                          ? "border-grayscale-12 bg-grayscale-2 dark:border-grayscale-4 dark:bg-grayscale-3 ring-2 ring-grayscale-12/15 shadow-sm"
-                          : "border-grayscale-4 bg-grayscale-1/80 hover:border-grayscale-5 dark:border-grayscale-4 dark:bg-grayscale-3/40"
+                          ? "border-grayscale-12 bg-grayscale-2 ring-2 ring-grayscale-12/15"
+                          : "border-grayscale-4 bg-grayscale-1 hover:border-grayscale-8"
                       }`}
                     >
                       <div className="flex items-center gap-3">
@@ -1165,8 +1161,8 @@ export default function PublicAllyFormClient() {
                   className="space-y-4 max-w-xl"
                 >
                   <div>
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-grayscale-9 block mb-1">
-                      Paso 7 — Confirmación final
+                    <span className="section-label mb-1 block font-mono uppercase tracking-[0.06em]">
+                      Paso 7 - Confirmación final
                     </span>
                     <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-grayscale-12">
                       Revisa tus datos
@@ -1178,9 +1174,9 @@ export default function PublicAllyFormClient() {
                   </div>
 
                   {/* SUMMARY REVIEW PILLS */}
-                  <div className="rounded-2xl border border-grayscale-3 bg-grayscale-2/60 p-4 text-xs space-y-2.5 dark:border-grayscale-4 dark:bg-grayscale-3/40">
+                  <div className="surface-soft space-y-2.5 p-4 text-xs">
                     <div className="flex justify-between items-center py-1 border-b border-grayscale-3 dark:border-grayscale-4/60">
-                      <span className="font-mono text-grayscale-9 uppercase text-[11px]">
+                      <span className="section-label font-mono uppercase tracking-[0.06em]">
                         Paquete
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -1204,7 +1200,7 @@ export default function PublicAllyFormClient() {
                     </div>
 
                     <div className="flex justify-between items-center py-1 border-b border-grayscale-3 dark:border-grayscale-4/60">
-                      <span className="font-mono text-grayscale-9 uppercase text-[11px]">
+                      <span className="section-label font-mono uppercase tracking-[0.06em]">
                         Nombre
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -1226,7 +1222,7 @@ export default function PublicAllyFormClient() {
                     </div>
 
                     <div className="flex justify-between items-center py-1 border-b border-grayscale-3 dark:border-grayscale-4/60">
-                      <span className="font-mono text-grayscale-9 uppercase text-[11px]">
+                      <span className="section-label font-mono uppercase tracking-[0.06em]">
                         Cédula
                       </span>
                       <span className="font-semibold font-mono text-grayscale-12">
@@ -1235,7 +1231,7 @@ export default function PublicAllyFormClient() {
                     </div>
 
                     <div className="flex justify-between items-center py-1 border-b border-grayscale-3 dark:border-grayscale-4/60">
-                      <span className="font-mono text-grayscale-9 uppercase text-[11px]">
+                      <span className="section-label font-mono uppercase tracking-[0.06em]">
                         Celular
                       </span>
                       <span className="font-semibold font-mono text-grayscale-12">
@@ -1244,7 +1240,7 @@ export default function PublicAllyFormClient() {
                     </div>
 
                     <div className="flex justify-between items-center py-1 border-b border-grayscale-3 dark:border-grayscale-4/60">
-                      <span className="font-mono text-grayscale-9 uppercase text-[11px]">
+                      <span className="section-label font-mono uppercase tracking-[0.06em]">
                         Correo
                       </span>
                       <span className="font-semibold text-grayscale-12 truncate max-w-[190px] sm:max-w-xs">
@@ -1253,7 +1249,7 @@ export default function PublicAllyFormClient() {
                     </div>
 
                     <div className="flex justify-between items-center py-1">
-                      <span className="font-mono text-grayscale-9 uppercase text-[11px]">
+                      <span className="section-label font-mono uppercase tracking-[0.06em]">
                         WhatsApp exclusivo
                       </span>
                       <span className="font-semibold text-grayscale-12">
@@ -1287,7 +1283,7 @@ export default function PublicAllyFormClient() {
               <Button
                 variant="secondary"
                 onClick={handleBack}
-                className="gap-1.5 text-xs font-semibold"
+                className="gap-1.5"
               >
                 <ArrowLeftIcon size={14} weight="bold" />
                 <span>Atrás</span>
@@ -1303,7 +1299,7 @@ export default function PublicAllyFormClient() {
                 <Button
                   variant="primary"
                   onClick={handleNext}
-                  className="gap-2 px-6 py-2 text-xs font-bold uppercase font-mono tracking-wider"
+                  className="gap-2 px-6 tracking-wider"
                 >
                   <span>Continuar</span>
                   <ArrowRightIcon size={14} weight="bold" />
@@ -1313,7 +1309,7 @@ export default function PublicAllyFormClient() {
                   variant="primary"
                   disabled={loading}
                   onClick={() => handleSubmitFinal()}
-                  className="gap-2 px-7 py-2 text-xs font-bold uppercase font-mono tracking-wider shadow-md"
+                  className="gap-2 px-7 tracking-wider shadow-md"
                 >
                   {loading ? (
                     <span className="inline-flex items-center gap-2">

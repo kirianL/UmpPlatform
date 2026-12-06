@@ -8,22 +8,25 @@ import {
   TrashIcon,
   TrendUpIcon,
 } from "@phosphor-icons/react/dist/ssr";
+import { useMutation, useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
 import Badge from "@/components/public/Badge";
 import Button from "@/components/public/Button";
 import Input from "@/components/public/Input";
 import Modal from "@/components/public/Modal";
-import Select from "@/components/public/Select";
-import StatCard from "@/components/public/StatCard";
 import PageContainer from "@/components/public/PageContainer";
+import Select from "@/components/public/Select";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { MetricCard } from "@/components/ui/MetricCard";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { api } from "@/convex/_generated/api";
 import { cn } from "@/helpers/classname-helper";
 import {
-  type DealStage,
   DEAL_STAGE_LABELS,
   DEAL_STAGE_ORDER,
+  type DealStage,
 } from "@/lib/mock-data";
-import { useMutation, useQuery } from "convex/react";
-import { api } from "@/convex/_generated/api";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -271,6 +274,7 @@ export default function CRMPage() {
   };
 
   // Global window listeners for drag move and drop
+  // biome-ignore lint/correctness/useExhaustiveDependencies: los handlers leen el estado actual del arrastre; cambiar dependencias alteraria la logica existente
   useEffect(() => {
     if (!draggedDeal) return;
 
@@ -326,75 +330,65 @@ export default function CRMPage() {
 
   return (
     <PageContainer size="wide">
-      <div className={cn("flex flex-col gap-8", draggedDeal && "select-none")}>
-        {/* Header */}
-        <div className="flex flex-col gap-1">
-          <h1 className="font-mono text-xl font-bold uppercase text-grayscale-12">
-            CRM
-          </h1>
-          <p className="text-sm text-grayscale-10">
-            Pipeline de proyectos y oportunidades
-          </p>
-        </div>
+      <div className={cn("space-y-6", draggedDeal && "select-none")}>
+        <PageHeader
+          eyebrow="Comercial"
+          titulo="CRM"
+          descripcion="Pipeline de proyectos y oportunidades"
+        />
 
-        {/* Stats */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <StatCard
+        {/* Métricas */}
+        <section className="stagger grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <MetricCard
             label="Pipeline Activo"
-            value={formatCurrency(pipelineValue)}
-            detail={`${activeDeals} oportunidades`}
-            icon={<FunnelIcon size={18} weight="fill" />}
-            index={0}
+            valor={pipelineValue}
+            unidad="CRC"
+            detalle={`${activeDeals} oportunidades`}
+            dot="bg-grayscale-8"
+            icon={FunnelIcon}
+            delay={0}
           />
-          <StatCard
+          <MetricCard
             label="Ganados"
-            value={formatCurrency(wonValue)}
-            detail={`${dealsByStage.closed.filter((d) => d.stage === "won").length} cerrados`}
-            icon={
-              <TrendUpIcon size={18} weight="bold" className="text-green-9" />
-            }
-            index={1}
+            valor={wonValue}
+            unidad="CRC"
+            detalle={`${dealsByStage.closed.filter((d) => d.stage === "won").length} cerrados`}
+            dot="bg-blue-8"
+            tono="blue"
+            icon={TrendUpIcon}
+            delay={1}
           />
-          <StatCard
+          <MetricCard
             label="Total Deals"
-            value={deals.length}
-            detail={`${dealsByStage.closed.filter((d) => d.stage === "lost").length} perdidos`}
-            icon={<CurrencyDollarIcon size={18} weight="fill" />}
-            index={2}
+            valor={deals.length}
+            detalle={`${dealsByStage.closed.filter((d) => d.stage === "lost").length} perdidos`}
+            dot="bg-amber-8"
+            tono="amber"
+            icon={CurrencyDollarIcon}
+            delay={2}
           />
-        </div>
+        </section>
 
         {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          {/* Mobile stage switcher tabs */}
-          <div className="flex w-full sm:w-auto items-center gap-1 overflow-x-auto no-scrollbar rounded-xl bg-grayscale-2 p-1 dark:bg-grayscale-3 md:hidden">
-            {SIMPLIFIED_STAGE_ORDER.map((stage) => {
-              const count = dealsByStage[stage].length;
-              const isSelected = activeMobileStage === stage;
-              return (
-                <button
-                  key={stage}
-                  type="button"
-                  onClick={() => setActiveMobileStage(stage)}
-                  className={cn(
-                    "flex-1 sm:flex-initial flex items-center justify-center gap-1 rounded-lg px-2.5 py-2 font-mono text-[11px] font-bold uppercase transition-all whitespace-nowrap cursor-pointer",
-                    isSelected
-                      ? "bg-grayscale-1 text-grayscale-12 shadow-xs dark:bg-grayscale-4"
-                      : "text-grayscale-9 hover:text-grayscale-11",
-                  )}
-                >
-                  <span>{SIMPLIFIED_STAGE_LABELS[stage].split(" ")[0]}</span>
-                  <span className="opacity-70 font-sans font-normal text-[10px]">
-                    ({count})
-                  </span>
-                </button>
-              );
-            })}
+        <div className="flex flex-col gap-2.5">
+          {/* Mobile stage switcher */}
+          <div className="w-full md:hidden">
+            <SegmentedControl
+              ariaLabel="Filtrar oportunidades por etapa"
+              items={SIMPLIFIED_STAGE_ORDER.map((stage) => ({
+                id: stage,
+                label: SIMPLIFIED_STAGE_LABELS[stage].split(" ")[0],
+                count: dealsByStage[stage].length,
+              }))}
+              value={activeMobileStage}
+              onChange={setActiveMobileStage}
+              className="w-full"
+            />
           </div>
 
           <Button
             variant="primary"
-            className="w-full sm:w-auto text-xs justify-center py-2.5 px-4"
+            className="w-full sm:w-auto sm:self-end justify-center"
             onClick={openCreate}
           >
             <PlusIcon size={16} weight="bold" />
@@ -418,7 +412,7 @@ export default function CRMPage() {
                 key={stage}
                 data-column={stage}
                 className={cn(
-                  "flex flex-col gap-4 rounded-xl p-4 transition-all duration-300 min-h-[500px]",
+                  "flex flex-col gap-4 rounded-xl p-4 transition-[background-color,border-color,color,box-shadow,transform] duration-300 min-h-[500px]",
                   hoveredCol === stage
                     ? "bg-grayscale-3/50 border border-dashed border-accent-9/70 shadow-inner"
                     : "bg-grayscale-2/20 border border-grayscale-3/40 dark:border-grayscale-4/30",
@@ -449,7 +443,7 @@ export default function CRMPage() {
                 </div>
 
                 {/* Cards Column */}
-                <div className="flex flex-col gap-4 min-h-[400px]">
+                <div className="flex flex-col gap-3.5 min-h-[400px]">
                   {stageDeals.map((deal) => {
                     const isDragged = draggedDeal?._id === deal._id;
 
@@ -464,87 +458,89 @@ export default function CRMPage() {
                               : undefined,
                         }}
                         className={cn(
-                          "group relative flex flex-col gap-4 rounded-xl border border-grayscale-3 bg-grayscale-1 p-5 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-accent-6 hover:shadow-md cursor-grab active:cursor-grabbing transform-gpu dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:border-accent-7 touch-none select-none",
+                          "card-shell card-shell-hover group relative flex cursor-grab flex-col transition-[background-color,border-color,color,box-shadow,transform] duration-200 active:cursor-grabbing transform-gpu touch-none select-none",
                           isDragged && "opacity-30 border-dashed",
                           lastMovedId === deal._id && "animate-card-move",
                         )}
                       >
-                        {/* Top Row: Client Info and Stage/Priority Status */}
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-grayscale-3 text-[10px] font-mono font-bold text-grayscale-11 dark:bg-grayscale-4">
-                              {deal.client.slice(0, 2).toUpperCase()}
-                            </span>
-                            <span className="truncate font-mono text-xs font-bold uppercase tracking-wider text-grayscale-10">
-                              {deal.client}
-                            </span>
-                          </div>
-
-                          {/* Priority dot indicator */}
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={cn(
-                                "size-2 rounded-full",
-                                deal.priority === "high"
-                                  ? "bg-red-9"
-                                  : deal.priority === "medium"
-                                    ? "bg-orange-9"
-                                    : "bg-green-9",
-                              )}
-                            />
-                            <span className="text-[10px] font-mono text-grayscale-9 uppercase">
-                              {PRIORITY_LABEL[deal.priority as "medium"]}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Title */}
-                        <div>
-                          <button
-                            type="button"
-                            onClick={() => openEdit(deal)}
-                            className="cursor-pointer text-left focus:outline-none"
-                          >
-                            <h4 className="text-sm font-bold text-grayscale-12 leading-snug group-hover:text-accent-9 transition-colors tracking-tight line-clamp-2">
-                              {deal.title}
-                            </h4>
-                          </button>
-                        </div>
-
-                        {/* Description */}
-                        {deal.description && (
-                          <p className="text-xs text-grayscale-9 leading-relaxed">
-                            {deal.description}
-                          </p>
-                        )}
-
-                        {/* Budget Highlight Block */}
-                        <div className="flex items-center justify-between rounded-lg bg-grayscale-2 px-3 py-2 dark:bg-grayscale-4/30">
-                          <span className="text-[10px] font-mono text-grayscale-9 uppercase font-medium">
-                            Valor
-                          </span>
-                          <div className="flex flex-col items-end">
-                            <span className="font-mono text-sm font-bold text-grayscale-12">
-                              {formatCurrency(
-                                deal.value,
-                                deal.currency || "CRC",
-                              )}
-                            </span>
-                            {deal.currency === "USD" && (
-                              <span className="font-mono text-[10px] text-grayscale-9 leading-none mt-0.5">
-                                (
-                                {formatCurrency(
-                                  deal.value * exchangeRate,
-                                  "CRC",
-                                )}
-                                )
+                        <div className="card-panel flex flex-col gap-3.5 px-5 py-4">
+                          {/* Top Row: Client Info and Stage/Priority Status */}
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-grayscale-3 text-[10px] font-mono font-bold text-grayscale-11 dark:bg-grayscale-4">
+                                {deal.client.slice(0, 2).toUpperCase()}
                               </span>
-                            )}
+                              <span className="truncate font-mono text-xs font-bold uppercase tracking-wider text-grayscale-10">
+                                {deal.client}
+                              </span>
+                            </div>
+
+                            {/* Priority dot indicator */}
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={cn(
+                                  "size-2 rounded-full",
+                                  deal.priority === "high"
+                                    ? "bg-red-9"
+                                    : deal.priority === "medium"
+                                      ? "bg-orange-9"
+                                      : "bg-green-9",
+                                )}
+                              />
+                              <span className="text-[10px] font-mono text-grayscale-9 uppercase">
+                                {PRIORITY_LABEL[deal.priority as "medium"]}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Title */}
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() => openEdit(deal)}
+                              className="cursor-pointer text-left focus:outline-none"
+                            >
+                              <h4 className="text-sm font-bold text-grayscale-12 leading-snug group-hover:text-accent-9 transition-colors tracking-tight line-clamp-2">
+                                {deal.title}
+                              </h4>
+                            </button>
+                          </div>
+
+                          {/* Description */}
+                          {deal.description && (
+                            <p className="text-xs text-grayscale-9 leading-relaxed">
+                              {deal.description}
+                            </p>
+                          )}
+
+                          {/* Budget Highlight Block */}
+                          <div className="flex items-center justify-between rounded-lg bg-grayscale-2 px-3 py-2 dark:bg-grayscale-4/30">
+                            <span className="text-[10px] font-mono text-grayscale-9 uppercase font-medium">
+                              Valor
+                            </span>
+                            <div className="flex flex-col items-end">
+                              <span className="font-mono text-sm font-bold text-grayscale-12">
+                                {formatCurrency(
+                                  deal.value,
+                                  deal.currency || "CRC",
+                                )}
+                              </span>
+                              {deal.currency === "USD" && (
+                                <span className="font-mono text-[10px] text-grayscale-9 leading-none mt-0.5">
+                                  (
+                                  {formatCurrency(
+                                    deal.value * exchangeRate,
+                                    "CRC",
+                                  )}
+                                  )
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
 
                         {/* Expected Close Date and Stage Actions */}
-                        <div className="mt-1 flex items-center justify-between text-xs border-t border-grayscale-2 dark:border-grayscale-4/50 pt-3">
+                        <div className="flex items-center justify-between gap-3 px-5 py-2.5 text-xs">
                           <div className="flex flex-col">
                             {deal.expectedClose ? (
                               <>
@@ -600,11 +596,12 @@ export default function CRMPage() {
                   })}
 
                   {stageDeals.length === 0 && (
-                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-grayscale-3 py-14 dark:border-grayscale-4 bg-grayscale-2/10">
-                      <p className="text-xs font-mono uppercase font-bold text-grayscale-8">
-                        Sin deals
-                      </p>
-                    </div>
+                    <EmptyState
+                      icon={FunnelIcon}
+                      titulo="Sin deals"
+                      descripcion="Arrastra una oportunidad aquí o crea un nuevo deal."
+                      className="border-dashed bg-transparent shadow-none"
+                    />
                   )}
                 </div>
               </div>

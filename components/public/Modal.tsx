@@ -47,17 +47,17 @@ export default function Modal({
               }
             }}
             className={cn(
-              "relative my-auto flex w-full max-w-lg max-h-[96vh] flex-col rounded-2xl border border-grayscale-3 bg-grayscale-1 shadow-2xl outline-none animate-modal dark:border-grayscale-4 dark:bg-grayscale-2 overflow-hidden",
+              "relative my-auto flex w-full max-w-lg max-h-[96vh] flex-col rounded-2xl border border-grayscale-4 bg-grayscale-1 text-grayscale-12 shadow-[0_24px_60px_-24px_rgba(28,22,16,0.45)] outline-none animate-modal dark:border-grayscale-4 dark:bg-grayscale-2 overflow-hidden",
               className,
             )}
           >
-            <div className="flex shrink-0 items-center justify-between border-b border-grayscale-3 px-3.5 sm:px-5 py-2.5 sm:py-3 dark:border-grayscale-4 bg-grayscale-1 dark:bg-grayscale-2">
-              <Dialog.Title className="text-xs sm:text-sm font-bold text-grayscale-12 truncate pr-2">
+            <div className="flex shrink-0 items-center justify-between border-b border-grayscale-4 bg-grayscale-1 px-3.5 py-2.5 sm:px-5 sm:py-3 dark:bg-grayscale-2">
+              <Dialog.Title className="text-[13px] font-semibold tracking-tight text-grayscale-12 truncate pr-2">
                 {title}
               </Dialog.Title>
               <Dialog.Close
                 aria-label="Cerrar"
-                className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-grayscale-3 text-grayscale-10 transition-colors hover:bg-grayscale-3 hover:text-grayscale-12 dark:border-grayscale-5 dark:hover:bg-grayscale-4"
+                className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-grayscale-4 text-grayscale-10 transition-colors hover:bg-grayscale-2 hover:text-grayscale-12 dark:border-grayscale-4 dark:hover:bg-grayscale-3"
               >
                 <XIcon size={14} weight="bold" />
               </Dialog.Close>

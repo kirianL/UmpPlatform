@@ -21,24 +21,32 @@ import {
   WalletIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { useMutation, useQuery } from "convex/react";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import FinancialReportModal from "@/components/finanzas/FinancialReportModal";
-import InvoiceScanner, {
-  type ScannedInvoicePayload,
-} from "@/components/InvoiceScanner";
+import type { ScannedInvoicePayload } from "@/components/InvoiceScanner";
 import Badge from "@/components/public/Badge";
 import Button from "@/components/public/Button";
 import ConfirmModal from "@/components/public/ConfirmModal";
 import DataTable, { type Column } from "@/components/public/DataTable";
-import EmptyState from "@/components/public/EmptyState";
 import Input from "@/components/public/Input";
 import Modal from "@/components/public/Modal";
 import PageContainer from "@/components/public/PageContainer";
 import Select from "@/components/public/Select";
 import StatCard from "@/components/public/StatCard";
 import { Tabs } from "@/components/public/Tabs";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
+
+const FinancialReportModal = dynamic(
+  () => import("@/components/finanzas/FinancialReportModal"),
+  { ssr: false },
+);
+
+const InvoiceScanner = dynamic(() => import("@/components/InvoiceScanner"), {
+  ssr: false,
+});
 
 type BudgetStatus = "pending" | "in_progress" | "completed" | "cancelled";
 type FinanceTab =
@@ -75,7 +83,9 @@ function formatDate(iso: string): string {
 }
 
 function parseLinkedConcept(concept: string, fallbackLocal?: string) {
-  let title = String(concept ?? "").replace(/\s+/g, " ").trim();
+  let title = String(concept ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
   let serviceName = "";
   let clientName = fallbackLocal?.trim() || "";
 
@@ -126,10 +136,7 @@ function getClientFinanceSource(t: {
   return null;
 }
 
-function clientLinkedHeading(
-  source: string | undefined,
-  parsedTitle: string,
-) {
+function clientLinkedHeading(source: string | undefined, parsedTitle: string) {
   if (source === "client_receivable") return "Saldo pendiente";
 
   const percentMatch = parsedTitle.match(/^(\d+(?:[.,]\d+)?)\s*%/);
@@ -201,37 +208,50 @@ const BUDGET_STATUS_OPTIONS: { value: BudgetStatus; label: string }[] = [
 ];
 
 export default function FinanzasPage() {
+  const [activeTab, setActiveTab] = useState<FinanceTab>("all");
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [selectedFixedExpenseMonth, setSelectedFixedExpenseMonth] = useState(
+    () => new Date().toISOString().slice(0, 7),
+  );
+
   const transactions = useQuery(api.transactions.get) ?? [];
   const createTransaction = useMutation(api.transactions.create);
   const updateTransaction = useMutation(api.transactions.update);
   const removeTransaction = useMutation(api.transactions.remove);
 
-  const budgetItems = useQuery(api.budgetItems.get) ?? [];
+  const budgetItems =
+    useQuery(
+      api.budgetItems.get,
+      activeTab === "presupuesto" || reportModalOpen ? {} : "skip",
+    ) ?? [];
   const createBudgetItem = useMutation(api.budgetItems.create);
   const updateBudgetItem = useMutation(api.budgetItems.update);
   const removeBudgetItem = useMutation(api.budgetItems.remove);
 
-  const [selectedFixedExpenseMonth, setSelectedFixedExpenseMonth] = useState(
-    () => new Date().toISOString().slice(0, 7),
-  );
   const fixedExpenses =
-    useQuery(api.fixedExpenses.get, {
-      month: selectedFixedExpenseMonth,
-    }) ?? [];
+    useQuery(
+      api.fixedExpenses.get,
+      activeTab === "gastos_fijos" || reportModalOpen
+        ? { month: selectedFixedExpenseMonth }
+        : "skip",
+    ) ?? [];
   const createFixedExpense = useMutation(api.fixedExpenses.create);
   const updateFixedExpense = useMutation(api.fixedExpenses.update);
   const removeFixedExpense = useMutation(api.fixedExpenses.remove);
   const toggleFixedExpenseActive = useMutation(api.fixedExpenses.toggleActive);
-  const toggleFixedExpensePayment = useMutation(api.fixedExpenses.togglePayment);
+  const toggleFixedExpensePayment = useMutation(
+    api.fixedExpenses.togglePayment,
+  );
 
-  const invoiceImages = useQuery(api.invoiceImages.list) ?? [];
+  const invoiceImages =
+    useQuery(api.invoiceImages.list, activeTab === "facturas" ? {} : "skip") ??
+    [];
   const generateInvoiceUploadUrl = useMutation(
     api.invoiceImages.generateUploadUrl,
   );
   const createInvoiceImage = useMutation(api.invoiceImages.create);
   const removeInvoiceImage = useMutation(api.invoiceImages.remove);
 
-  const [activeTab, setActiveTab] = useState<FinanceTab>("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [scanModalOpen, setScanModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -241,9 +261,8 @@ export default function FinanzasPage() {
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterDateRange, setFilterDateRange] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [reportModalOpen, setReportModalOpen] = useState(false);
   const [deleteTransactionId, setDeleteTransactionId] = useState<string | null>(
-    null
+    null,
   );
 
   const [budgetModalOpen, setBudgetModalOpen] = useState(false);
@@ -875,7 +894,7 @@ export default function FinanzasPage() {
               ) : null}
               <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                 <span className="text-xs text-grayscale-9">{t.category}</span>
-                <span className="text-grayscale-6 text-[10px]">•</span>
+                <span aria-hidden className="h-3 w-px bg-grayscale-4" />
                 <span className="text-xs text-green-11">Abonado</span>
               </div>
             </div>
@@ -907,7 +926,7 @@ export default function FinanzasPage() {
               ) : null}
               <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                 <span className="text-xs text-grayscale-9">{t.category}</span>
-                <span className="text-grayscale-6 text-[10px]">•</span>
+                <span aria-hidden className="h-3 w-px bg-grayscale-4" />
                 <span className={metaClass}>{metaLabel}</span>
               </div>
             </div>
@@ -923,7 +942,7 @@ export default function FinanzasPage() {
               <span className="text-xs text-grayscale-9">{t.category}</span>
               {t.local && (
                 <>
-                  <span className="text-grayscale-6 text-[10px]">•</span>
+                  <span aria-hidden className="h-3 w-px bg-grayscale-4" />
                   <span className="text-xs font-mono text-grayscale-10 bg-grayscale-2 px-1 rounded whitespace-normal wrap-break-word">
                     {t.local}
                   </span>
@@ -1015,13 +1034,13 @@ export default function FinanzasPage() {
             <span className="text-xs text-grayscale-9">{item.category}</span>
             {item.status === "completed" && item.transactionId && (
               <>
-                <span className="text-grayscale-6 text-[10px]">•</span>
+                <span aria-hidden className="h-3 w-px bg-grayscale-4" />
                 <span className="text-xs text-green-11">En finanzas</span>
               </>
             )}
             {item.notes && (
               <>
-                <span className="text-grayscale-6 text-[10px]">•</span>
+                <span aria-hidden className="h-3 w-px bg-grayscale-4" />
                 <span className="text-xs text-grayscale-10 whitespace-normal wrap-break-word max-w-[280px]">
                   {item.notes}
                 </span>
@@ -1104,7 +1123,7 @@ export default function FinanzasPage() {
             <span className="text-xs text-grayscale-9">{item.category}</span>
             {item.notes && (
               <>
-                <span className="text-grayscale-6 text-[10px]">•</span>
+                <span aria-hidden className="h-3 w-px bg-grayscale-4" />
                 <span className="text-xs text-grayscale-10 whitespace-normal wrap-break-word max-w-[280px]">
                   {item.notes}
                 </span>
@@ -1204,33 +1223,27 @@ export default function FinanzasPage() {
 
   return (
     <PageContainer size="wide">
-      <div className="flex flex-col gap-8">
+      <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-1">
-            <h1 className="font-mono text-xl font-bold uppercase text-grayscale-12">
-              Finanzas
-            </h1>
-            <p className="text-sm text-grayscale-10">
-              Control de ingresos, gastos, facturación y presupuesto
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
+        <PageHeader
+          eyebrow="Comercial"
+          titulo="Finanzas"
+          descripcion="Control de ingresos, gastos, facturación y presupuesto."
+          acciones={
             <Button
               variant="secondary"
-              className="text-xs cursor-pointer flex items-center gap-1.5"
+              className="flex cursor-pointer items-center gap-1.5 text-xs"
               onClick={() => setReportModalOpen(true)}
             >
               <FilePdfIcon size={16} weight="bold" className="text-red-11" />
               <span>Descargar reporte</span>
             </Button>
-          </div>
-        </div>
+          }
+        />
 
         {/* Stats */}
         {isInvoicesTab ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <StatCard
               label="Facturas guardadas"
               value={invoiceImages.length}
@@ -1252,7 +1265,7 @@ export default function FinanzasPage() {
             />
           </div>
         ) : isBudgetTab ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <StatCard
               label="Inversión total"
               value={formatCurrency(budgetTotal)}
@@ -1288,18 +1301,18 @@ export default function FinanzasPage() {
             />
           </div>
         ) : isFixedExpensesTab ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <StatCard
               label="Total mensual"
               value={formatCurrency(fixedExpensesTotalMonthly)}
-              detail={`${activeFixedExpenses.length} gastos fijos activos · Modo Beta`}
+              detail={`${activeFixedExpenses.length} gastos fijos activos / Modo Beta`}
               icon={<WalletIcon size={18} weight="fill" />}
               index={0}
             />
             <StatCard
               label="Pagado este mes"
               value={formatCurrency(fixedExpensesPaidThisMonth)}
-              detail={`${fixedExpensesPaidCount} de ${activeFixedExpenses.length} pagados · No descuenta de Finanzas`}
+              detail={`${fixedExpensesPaidCount} de ${activeFixedExpenses.length} pagados / No descuenta de Finanzas`}
               icon={
                 <CheckCircleIcon
                   size={18}
@@ -1324,7 +1337,7 @@ export default function FinanzasPage() {
             />
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Balance Neto"
               value={formatCurrency(balance)}
@@ -1368,7 +1381,7 @@ export default function FinanzasPage() {
 
         {/* Toolbar */}
         {isBudgetTab ? (
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <Button
               variant="primary"
               className="text-xs"
@@ -1379,7 +1392,7 @@ export default function FinanzasPage() {
             </Button>
           </div>
         ) : isFixedExpensesTab ? (
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <Button
               variant="primary"
               className="text-xs"
@@ -1390,18 +1403,14 @@ export default function FinanzasPage() {
             </Button>
           </div>
         ) : isInvoicesTab ? (
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Button
-              variant="primary"
-              className="text-xs bg-[#0f172a] hover:bg-[#1e293b] text-white border-transparent flex items-center gap-1.5 dark:bg-[#1e293b] dark:hover:bg-[#334155]"
-              onClick={() => setScanModalOpen(true)}
-            >
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <Button variant="secondary" onClick={() => setScanModalOpen(true)}>
               <CameraIcon size={16} weight="bold" />
               Escanear factura
             </Button>
           </div>
         ) : (
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="flex gap-2">
               <Button
                 variant="primary"
@@ -1421,11 +1430,7 @@ export default function FinanzasPage() {
               </Button>
             </div>
 
-            <Button
-              variant="primary"
-              className="text-xs bg-[#0f172a] hover:bg-[#1e293b] text-white border-transparent flex items-center gap-1.5 dark:bg-[#1e293b] dark:hover:bg-[#334155]"
-              onClick={() => setScanModalOpen(true)}
-            >
+            <Button variant="secondary" onClick={() => setScanModalOpen(true)}>
               <CameraIcon size={16} weight="bold" />
               Escanear factura
             </Button>
@@ -1438,89 +1443,57 @@ export default function FinanzasPage() {
           onValueChange={(value) => setActiveTab(value as FinanceTab)}
           className="w-full flex flex-col gap-4"
         >
-          <div className="border-b border-grayscale-3 dark:border-grayscale-4 pb-2">
-            <Tabs.List className="border-0 pb-0 gap-1.5 overflow-x-auto">
-              <Tabs.Tab
-                value="all"
-                className="font-mono text-[10px] font-bold uppercase py-1.5 px-3 whitespace-nowrap"
-              >
-                Todos
-              </Tabs.Tab>
-              <Tabs.Tab
-                value="income"
-                className="font-mono text-[10px] font-bold uppercase py-1.5 px-3 whitespace-nowrap"
-              >
-                Ingresos
-              </Tabs.Tab>
-              <Tabs.Tab
-                value="expense"
-                className="font-mono text-[10px] font-bold uppercase py-1.5 px-3 whitespace-nowrap"
-              >
-                Egresos
-              </Tabs.Tab>
-              <Tabs.Tab
-                value="presupuesto"
-                className="font-mono text-[10px] font-bold uppercase py-1.5 px-3 whitespace-nowrap"
-              >
-                Presupuesto
-              </Tabs.Tab>
-              <Tabs.Tab
-                value="gastos_fijos"
-                className="font-mono text-[10px] font-bold uppercase py-1.5 px-3 whitespace-nowrap"
-              >
-                Gastos fijos
-              </Tabs.Tab>
-              <Tabs.Tab
-                value="facturas"
-                className="font-mono text-[10px] font-bold uppercase py-1.5 px-3 whitespace-nowrap"
-              >
-                Facturas
-              </Tabs.Tab>
-              <Tabs.Indicator />
-            </Tabs.List>
-          </div>
+          <Tabs.List>
+            <Tabs.Tab value="all">Todos</Tabs.Tab>
+            <Tabs.Tab value="income">Ingresos</Tabs.Tab>
+            <Tabs.Tab value="expense">Egresos</Tabs.Tab>
+            <Tabs.Tab value="presupuesto">Presupuesto</Tabs.Tab>
+            <Tabs.Tab value="gastos_fijos">Gastos fijos</Tabs.Tab>
+            <Tabs.Tab value="facturas">Facturas</Tabs.Tab>
+            <Tabs.Indicator />
+          </Tabs.List>
 
           {/* Filtering and Sorting controls */}
           {isInvoicesTab ? (
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative w-full sm:w-64 sm:flex-initial">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="relative min-w-0 flex-1 sm:max-w-72">
                 <MagnifyingGlassIcon
                   size={15}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-grayscale-8"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
                 />
                 <input
                   type="text"
                   placeholder="Buscar proveedor o archivo..."
                   value={invoiceSearch}
                   onChange={(e) => setInvoiceSearch(e.target.value)}
-                  className="w-full rounded-lg border border-grayscale-3 bg-grayscale-1 py-1.5 pl-8 pr-3 font-mono text-[11px] text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-all focus:border-accent-8 dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4"
+                  className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 outline-none"
                 />
               </div>
             </div>
           ) : isBudgetTab ? (
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative w-full sm:w-64 sm:flex-initial">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="relative min-w-0 flex-1 sm:max-w-72">
                 <MagnifyingGlassIcon
                   size={15}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-grayscale-8"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
                 />
                 <input
                   type="text"
                   placeholder="Buscar ítem o concepto..."
                   value={budgetSearch}
                   onChange={(e) => setBudgetSearch(e.target.value)}
-                  className="w-full rounded-lg border border-grayscale-3 bg-grayscale-1 py-1.5 pl-8 pr-3 font-mono text-[11px] text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-all focus:border-accent-8 dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4"
+                  className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 outline-none"
                 />
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-[9px] font-mono font-bold uppercase text-grayscale-9 select-none shrink-0">
+                <span className="section-label shrink-0 select-none font-mono uppercase tracking-[0.06em]">
                   Estado:
                 </span>
                 <select
                   value={budgetStatusFilter}
                   onChange={(e) => setBudgetStatusFilter(e.target.value)}
-                  className="flex-1 sm:flex-initial rounded-lg border border-grayscale-3 bg-grayscale-1 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase text-grayscale-11 outline-none transition-all hover:bg-grayscale-2 cursor-pointer dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4 transform-gpu"
+                  className="campo h-[38px] flex-1 cursor-pointer px-3 text-[13px] text-grayscale-11 outline-none sm:flex-initial"
                 >
                   <option value="all">Todos</option>
                   {BUDGET_STATUS_OPTIONS.map((option) => (
@@ -1532,24 +1505,24 @@ export default function FinanzasPage() {
               </div>
             </div>
           ) : isFixedExpensesTab ? (
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative w-full sm:w-64 sm:flex-initial">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="relative min-w-0 flex-1 sm:max-w-72">
                 <MagnifyingGlassIcon
                   size={15}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-grayscale-8"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
                 />
                 <input
                   type="text"
                   placeholder="Buscar gasto fijo..."
                   value={fixedExpenseSearch}
                   onChange={(e) => setFixedExpenseSearch(e.target.value)}
-                  className="w-full rounded-lg border border-grayscale-3 bg-grayscale-1 py-1.5 pl-8 pr-3 font-mono text-[11px] text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-all focus:border-accent-8 dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4"
+                  className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-[9px] font-mono font-bold uppercase text-grayscale-9 select-none shrink-0">
+                  <span className="section-label shrink-0 select-none font-mono uppercase tracking-[0.06em]">
                     Mes:
                   </span>
                   <input
@@ -1560,18 +1533,20 @@ export default function FinanzasPage() {
                         e.target.value || new Date().toISOString().slice(0, 7),
                       )
                     }
-                    className="w-full rounded-lg border border-grayscale-3 bg-grayscale-1 px-2 py-1.5 font-mono text-[10px] text-grayscale-11 outline-none transition-all hover:bg-grayscale-2 cursor-pointer dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4"
+                    className="campo h-[38px] w-full cursor-pointer px-3 text-[13px] text-grayscale-11 outline-none"
                   />
                 </div>
 
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-[9px] font-mono font-bold uppercase text-grayscale-9 select-none shrink-0">
+                  <span className="section-label shrink-0 select-none font-mono uppercase tracking-[0.06em]">
                     Estado:
                   </span>
                   <select
                     value={fixedExpenseStatusFilter}
-                    onChange={(e) => setFixedExpenseStatusFilter(e.target.value)}
-                    className="w-full rounded-lg border border-grayscale-3 bg-grayscale-1 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase text-grayscale-11 outline-none transition-all hover:bg-grayscale-2 cursor-pointer dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4 transform-gpu"
+                    onChange={(e) =>
+                      setFixedExpenseStatusFilter(e.target.value)
+                    }
+                    className="campo h-[38px] w-full cursor-pointer px-3 text-[13px] text-grayscale-11 outline-none"
                   >
                     <option value="all">Todos</option>
                     <option value="pending">Pendientes</option>
@@ -1583,32 +1558,32 @@ export default function FinanzasPage() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
               {/* Search input for Invoices / Transactions */}
-              <div className="relative w-full sm:w-64 sm:flex-initial">
+              <div className="relative min-w-0 flex-1 sm:max-w-72">
                 <MagnifyingGlassIcon
                   size={15}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-grayscale-8"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-grayscale-8"
                 />
                 <input
                   type="text"
                   placeholder="Buscar factura o concepto..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full rounded-lg border border-grayscale-3 bg-grayscale-1 py-1.5 pl-8 pr-3 font-mono text-[11px] text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-all focus:border-accent-8 dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4"
+                  className="campo h-[38px] w-full pl-9 pr-3 text-[13px] text-grayscale-12 outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
                 {/* Date range filter */}
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-[9px] font-mono font-bold uppercase text-grayscale-9 select-none shrink-0">
+                  <span className="section-label shrink-0 select-none font-mono uppercase tracking-[0.06em]">
                     Periodo:
                   </span>
                   <select
                     value={filterDateRange}
                     onChange={(e) => setFilterDateRange(e.target.value)}
-                    className="w-full rounded-lg border border-grayscale-3 bg-grayscale-1 px-2 py-1.5 font-mono text-[10px] font-bold uppercase text-grayscale-11 outline-none transition-all hover:bg-grayscale-2 cursor-pointer dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4 transform-gpu"
+                    className="campo h-[38px] w-full cursor-pointer px-3 text-[13px] text-grayscale-11 outline-none"
                   >
                     <option value="all">Todos</option>
                     <option value="7days">7 días</option>
@@ -1620,13 +1595,13 @@ export default function FinanzasPage() {
 
                 {/* Status filter */}
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-[9px] font-mono font-bold uppercase text-grayscale-9 select-none shrink-0">
+                  <span className="section-label shrink-0 select-none font-mono uppercase tracking-[0.06em]">
                     Estado:
                   </span>
                   <select
                     value={filterStatus}
                     onChange={(e) => setFilterStatus(e.target.value)}
-                    className="w-full rounded-lg border border-grayscale-3 bg-grayscale-1 px-2 py-1.5 font-mono text-[10px] font-bold uppercase text-grayscale-11 outline-none transition-all hover:bg-grayscale-2 cursor-pointer dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4 transform-gpu"
+                    className="campo h-[38px] w-full cursor-pointer px-3 text-[13px] text-grayscale-11 outline-none"
                   >
                     <option value="all">Todos</option>
                     <option value="paid">Pagados</option>
@@ -1637,7 +1612,7 @@ export default function FinanzasPage() {
 
                 {/* Sorting order */}
                 <div className="col-span-2 sm:col-auto flex items-center gap-1.5 min-w-0">
-                  <span className="text-[9px] font-mono font-bold uppercase text-grayscale-9 select-none shrink-0">
+                  <span className="section-label shrink-0 select-none font-mono uppercase tracking-[0.06em]">
                     Orden:
                   </span>
                   <button
@@ -1645,7 +1620,7 @@ export default function FinanzasPage() {
                     onClick={() =>
                       setSortOrder(sortOrder === "desc" ? "asc" : "desc")
                     }
-                    className="flex-1 sm:flex-initial flex items-center justify-between sm:justify-start gap-1.5 rounded-lg border border-grayscale-3 bg-grayscale-1 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase text-grayscale-11 transition-all hover:bg-grayscale-2 active:scale-95 cursor-pointer dark:border-grayscale-4 dark:bg-grayscale-3 dark:hover:bg-grayscale-4 transform-gpu"
+                    className="inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-md border border-grayscale-4 bg-grayscale-1 px-3 text-[12.5px] font-medium text-grayscale-11 transition-colors hover:bg-grayscale-2 active:scale-[0.97] dark:bg-grayscale-2 dark:hover:bg-grayscale-3"
                   >
                     <span>
                       {sortOrder === "desc" ? "Recientes" : "Antiguos"}
@@ -1666,15 +1641,9 @@ export default function FinanzasPage() {
               keyExtractor={(t) => t._id}
               emptyState={
                 <EmptyState
-                  icon={
-                    searchQuery ? (
-                      <MagnifyingGlassIcon size={40} weight="duotone" />
-                    ) : (
-                      <CurrencyDollarIcon size={40} weight="duotone" />
-                    )
-                  }
-                  title={searchQuery ? "Sin resultados" : "Sin transacciones"}
-                  description={
+                  icon={searchQuery ? MagnifyingGlassIcon : CurrencyDollarIcon}
+                  titulo={searchQuery ? "Sin resultados" : "Sin transacciones"}
+                  descripcion={
                     searchQuery
                       ? `No se encontraron facturas que coincidan con "${searchQuery}".`
                       : "Aún no hay ingresos o egresos registrados en este periodo."
@@ -1690,15 +1659,9 @@ export default function FinanzasPage() {
               keyExtractor={(t) => t._id}
               emptyState={
                 <EmptyState
-                  icon={
-                    searchQuery ? (
-                      <MagnifyingGlassIcon size={40} weight="duotone" />
-                    ) : (
-                      <TrendUpIcon size={40} weight="duotone" />
-                    )
-                  }
-                  title={searchQuery ? "Sin resultados" : "Sin ingresos"}
-                  description={
+                  icon={searchQuery ? MagnifyingGlassIcon : TrendUpIcon}
+                  titulo={searchQuery ? "Sin resultados" : "Sin ingresos"}
+                  descripcion={
                     searchQuery
                       ? `No se encontraron ingresos que coincidan con "${searchQuery}".`
                       : "Aún no hay transacciones de tipo ingreso registradas."
@@ -1714,15 +1677,9 @@ export default function FinanzasPage() {
               keyExtractor={(t) => t._id}
               emptyState={
                 <EmptyState
-                  icon={
-                    searchQuery ? (
-                      <MagnifyingGlassIcon size={40} weight="duotone" />
-                    ) : (
-                      <TrendDownIcon size={40} weight="duotone" />
-                    )
-                  }
-                  title={searchQuery ? "Sin resultados" : "Sin egresos"}
-                  description={
+                  icon={searchQuery ? MagnifyingGlassIcon : TrendDownIcon}
+                  titulo={searchQuery ? "Sin resultados" : "Sin egresos"}
+                  descripcion={
                     searchQuery
                       ? `No se encontraron egresos o facturas que coincidan con "${searchQuery}".`
                       : "Aún no hay transacciones de tipo egreso registradas."
@@ -1738,22 +1695,16 @@ export default function FinanzasPage() {
               keyExtractor={(item) => item._id}
               emptyState={
                 <EmptyState
-                  icon={
-                    budgetSearch ? (
-                      <MagnifyingGlassIcon size={40} weight="duotone" />
-                    ) : (
-                      <ClipboardTextIcon size={40} weight="duotone" />
-                    )
-                  }
-                  title={
+                  icon={budgetSearch ? MagnifyingGlassIcon : ClipboardTextIcon}
+                  titulo={
                     budgetSearch ? "Sin resultados" : "Sin ítems de presupuesto"
                   }
-                  description={
+                  descripcion={
                     budgetSearch
                       ? `No se encontraron ítems que coincidan con "${budgetSearch}".`
                       : "Registra inversiones planificadas, como pintar verjas o comprar equipo."
                   }
-                  action={
+                  accion={
                     !budgetSearch ? (
                       <Button
                         variant="primary"
@@ -1777,23 +1728,19 @@ export default function FinanzasPage() {
               emptyState={
                 <EmptyState
                   icon={
-                    fixedExpenseSearch ? (
-                      <MagnifyingGlassIcon size={40} weight="duotone" />
-                    ) : (
-                      <CalendarDotsIcon size={40} weight="duotone" />
-                    )
+                    fixedExpenseSearch ? MagnifyingGlassIcon : CalendarDotsIcon
                   }
-                  title={
+                  titulo={
                     fixedExpenseSearch
                       ? "Sin resultados"
                       : "Sin gastos fijos registrados"
                   }
-                  description={
+                  descripcion={
                     fixedExpenseSearch
                       ? `No se encontraron gastos fijos que coincidan con "${fixedExpenseSearch}".`
                       : "Registra costos recurrentes mensuales como alquiler, suscripciones de software y servicios."
                   }
-                  action={
+                  accion={
                     !fixedExpenseSearch ? (
                       <Button
                         variant="primary"
@@ -1812,20 +1759,14 @@ export default function FinanzasPage() {
           <Tabs.Panel value="facturas" className="mt-4">
             {filteredInvoiceImages.length === 0 ? (
               <EmptyState
-                icon={
-                  invoiceSearch ? (
-                    <MagnifyingGlassIcon size={40} weight="duotone" />
-                  ) : (
-                    <ImageIcon size={40} weight="duotone" />
-                  )
-                }
-                title={invoiceSearch ? "Sin resultados" : "Sin facturas"}
-                description={
+                icon={invoiceSearch ? MagnifyingGlassIcon : ImageIcon}
+                titulo={invoiceSearch ? "Sin resultados" : "Sin facturas"}
+                descripcion={
                   invoiceSearch
                     ? `No se encontraron facturas que coincidan con "${invoiceSearch}".`
                     : "Al escanear una factura se guarda aquí la imagen comprimida."
                 }
-                action={
+                accion={
                   !invoiceSearch ? (
                     <Button
                       variant="primary"
@@ -1839,14 +1780,11 @@ export default function FinanzasPage() {
                 }
               />
             ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
                 {filteredInvoiceImages.map((invoice) => {
                   const isPdf = invoice.contentType.includes("pdf");
                   return (
-                    <div
-                      key={invoice._id}
-                      className="overflow-hidden rounded-xl border border-grayscale-3 bg-grayscale-2 dark:border-grayscale-3"
-                    >
+                    <div key={invoice._id} className="card-shell flex flex-col">
                       <button
                         type="button"
                         onClick={() => {
@@ -1860,12 +1798,14 @@ export default function FinanzasPage() {
                             amount: invoice.amount,
                           });
                         }}
-                        className="block w-full cursor-pointer bg-grayscale-1 dark:bg-grayscale-3"
+                        className="block w-full cursor-pointer bg-grayscale-2"
                       >
                         {invoice.url && !isPdf ? (
                           <img
                             src={invoice.url}
                             alt={invoice.vendor || invoice.fileName}
+                            loading="lazy"
+                            decoding="async"
                             className="h-44 w-full object-contain"
                           />
                         ) : (
@@ -1881,7 +1821,7 @@ export default function FinanzasPage() {
                           </div>
                         )}
                       </button>
-                      <div className="flex items-start justify-between gap-2 px-3 py-2.5">
+                      <div className="card-panel flex items-start justify-between gap-2 px-5 py-2.5">
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-grayscale-12 whitespace-normal wrap-break-word">
                             {invoice.vendor || invoice.fileName}
@@ -1891,7 +1831,7 @@ export default function FinanzasPage() {
                               ? formatDate(invoice.date)
                               : "Sin fecha"}
                             {invoice.amount
-                              ? ` · ${formatCurrency(invoice.amount)}`
+                              ? ` / ${formatCurrency(invoice.amount)}`
                               : ""}
                           </p>
                         </div>
@@ -2045,11 +1985,13 @@ export default function FinanzasPage() {
         </Modal>
 
         {/* OCR Scanner */}
-        <InvoiceScanner
-          open={scanModalOpen}
-          onOpenChange={setScanModalOpen}
-          onScanComplete={handleScanComplete}
-        />
+        {scanModalOpen && (
+          <InvoiceScanner
+            open={scanModalOpen}
+            onOpenChange={setScanModalOpen}
+            onScanComplete={handleScanComplete}
+          />
+        )}
 
         {/* Modal: Presupuesto */}
         <Modal
@@ -2143,7 +2085,7 @@ export default function FinanzasPage() {
             <div className="flex flex-col gap-1.5 w-full min-w-0">
               <label
                 htmlFor="budget-notes"
-                className="text-xs font-medium font-mono uppercase text-grayscale-10"
+                className="section-label font-mono uppercase tracking-[0.06em]"
               >
                 Notas
               </label>
@@ -2156,7 +2098,7 @@ export default function FinanzasPage() {
                 placeholder="Detalle opcional de la inversión"
                 rows={3}
                 disabled={isBudgetViewOnly}
-                className="w-full min-w-0 rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-2 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-all duration-200 focus:border-accent-8 focus:ring-2 focus:ring-accent-8/30 disabled:opacity-60 dark:border-grayscale-5 dark:bg-grayscale-3"
+                className="campo w-full min-w-0 px-3 py-2 text-sm text-grayscale-12 outline-none disabled:opacity-60"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -2300,12 +2242,14 @@ export default function FinanzasPage() {
               />
             </div>
             <p className="text-xs text-grayscale-9 -mt-2">
-              Modo Beta: el registro de pagos es para control y seguimiento interno, no altera el balance general ni genera egresos en Finanzas.
+              Modo Beta: el registro de pagos es para control y seguimiento
+              interno, no altera el balance general ni genera egresos en
+              Finanzas.
             </p>
             <div className="flex flex-col gap-1.5 w-full min-w-0">
               <label
                 htmlFor="fixed-notes"
-                className="text-xs font-medium font-mono uppercase text-grayscale-10"
+                className="section-label font-mono uppercase tracking-[0.06em]"
               >
                 Notas / Referencia
               </label>
@@ -2318,7 +2262,7 @@ export default function FinanzasPage() {
                 placeholder="Detalles adicionales, proveedor, número de cuenta o contrato"
                 rows={3}
                 disabled={isFixedExpenseViewOnly}
-                className="w-full min-w-0 rounded-lg border border-grayscale-4 bg-grayscale-1 px-3 py-2 text-sm text-grayscale-12 placeholder:text-grayscale-8 outline-none transition-all duration-200 focus:border-accent-8 focus:ring-2 focus:ring-accent-8/30 disabled:opacity-60 dark:border-grayscale-5 dark:bg-grayscale-3"
+                className="campo w-full min-w-0 px-3 py-2 text-sm text-grayscale-12 outline-none disabled:opacity-60"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -2372,7 +2316,9 @@ export default function FinanzasPage() {
           onOpenChange={(open) => {
             if (!open) setViewingInvoice(null);
           }}
-          title={viewingInvoice?.vendor || viewingInvoice?.fileName || "Factura"}
+          title={
+            viewingInvoice?.vendor || viewingInvoice?.fileName || "Factura"
+          }
           className="sm:max-w-2xl md:max-w-3xl"
         >
           {viewingInvoice && (
@@ -2380,7 +2326,7 @@ export default function FinanzasPage() {
               {(viewingInvoice.date || viewingInvoice.amount) && (
                 <p className="text-xs text-grayscale-10">
                   {viewingInvoice.date ? formatDate(viewingInvoice.date) : ""}
-                  {viewingInvoice.date && viewingInvoice.amount ? " · " : ""}
+                  {viewingInvoice.date && viewingInvoice.amount ? " / " : ""}
                   {viewingInvoice.amount
                     ? formatCurrency(viewingInvoice.amount)
                     : ""}
@@ -2406,13 +2352,15 @@ export default function FinanzasPage() {
           )}
         </Modal>
 
-        <FinancialReportModal
-          open={reportModalOpen}
-          onOpenChange={setReportModalOpen}
-          transactions={transactions}
-          fixedExpenses={fixedExpenses}
-          budgetItems={budgetItems}
-        />
+        {reportModalOpen && (
+          <FinancialReportModal
+            open={reportModalOpen}
+            onOpenChange={setReportModalOpen}
+            transactions={transactions}
+            fixedExpenses={fixedExpenses}
+            budgetItems={budgetItems}
+          />
+        )}
       </div>
     </PageContainer>
   );

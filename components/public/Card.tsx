@@ -7,7 +7,7 @@ export default function Card({
   return (
     <div
       className={cn(
-        "flex flex-col bg-grayscale-2 border border-grayscale-3 rounded-xl p-1.5",
+        "card-shell flex flex-col p-1.5 text-grayscale-12",
         props.className,
       )}
     >

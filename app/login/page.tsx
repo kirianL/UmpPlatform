@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { SpinnerIcon } from "@phosphor-icons/react/dist/ssr";
-import Link from "next/link";
+import { useState } from "react";
 import Logo from "@/components/Logo";
 
 export default function LoginPage() {
@@ -39,86 +38,111 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative flex h-dvh w-screen flex-col justify-between overflow-hidden bg-grayscale-1 text-grayscale-12 p-6 font-sans">
-      {/* Top Header Row */}
-      <div className="flex items-center justify-center w-full animate-fade-in">
+    <div className="app-canvas relative flex min-h-dvh w-full flex-col justify-between overflow-hidden px-5 py-4 text-grayscale-12 sm:px-8 sm:py-8">
+      {/* Auroras ambientales arriba y abajo */}
+      <div
+        aria-hidden
+        className="aurora-wrapper pointer-events-none fixed inset-0 overflow-hidden"
+      >
+        <div className="aurora-top" />
+        <div className="aurora-bottom" />
+      </div>
+
+      {/* Barra superior minimalista */}
+      <header className="relative z-10 mx-auto flex w-full max-w-[400px] items-center justify-center">
         <div className="flex items-center gap-1.5">
           <Logo className="h-5 w-auto" />
-          <span className="text-grayscale-6 dark:text-grayscale-5 text-xs select-none">
-            |
-          </span>
+          <span className="text-grayscale-6 text-xs select-none">|</span>
           <span className="font-mono text-xs font-bold uppercase tracking-wider text-grayscale-12">
             Platform
           </span>
         </div>
-      </div>
+      </header>
 
-      {/* Main Login Form Container */}
-      <div className="w-full max-w-[360px] mx-auto flex flex-col gap-6 my-auto animate-scale-up">
-        {/* Headings */}
-        <div className="flex flex-col gap-1.5 text-left">
-          <h2 className="text-2xl font-bold tracking-tight text-grayscale-12">
-            Inicia sesión en tu cuenta
-          </h2>
-          <p className="text-xs text-grayscale-9 leading-relaxed">
-            Introduce tus credenciales para acceder al sistema
-          </p>
-        </div>
+      {/* Bloque central abierto */}
+      <main className="login-enter relative z-10 mx-auto my-auto w-full max-w-[400px] py-4 sm:py-8">
+        <div className="space-y-6">
+          <div className="space-y-1.5 text-center">
+            <h1 className="text-[26px] font-semibold tracking-[-0.03em] text-grayscale-12 sm:text-[28px]">
+              Inicia sesión en tu cuenta
+            </h1>
+            <p className="text-[13px] leading-relaxed text-grayscale-9">
+              Introduce tus credenciales para acceder al sistema
+            </p>
+          </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {error && (
-            <div className="rounded-lg border border-red-9/20 bg-red-9/5 p-3 text-center text-xs text-red-11 font-medium animate-shake">
+            <div
+              role="alert"
+              className="shake rounded-xl border border-red-500/20 bg-red-500/10 px-3.5 py-2.5 text-[12.5px] text-red-600 dark:text-red-400"
+            >
               {error}
             </div>
           )}
 
-          {/* Email Input */}
-          <div className="flex flex-col">
-            <input
-              type="email"
-              required
-              disabled={loading}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Correo electrónico"
-              autoComplete="email"
-              autoCapitalize="none"
-              className="w-full px-3.5 py-3 rounded-xl border border-grayscale-3 bg-grayscale-1 text-sm text-grayscale-12 placeholder-grayscale-8 outline-none focus:border-accent-9 transition-all disabled:opacity-50 dark:border-grayscale-4 dark:bg-grayscale-2"
-            />
-          </div>
+          {/* Formulario abierto directamente sobre el lienzo */}
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="login-email"
+                className="block text-[12px] font-medium text-grayscale-11"
+              >
+                Correo electrónico
+              </label>
+              <input
+                id="login-email"
+                type="email"
+                required
+                disabled={loading}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="Correo electrónico"
+                autoComplete="email"
+                autoCapitalize="none"
+                className="campo w-full px-3.5 py-2.5 text-[16px] shadow-[0_1px_2px_rgba(28,22,16,0.03)] sm:text-[13.5px]"
+              />
+            </div>
 
-          {/* Password Input */}
-          <div className="flex flex-col">
-            <input
-              type="password"
-              required
-              disabled={loading}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Contraseña"
-              autoComplete="current-password"
-              className="w-full px-3.5 py-3 rounded-xl border border-grayscale-3 bg-grayscale-1 text-sm text-grayscale-12 placeholder-grayscale-8 outline-none focus:border-accent-9 transition-all disabled:opacity-50 dark:border-grayscale-4 dark:bg-grayscale-2"
-            />
-          </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="login-password"
+                className="block text-[12px] font-medium text-grayscale-11"
+              >
+                Contraseña
+              </label>
+              <input
+                id="login-password"
+                type="password"
+                required
+                disabled={loading}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Contraseña"
+                autoComplete="current-password"
+                className="campo w-full px-3.5 py-2.5 text-[16px] shadow-[0_1px_2px_rgba(28,22,16,0.03)] sm:text-[13.5px]"
+              />
+            </div>
 
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={loading || !username || !password}
-            className="w-full mt-2 py-3 rounded-xl bg-grayscale-12 text-grayscale-1 font-mono text-xs font-bold uppercase tracking-wider transition-all hover:bg-grayscale-11 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer flex items-center justify-center gap-2 dark:bg-grayscale-12 dark:text-grayscale-1 dark:hover:bg-grayscale-11"
-          >
-            {loading ? (
-              <>
-                <SpinnerIcon size={14} className="animate-spin" />
-                Verificando...
-              </>
-            ) : (
-              "Continuar"
-            )}
-          </button>
-        </form>
-      </div>
+            <button
+              type="submit"
+              disabled={loading || !username || !password}
+              className="group mt-1 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-grayscale-4 bg-grayscale-1 px-4 py-2.5 text-[13.5px] font-medium text-grayscale-12 shadow-[0_1px_2px_rgba(28,22,16,0.05)] transition-[background-color,border-color,transform] duration-150 ease-out hover:border-grayscale-5 hover:bg-grayscale-2 active:scale-[0.985] disabled:pointer-events-none disabled:opacity-55 dark:border-grayscale-4 dark:bg-grayscale-2 dark:hover:bg-grayscale-3"
+            >
+              {loading ? (
+                <>
+                  <SpinnerIcon size={14} className="animate-spin" />
+                  Verificando...
+                </>
+              ) : (
+                "Continuar"
+              )}
+            </button>
+          </form>
+        </div>
+      </main>
+
+      {/* Espaciador simétrico inferior */}
+      <div aria-hidden className="h-4" />
     </div>
   );
 }
