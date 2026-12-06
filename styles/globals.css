@@ -881,7 +881,7 @@ button,
 }
 
 .drawer-backdrop {
-  transition: opacity var(--dur-slow) var(--ease-drawer);
+  transition: opacity 160ms var(--ease-drawer);
 }
 
 .drawer-backdrop[data-starting-style],
@@ -890,7 +890,7 @@ button,
 }
 
 .drawer-panel {
-  transition: transform var(--dur-slow) var(--ease-drawer);
+  transition: transform 200ms var(--ease-drawer);
   will-change: transform;
 }
 

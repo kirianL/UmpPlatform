@@ -3,7 +3,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { ListIcon, XIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import Logo from "@/components/Logo";
 import NotificationBell from "@/components/NotificationBell";
@@ -18,6 +18,7 @@ export default function MobileHeader({
   userEmail?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const auth = useAuth();
   const userRole = auth?.userRole || propUserRole || "produccion";
   const userEmail = auth?.userEmail || propUserEmail || "";
@@ -55,9 +56,12 @@ export default function MobileHeader({
         </div>
       </header>
 
-      <Dialog.Portal>
-        <Dialog.Backdrop className="drawer-backdrop fixed inset-0 z-50 bg-black/50 backdrop-blur-xs xl:hidden" />
-        <Dialog.Popup className="drawer-panel fixed inset-y-0 left-0 z-50 flex h-dvh w-72 max-w-[calc(100vw-2rem)] flex-col overflow-y-auto overscroll-contain border-r border-grayscale-3 bg-grayscale-1 p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl outline-none xl:hidden dark:border-white/[0.1] dark:bg-[#0e0e0d]">
+      <Dialog.Portal keepMounted>
+        <Dialog.Backdrop className="drawer-backdrop fixed inset-0 z-50 bg-black/45 xl:hidden" />
+        <Dialog.Popup
+          initialFocus={closeButtonRef}
+          className="drawer-panel fixed inset-y-0 left-0 z-50 flex h-dvh w-72 max-w-[calc(100vw-2rem)] flex-col overflow-y-auto overscroll-contain border-r border-grayscale-3 bg-grayscale-1 p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl outline-none xl:hidden dark:border-white/[0.1] dark:bg-[#0e0e0d]"
+        >
           <div className="mb-4 flex shrink-0 items-center justify-between border-b border-grayscale-3/80 pb-3 dark:border-white/[0.08]">
             <Dialog.Title className="sr-only">Navegacion</Dialog.Title>
             <div className="flex items-center gap-1.5 text-grayscale-12">
@@ -70,6 +74,7 @@ export default function MobileHeader({
               </span>
             </div>
             <Dialog.Close
+              ref={closeButtonRef}
               aria-label="Cerrar navegacion"
               title="Cerrar navegacion"
               className="flex size-9 cursor-pointer items-center justify-center rounded-lg border border-grayscale-3 bg-grayscale-1 text-grayscale-11 transition-[background-color,transform] duration-150 ease-[var(--ease-out-soft)] hover:bg-grayscale-2 active:scale-[0.95] dark:bg-grayscale-3"
@@ -81,6 +86,7 @@ export default function MobileHeader({
             <SidebarNavContent
               onNavigate={() => setOpen(false)}
               hideLogo
+              prefetchLinks={false}
               userRole={userRole}
               userEmail={userEmail}
             />

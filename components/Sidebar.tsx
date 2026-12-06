@@ -204,6 +204,7 @@ interface SidebarNavContentProps {
   onToggle?: () => void;
   colapsado?: boolean;
   hideLogo?: boolean;
+  prefetchLinks?: boolean;
   userRole?: string;
   userEmail?: string;
 }
@@ -213,6 +214,7 @@ function SidebarNavContent({
   onToggle,
   colapsado = false,
   hideLogo = false,
+  prefetchLinks = true,
   userRole: propUserRole = "produccion",
   userEmail: propUserEmail = "",
 }: SidebarNavContentProps) {
@@ -325,7 +327,7 @@ function SidebarNavContent({
             <Link
               key={href}
               href={href}
-              prefetch
+              prefetch={prefetchLinks}
               onClick={onNavigate}
               aria-current={isActive ? "page" : undefined}
               title={colapsado ? displayLabel : undefined}
