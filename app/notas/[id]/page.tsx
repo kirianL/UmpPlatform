@@ -2,6 +2,7 @@
 
 import {
   ArrowLeftIcon,
+  ArrowRightIcon,
   ArrowSquareOutIcon,
   ArrowsInLineHorizontalIcon,
   ArrowsOutLineHorizontalIcon,
@@ -23,6 +24,7 @@ import {
   FileTextIcon,
   FileVideoIcon,
   FileXlsIcon,
+  FoldersIcon,
   GlobeSimpleIcon,
   ImageIcon,
   LinkSimpleIcon,
@@ -213,6 +215,14 @@ export default function NoteBoardPage() {
       ? { noteId: board.note._id, viewerEmail: userEmail, isAdmin }
       : "skip",
   );
+  const isParentBoard = Boolean(board?.note && !board.note.parentNoteId);
+  const childFolders = useQuery(
+    api.notes.listChildren,
+    board?.note && isParentBoard && userEmail
+      ? { parentId: board.note._id, viewerEmail: userEmail, isAdmin }
+      : "skip",
+  );
+
 
   const updateMeta = useMutation(api.notes.updateMeta);
   const addBlock = useMutation(api.notes.addBlock);
@@ -776,7 +786,7 @@ export default function NoteBoardPage() {
         <header className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <Link
-              href="/notas"
+              href={note?.parentNoteId ? `/notas/${note.parentNoteId}` : "/notas"}
               className="group inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md py-1 text-[12px] font-medium text-grayscale-10 transition-colors duration-150 hover:text-grayscale-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
             >
               <ArrowLeftIcon
@@ -785,7 +795,7 @@ export default function NoteBoardPage() {
                 aria-hidden
                 className="transition-transform duration-150 ease-[var(--ease-out-soft)] group-hover:-translate-x-0.5"
               />
-              Proyectos
+              {note?.parentNoteId ? "Proyecto Musica" : "Proyectos"}
             </Link>
 
             <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-full max-sm:[&>*]:min-w-0 max-sm:[&>*]:flex-1 max-sm:[&>*]:justify-center">
@@ -941,6 +951,62 @@ export default function NoteBoardPage() {
               showHoursTracker && hasSwitchedView && "list-fade-enter",
             )}
           >
+            {note && !note.parentNoteId && childFolders && childFolders.length > 0 && (
+              <section aria-label="Carpetas de artistas" className="flex flex-col gap-2.5">
+                {childFolders && childFolders.length > 0 && (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="section-label flex items-center gap-1.5 font-mono uppercase tracking-[0.06em]">
+                        <FoldersIcon size={14} aria-hidden />
+                        Artistas
+                      </span>
+                      <span className="font-mono text-[11px] tabular-nums text-grayscale-9">
+                        {childFolders.length}{" "}
+                        {childFolders.length === 1 ? "carpeta" : "carpetas"}
+                      </span>
+                    </div>
+                    <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {childFolders.map((child) => (
+                        <li key={child._id} className="shrink-0">
+                          <Link
+                            href={`/notas/${child._id}`}
+                            className="card card-hover group flex items-center gap-2.5 py-1.5 pr-3 pl-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
+                          >
+                            {child.coverUrl ? (
+                              // biome-ignore lint/performance/noImgElement: imagen de Convex storage con URL firmada
+                              <img
+                                src={child.coverUrl}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                className="size-9 shrink-0 rounded-md object-cover"
+                              />
+                            ) : (
+                              <span className="icon-tile size-9 shrink-0 rounded-md">
+                                <FoldersIcon size={16} aria-hidden />
+                              </span>
+                            )}
+                            <span className="flex flex-col leading-tight">
+                              <span className="text-sm font-semibold whitespace-nowrap text-grayscale-12">
+                                {child.title}
+                              </span>
+                              <span className="font-mono text-[10px] uppercase whitespace-nowrap text-grayscale-9 tabular-nums">
+                                {pluralize(child.blockCount, "elemento", "elementos")}
+                              </span>
+                            </span>
+                            <ArrowRightIcon
+                              size={14}
+                              aria-hidden
+                              className="shrink-0 text-grayscale-9 transition-transform duration-150 ease-[var(--ease-out-soft)] group-hover:translate-x-0.5"
+                            />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </section>
+            )}
             <div
               role="toolbar"
               aria-label="Agregar al tablero"

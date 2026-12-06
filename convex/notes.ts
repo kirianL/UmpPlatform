@@ -132,6 +132,24 @@ export const get = query({
       );
     }
 
+    // Los sub-tableros vinculados (p. ej. carpetas de artista) no se listan
+    // sueltos cuando el padre tambien es visible; quedan dentro del padre.
+    const visibleIds = new Set(notes.map((note) => String(note._id)));
+    const childCountByParentId = new Map<string, number>();
+    for (const candidate of notes) {
+      if (candidate.parentNoteId) {
+        const parentKey = String(candidate.parentNoteId);
+        childCountByParentId.set(
+          parentKey,
+          (childCountByParentId.get(parentKey) ?? 0) + 1,
+        );
+      }
+    }
+    notes = notes.filter(
+      (note) =>
+        !note.parentNoteId || !visibleIds.has(String(note.parentNoteId)),
+    );
+
     const sorted = sortNotes(notes);
     return await Promise.all(
       sorted.map(async (note) => {
@@ -158,6 +176,7 @@ export const get = query({
             ? await ctx.storage.getUrl(coverStorageId)
             : null,
           hasCustomCover: Boolean(note.coverStorageId),
+          childCount: childCountByParentId.get(String(note._id)) ?? 0,
         };
       }),
     );
@@ -206,6 +225,47 @@ export const getBoard = query({
       },
       blocks: withUrls,
     };
+  },
+});
+
+/** Sub-tableros vinculados al padre que el visor puede leer (carpetas de artista). */
+export const listChildren = query({
+  args: {
+    parentId: v.id("notes"),
+    viewerEmail: v.string(),
+    isAdmin: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const parent = await ctx.db.get(args.parentId);
+    if (!parent) return [];
+    if (!hasReadAccess(parent, args.viewerEmail, args.isAdmin)) return [];
+
+    const children = await ctx.db
+      .query("notes")
+      .withIndex("by_parentNoteId", (q) => q.eq("parentNoteId", args.parentId))
+      .collect();
+    const accessible = children
+      .filter((child) => hasReadAccess(child, args.viewerEmail, args.isAdmin))
+      .sort((a, b) => a.title.localeCompare(b.title, "es"));
+
+    return await Promise.all(
+      accessible.map(async (child) => {
+        const blocks = await ctx.db
+          .query("noteBlocks")
+          .withIndex("by_noteId_order", (q) => q.eq("noteId", child._id))
+          .collect();
+        const fallbackCover = blocks.find((b) => b.type === "image" && b.storageId);
+        const coverStorageId = child.coverStorageId ?? fallbackCover?.storageId;
+        return {
+          ...child,
+          blockCount: blocks.length,
+          coverUrl: coverStorageId
+            ? await ctx.storage.getUrl(coverStorageId)
+            : null,
+          hasCustomCover: Boolean(child.coverStorageId),
+        };
+      }),
+    );
   },
 });
 
@@ -291,6 +351,51 @@ export const updateAccess = mutation({
       patch.hoursTrackingEnabled = args.hoursTrackingEnabled;
     }
     await ctx.db.patch(args.id, patch);
+  },
+});
+
+/** Vincula (o desvincula) un sub-tablero a su proyecto padre. Solo admin. */
+export const setParent = mutation({
+  args: {
+    id: v.id("notes"),
+    parentId: v.union(v.id("notes"), v.null()),
+    ...authArgs,
+  },
+  handler: async (ctx, args) => {
+    if (!args.isAdmin) {
+      throw new Error("Solo administradores pueden vincular proyectos");
+    }
+    const child = await ctx.db.get(args.id);
+    if (!child) throw new Error("Proyecto no encontrado");
+
+    if (args.parentId === null) {
+      await ctx.db.patch(args.id, {
+        parentNoteId: undefined,
+        updatedAt: new Date().toISOString(),
+      });
+      return;
+    }
+
+    if (String(args.parentId) === String(args.id)) {
+      throw new Error("Un proyecto no puede ser su propio padre");
+    }
+    const parent = await ctx.db.get(args.parentId);
+    if (!parent) throw new Error("Proyecto padre no encontrado");
+    if (parent.parentNoteId) {
+      throw new Error("El proyecto padre no puede ser hijo de otro proyecto");
+    }
+    const existingChildren = await ctx.db
+      .query("notes")
+      .withIndex("by_parentNoteId", (q) => q.eq("parentNoteId", args.id))
+      .first();
+    if (existingChildren) {
+      throw new Error("Este proyecto ya tiene subproyectos vinculados");
+    }
+
+    await ctx.db.patch(args.id, {
+      parentNoteId: parent._id,
+      updatedAt: new Date().toISOString(),
+    });
   },
 });
 
@@ -389,6 +494,13 @@ export const remove = mutation({
       .collect();
     for (const entry of entries) {
       await ctx.db.delete(entry._id);
+    }
+    const children = await ctx.db
+      .query("notes")
+      .withIndex("by_parentNoteId", (q) => q.eq("parentNoteId", args.id))
+      .collect();
+    for (const child of children) {
+      await ctx.db.patch(child._id, { parentNoteId: undefined });
     }
     await ctx.db.delete(args.id);
   },

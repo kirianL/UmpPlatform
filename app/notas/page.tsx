@@ -3,6 +3,7 @@
 import {
   CameraIcon,
   FileArrowDownIcon,
+  FoldersIcon,
   GlobeSimpleIcon,
   ImageIcon,
   LockKeyIcon,
@@ -408,6 +409,16 @@ export default function NotasPage() {
                           >
                             <LockKeyIcon size={12} aria-hidden />
                             Privado
+                          </span>
+                        )}
+                        {project.childCount > 0 && (
+                          <span
+                            className="inline-flex items-center gap-1 font-semibold text-grayscale-11 normal-case"
+                            title="Carpetas de artistas vinculadas"
+                          >
+                            <FoldersIcon size={12} aria-hidden />
+                            {project.childCount}{" "}
+                            {project.childCount === 1 ? "artista" : "artistas"}
                           </span>
                         )}
                         {isAdmin && (

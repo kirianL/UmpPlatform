@@ -444,11 +444,14 @@ export default defineSchema({
     sharedWith: v.optional(v.array(v.string())),
     coverStorageId: v.optional(v.id("_storage")),
     hoursTrackingEnabled: v.optional(v.boolean()),
+    parentNoteId: v.optional(v.id("notes")),
     ownerEmail: v.string(),
     ownerName: v.optional(v.string()),
     createdAt: v.string(),
     updatedAt: v.optional(v.string()),
-  }).index("by_ownerEmail", ["ownerEmail"]),
+  })
+    .index("by_ownerEmail", ["ownerEmail"])
+    .index("by_parentNoteId", ["parentNoteId"]),
   noteBlocks: defineTable({
     noteId: v.id("notes"),
     type: v.union(
