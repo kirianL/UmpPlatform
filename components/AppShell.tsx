@@ -5,7 +5,7 @@ import {
   SidebarSimpleIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import MobileHeader from "@/components/MobileHeader";
 import { NotificationsProvider } from "@/components/NotificationBell";
@@ -51,6 +51,27 @@ export function AppShell({ children, userRole, userEmail }: AppShellProps) {
   const pathname = usePathname();
   const { t } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const skipScrollResetRef = useRef(false);
+
+  // El scroll real vive en el contenedor interno (xl), no en la ventana:
+  // Next no lo reinicia solo. Al navegar a otra pagina se vuelve arriba;
+  // con atras/adelante se conserva la posicion previa.
+  useEffect(() => {
+    const onPopState = () => {
+      skipScrollResetRef.current = true;
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (skipScrollResetRef.current) {
+      skipScrollResetRef.current = false;
+      return;
+    }
+    scrollerRef.current?.scrollTo({ top: 0, behavior: "auto" });
+  }, [pathname]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -109,7 +130,10 @@ export function AppShell({ children, userRole, userEmail }: AppShellProps) {
           </div>
 
           <div className="flex flex-1 flex-col bg-white xl:min-h-0 xl:overflow-hidden xl:rounded-tl-[20px] xl:border-l xl:border-t xl:border-[#DAD8D2] dark:bg-[#181817] dark:xl:border-white/[0.1]">
-            <div className="no-scrollbar flex flex-1 flex-col overscroll-y-contain xl:overflow-y-auto">
+            <div
+              ref={scrollerRef}
+              className="no-scrollbar flex flex-1 flex-col overscroll-y-contain xl:overflow-y-auto"
+            >
               <div className="mx-auto flex w-full max-w-[84rem] flex-1 flex-col px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-4 md:px-8 md:pb-[calc(2.5rem+env(safe-area-inset-bottom))] md:pt-8 xl:px-10 xl:py-8 2xl:px-12 2xl:py-10">
                 {children}
               </div>
