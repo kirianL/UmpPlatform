@@ -915,8 +915,12 @@ export default function NoteBoardPage() {
             </div>
           ) : (
             <div className="flex flex-col gap-2" aria-busy="true">
-              <div className="h-7 w-64 animate-pulse rounded-md bg-grayscale-3" />
-              <div className="h-4 w-96 max-w-full animate-pulse rounded-md bg-grayscale-3" />
+              <div className="h-8 w-3/5 max-w-md animate-pulse rounded-md bg-grayscale-3" />
+              <div className="h-4 w-full max-w-xl animate-pulse rounded-md bg-grayscale-3" />
+              <div className="flex gap-4 pt-0.5">
+                <div className="h-3 w-20 animate-pulse rounded bg-grayscale-3" />
+                <div className="h-3 w-32 animate-pulse rounded bg-grayscale-3" />
+              </div>
             </div>
           )}
         </header>
@@ -933,6 +937,13 @@ export default function NoteBoardPage() {
               ariaLabel="Vistas del proyecto"
             />
           </div>
+        )}
+
+        {!note && (
+          <div
+            aria-hidden
+            className="h-9 w-64 max-w-full animate-pulse rounded-lg bg-grayscale-3"
+          />
         )}
 
         {note && showHoursTracker && currentView === "hours" ? (
@@ -1007,10 +1018,19 @@ export default function NoteBoardPage() {
                 )}
               </section>
             )}
+            {!note && (
+              <div
+                aria-hidden
+                className="sticky top-14 z-20 -mx-1 h-[52px] animate-pulse rounded-2xl border border-[var(--card-border)] bg-grayscale-3/70 xl:top-2"
+              />
+            )}
             <div
               role="toolbar"
               aria-label="Agregar al tablero"
-              className="sticky top-14 z-20 -mx-1 flex items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--card-border)] bg-grayscale-1/95 p-1.5 shadow-[0_6px_20px_-12px_rgba(28,22,16,0.16)] backdrop-blur-md [scrollbar-width:none] xl:top-2 dark:border-white/[0.09] dark:bg-[#1b1b1a]/95 dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.65)] [&::-webkit-scrollbar]:hidden"
+              className={cn(
+                "sticky top-14 z-20 -mx-1 flex items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--card-border)] bg-grayscale-1/95 p-1.5 shadow-[0_6px_20px_-12px_rgba(28,22,16,0.16)] backdrop-blur-md [scrollbar-width:none] xl:top-2 dark:border-white/[0.09] dark:bg-[#1b1b1a]/95 dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.65)] [&::-webkit-scrollbar]:hidden",
+                !note && "hidden",
+              )}
             >
               <span className="section-label hidden px-2.5 font-mono uppercase tracking-[0.06em] sm:inline">
                 Agregar
@@ -1103,7 +1123,36 @@ export default function NoteBoardPage() {
               </div>
             )}
 
-            {note && blocks.length === 0 && uploads === 0 ? (
+            {!note ? (
+              <ul
+                aria-hidden
+                className="grid grid-flow-row-dense grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+              >
+                {[
+                  { id: "sk-1", lines: ["w-full", "w-11/12", "w-3/5"] },
+                  { id: "sk-2", lines: ["w-11/12", "w-full", "w-2/5"] },
+                  { id: "sk-3", lines: ["w-full", "w-4/5", "w-3/5"] },
+                ].map((card) => (
+                  <li
+                    key={card.id}
+                    className="flex flex-col gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-panel-bg)] p-4"
+                  >
+                    <div className="h-4 w-1/3 animate-pulse rounded bg-grayscale-3" />
+                    <div className="flex flex-col gap-2">
+                      {card.lines.map((width) => (
+                        <div
+                          key={`${card.id}-${width}`}
+                          className={cn(
+                            "h-3 animate-pulse rounded bg-grayscale-3",
+                            width,
+                          )}
+                        />
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : note && blocks.length === 0 && uploads === 0 ? (
               <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-grayscale-5 bg-grayscale-2/60 px-6 py-14 text-center dark:border-white/[0.12] dark:bg-[#131312]/70">
                 <div className="flex flex-col gap-1">
                   <p className="text-sm font-semibold text-grayscale-12">
@@ -1133,7 +1182,7 @@ export default function NoteBoardPage() {
                 </div>
               </div>
             ) : (
-              <ul className="grid grid-flow-row-dense grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              <ul className="list-fade-enter grid grid-flow-row-dense grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                 {blocks.map((block, index) => (
                   <BoardBlock
                     key={block._id}
