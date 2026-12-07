@@ -1038,7 +1038,7 @@ export default function NoteBoardPage() {
                   type="button"
                   disabled={!note}
                   onClick={() => void handleAdd(type)}
-                  className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-transparent px-2.5 text-[12px] font-medium text-grayscale-11 transition-[background-color,border-color,color,transform] duration-150 hover:border-grayscale-4 hover:bg-grayscale-2 hover:text-grayscale-12 active:scale-[0.97] disabled:opacity-50 sm:px-3 sm:text-[12.5px] dark:hover:border-white/[0.1] dark:hover:bg-[#252522]"
+                  className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl border border-transparent px-2.5 text-[12px] font-medium text-grayscale-11 transition-[background-color,border-color,color] duration-150 hover:border-grayscale-4 hover:bg-grayscale-2 hover:text-grayscale-12 disabled:opacity-50 sm:px-3 sm:text-[12.5px] dark:hover:border-white/[0.1] dark:hover:bg-[#252522]"
                 >
                   <Icon size={15} className="text-grayscale-10" aria-hidden />
                   {label}
@@ -2358,7 +2358,7 @@ function FileBlockCard({
             type="button"
             onClick={onPlayAudio}
             className={cn(
-              "relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-transform group-hover/file:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8",
+              "relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8",
               badgeColor,
             )}
             title={`Reproducir ${displayName}`}
@@ -2367,13 +2367,13 @@ function FileBlockCard({
             <Icon
               size={22}
               weight="duotone"
-              className="transition-[transform,opacity] duration-150 group-hover/file:scale-90 group-hover/file:opacity-0"
+              className="transition-opacity duration-150 group-hover/file:opacity-0"
               aria-hidden
             />
             <PlayIcon
               size={18}
               weight="fill"
-              className="absolute scale-90 opacity-0 transition-[transform,opacity] duration-150 group-hover/file:scale-100 group-hover/file:opacity-100"
+              className="absolute opacity-0 transition-opacity duration-150 group-hover/file:opacity-100"
               aria-hidden
             />
           </button>
@@ -2386,7 +2386,7 @@ function FileBlockCard({
               if (!url) e.preventDefault();
             }}
             className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded-lg border transition-transform group-hover/file:scale-105",
+              "flex size-10 shrink-0 items-center justify-center rounded-lg border",
               badgeColor,
             )}
             title={`Abrir ${displayName}`}
@@ -2445,7 +2445,7 @@ function FileBlockCard({
                 onClick={onPlayAudio}
                 title={`Reproducir ${displayName}`}
                 aria-label={`Reproducir ${displayName}`}
-                className="flex size-8 cursor-pointer items-center justify-center rounded-lg bg-grayscale-12 text-grayscale-1 shadow-2xs transition-[background-color,transform] duration-150 hover:bg-grayscale-11 active:scale-[0.95] sm:size-7.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-lg bg-grayscale-12 text-grayscale-1 shadow-2xs transition-colors duration-150 hover:bg-grayscale-11 sm:size-7.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
               >
                 <PlayIcon size={13} weight="fill" aria-hidden />
               </button>
