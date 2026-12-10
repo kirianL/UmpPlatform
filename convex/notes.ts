@@ -132,6 +132,21 @@ export const get = query({
       );
     }
 
+    const viewerDoc = email
+      ? await ctx.db
+          .query("users")
+          .withIndex("by_email", (q) => q.eq("email", email))
+          .first()
+      : null;
+    const viewerIsAdmin =
+      args.isAdmin ||
+      viewerDoc?.role === "admin" ||
+      viewerDoc?.role === "programador";
+    const isArtistViewer =
+      !viewerIsAdmin &&
+      (viewerDoc?.isArtist === true ||
+        (viewerDoc?.isArtist !== false && viewerDoc?.role === "artista"));
+
     // Los sub-tableros vinculados (p. ej. carpetas de artista) no se listan
     // sueltos cuando el padre tambien es visible; quedan dentro del padre.
     const visibleIds = new Set(notes.map((note) => String(note._id)));
@@ -145,10 +160,16 @@ export const get = query({
         );
       }
     }
-    notes = notes.filter(
-      (note) =>
-        !note.parentNoteId || !visibleIds.has(String(note.parentNoteId)),
-    );
+    notes = notes.filter((note) => {
+      const parentKey = note.parentNoteId ? String(note.parentNoteId) : null;
+      if (isArtistViewer) {
+        // Un artista entra directo a su carpeta: el proyecto padre con
+        // carpetas hijas accesibles no se le lista.
+        if (parentKey) return true;
+        return (childCountByParentId.get(String(note._id)) ?? 0) === 0;
+      }
+      return !parentKey || !visibleIds.has(parentKey);
+    });
 
     const sorted = sortNotes(notes);
     return await Promise.all(

@@ -11,7 +11,7 @@ export const SYSTEM_ACCOUNTS = [
 ];
 
 export function useNotesAuth() {
-  const { userRole, userEmail, userName: authUserName } = useAuth();
+  const { userRole, userEmail, userName: authUserName, isArtist } = useAuth();
   const email = userEmail?.toLowerCase() ?? "";
   const isAdmin =
     userRole === "admin" ||
@@ -29,6 +29,7 @@ export function useNotesAuth() {
     userEmail,
     userName,
     isAdmin,
+    isArtist,
     authArgs: { actorEmail: userEmail || "", isAdmin },
   };
 }

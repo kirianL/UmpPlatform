@@ -202,7 +202,7 @@ function AutoResizeTextarea({
 export default function NoteBoardPage() {
   const params = useParams<{ id: string }>();
   const noteId = params.id as Id<"notes">;
-  const { userEmail, userName, isAdmin, authArgs } = useNotesAuth();
+  const { userEmail, userName, isAdmin, isArtist, authArgs } = useNotesAuth();
 
   const board = useQuery(
     api.notes.getBoard,
@@ -753,26 +753,86 @@ export default function NoteBoardPage() {
   const note = board?.note;
   const showHoursTracker = isMusicProject(note);
   const currentView = showHoursTracker ? activeView : "board";
-  currentViewRef.current = currentView;
+  const artistRestricted = Boolean(
+    note && isArtist && !isAdmin && !note.parentNoteId,
+  );
+  currentViewRef.current = artistRestricted ? "hours" : currentView;
+
+  const artistFoldersSection =
+    note && !note.parentNoteId && childFolders && childFolders.length > 0 ? (
+      <section
+        aria-label="Carpetas de artistas"
+        className="flex flex-col gap-2.5"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="section-label flex items-center gap-1.5 font-mono uppercase tracking-[0.06em]">
+            <FoldersIcon size={14} aria-hidden />
+            Artistas
+          </span>
+          <span className="font-mono text-[11px] tabular-nums text-grayscale-9">
+            {childFolders.length}{" "}
+            {childFolders.length === 1 ? "carpeta" : "carpetas"}
+          </span>
+        </div>
+        <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pt-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {childFolders.map((child) => (
+            <li key={child._id} className="shrink-0">
+              <Link
+                href={`/notas/${child._id}`}
+                className="group flex items-center gap-2.5 rounded-xl border border-[var(--card-border)] bg-[var(--card-panel-bg)] py-1.5 pr-3 pl-1.5 transition-[background-color,border-color] duration-150 ease-[var(--ease-out-soft)] hover:border-grayscale-5 hover:bg-grayscale-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8 dark:hover:bg-white/[0.04]"
+              >
+                {child.coverUrl ? (
+                  // biome-ignore lint/performance/noImgElement: imagen de Convex storage con URL firmada
+                  <img
+                    src={child.coverUrl}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="size-9 shrink-0 rounded-md object-cover"
+                  />
+                ) : (
+                  <span className="icon-tile size-9 shrink-0 rounded-md">
+                    <FoldersIcon size={16} aria-hidden />
+                  </span>
+                )}
+                <span className="flex flex-col leading-tight">
+                  <span className="text-sm font-semibold whitespace-nowrap text-grayscale-12">
+                    {child.title}
+                  </span>
+                  <span className="font-mono text-[10px] uppercase whitespace-nowrap text-grayscale-9 tabular-nums">
+                    {pluralize(child.blockCount, "elemento", "elementos")}
+                  </span>
+                </span>
+                <ArrowRightIcon
+                  size={14}
+                  aria-hidden
+                  className="shrink-0 text-grayscale-9 transition-transform duration-150 ease-[var(--ease-out-soft)] group-hover:translate-x-0.5"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
 
   return (
     <PageContainer size="wide">
       <div
         className="relative flex flex-col gap-5 sm:gap-6 pb-[max(2rem,env(safe-area-inset-bottom))]"
         onDragEnter={(e) => {
-          if (currentView === "hours") return;
+          if (artistRestricted || currentView === "hours") return;
           if (e.dataTransfer.types.includes("Files")) setFileDragging(true);
         }}
         onDragOver={(e) => {
-          if (currentView === "hours") return;
+          if (artistRestricted || currentView === "hours") return;
           if (e.dataTransfer.types.includes("Files")) e.preventDefault();
         }}
         onDragLeave={(e) => {
-          if (currentView === "hours") return;
+          if (artistRestricted || currentView === "hours") return;
           if (e.currentTarget === e.target) setFileDragging(false);
         }}
         onDrop={(e) => {
-          if (currentView === "hours") return;
+          if (artistRestricted || currentView === "hours") return;
           if (!e.dataTransfer.types.includes("Files")) return;
           e.preventDefault();
           setFileDragging(false);
@@ -782,7 +842,11 @@ export default function NoteBoardPage() {
         <header className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <Link
-              href={note?.parentNoteId ? `/notas/${note.parentNoteId}` : "/notas"}
+              href={
+                note?.parentNoteId && !isArtist
+                  ? `/notas/${note.parentNoteId}`
+                  : "/notas"
+              }
               className="group inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md py-1 text-[12px] font-medium text-grayscale-10 transition-colors duration-150 hover:text-grayscale-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8"
             >
               <ArrowLeftIcon
@@ -791,7 +855,7 @@ export default function NoteBoardPage() {
                 aria-hidden
                 className="transition-transform duration-150 ease-[var(--ease-out-soft)] group-hover:-translate-x-0.5"
               />
-              {note?.parentNoteId ? "Proyecto Musica" : "Proyectos"}
+              {note?.parentNoteId && !isArtist ? "Proyecto Musica" : "Proyectos"}
             </Link>
 
             <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-full max-sm:[&>*]:min-w-0 max-sm:[&>*]:flex-1 max-sm:[&>*]:justify-center">
@@ -869,6 +933,7 @@ export default function NoteBoardPage() {
                 id="project-title"
                 key={`title-${note._id}-${note.title}`}
                 defaultValue={note.title}
+                disabled={artistRestricted}
                 onBlur={(e) => {
                   if (e.target.value.trim() !== note.title) {
                     void updateMeta({
@@ -890,7 +955,12 @@ export default function NoteBoardPage() {
                 id="project-description"
                 key={`desc-${note._id}-${note.description ?? ""}`}
                 defaultValue={note.description ?? ""}
-                placeholder="Agregá una descripción breve del proyecto..."
+                disabled={artistRestricted}
+                placeholder={
+                  artistRestricted
+                    ? ""
+                    : "Agregá una descripción breve del proyecto..."
+                }
                 onBlur={(e) => {
                   if (e.target.value.trim() !== (note.description ?? "")) {
                     void updateMeta({
@@ -902,12 +972,15 @@ export default function NoteBoardPage() {
                 }}
                 className="w-full max-w-2xl rounded-md bg-transparent text-[13px] leading-relaxed text-grayscale-10 placeholder:text-grayscale-8 outline-none text-pretty focus-visible:ring-2 focus-visible:ring-sand-7/40"
               />
-              <p className="section-label flex flex-wrap gap-x-4 pt-0.5 font-mono uppercase tracking-[0.06em] tabular-nums">
-                <span>{pluralize(blocks.length, "elemento", "elementos")}</span>
-                <span>
-                  Editado el {formatShortDate(note.updatedAt || note.createdAt)}
-                </span>
-              </p>
+              {!artistRestricted && (
+                <p className="section-label flex flex-wrap gap-x-4 pt-0.5 font-mono uppercase tracking-[0.06em] tabular-nums">
+                  <span>{pluralize(blocks.length, "elemento", "elementos")}</span>
+                  <span>
+                    Editado el{" "}
+                    {formatShortDate(note.updatedAt || note.createdAt)}
+                  </span>
+                </p>
+              )}
             </div>
           ) : (
             <div className="flex flex-col gap-2" aria-busy="true">
@@ -921,7 +994,7 @@ export default function NoteBoardPage() {
           )}
         </header>
 
-        {note && showHoursTracker && (
+        {note && showHoursTracker && !artistRestricted && (
           <div className="flex items-center">
             <SegmentedControl
               items={MUSIC_PROJECT_TABS}
@@ -942,7 +1015,21 @@ export default function NoteBoardPage() {
           />
         )}
 
-        {note && showHoursTracker && currentView === "hours" ? (
+        {note && artistRestricted ? (
+          <div className="flex flex-col gap-5 sm:gap-6">
+            {artistFoldersSection}
+            {showHoursTracker && (
+              <ProjectHoursPanel
+                noteId={note._id}
+                noteOwnerEmail={note.ownerEmail}
+                viewerEmail={userEmail || ""}
+                viewerName={userName}
+                isAdmin={isAdmin}
+                data={hoursData}
+              />
+            )}
+          </div>
+        ) : note && showHoursTracker && currentView === "hours" ? (
           <ProjectHoursPanel
             noteId={note._id}
             noteOwnerEmail={note.ownerEmail}
@@ -958,62 +1045,7 @@ export default function NoteBoardPage() {
               showHoursTracker && hasSwitchedView && "list-fade-enter",
             )}
           >
-            {note && !note.parentNoteId && childFolders && childFolders.length > 0 && (
-              <section aria-label="Carpetas de artistas" className="flex flex-col gap-2.5">
-                {childFolders && childFolders.length > 0 && (
-                  <>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="section-label flex items-center gap-1.5 font-mono uppercase tracking-[0.06em]">
-                        <FoldersIcon size={14} aria-hidden />
-                        Artistas
-                      </span>
-                      <span className="font-mono text-[11px] tabular-nums text-grayscale-9">
-                        {childFolders.length}{" "}
-                        {childFolders.length === 1 ? "carpeta" : "carpetas"}
-                      </span>
-                    </div>
-                    <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pt-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                      {childFolders.map((child) => (
-                        <li key={child._id} className="shrink-0">
-                          <Link
-                            href={`/notas/${child._id}`}
-                            className="group flex items-center gap-2.5 rounded-xl border border-[var(--card-border)] bg-[var(--card-panel-bg)] py-1.5 pr-3 pl-1.5 transition-[background-color,border-color] duration-150 ease-[var(--ease-out-soft)] hover:border-grayscale-5 hover:bg-grayscale-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sand-8 dark:hover:bg-white/[0.04]"
-                          >
-                            {child.coverUrl ? (
-                              // biome-ignore lint/performance/noImgElement: imagen de Convex storage con URL firmada
-                              <img
-                                src={child.coverUrl}
-                                alt=""
-                                loading="lazy"
-                                decoding="async"
-                                className="size-9 shrink-0 rounded-md object-cover"
-                              />
-                            ) : (
-                              <span className="icon-tile size-9 shrink-0 rounded-md">
-                                <FoldersIcon size={16} aria-hidden />
-                              </span>
-                            )}
-                            <span className="flex flex-col leading-tight">
-                              <span className="text-sm font-semibold whitespace-nowrap text-grayscale-12">
-                                {child.title}
-                              </span>
-                              <span className="font-mono text-[10px] uppercase whitespace-nowrap text-grayscale-9 tabular-nums">
-                                {pluralize(child.blockCount, "elemento", "elementos")}
-                              </span>
-                            </span>
-                            <ArrowRightIcon
-                              size={14}
-                              aria-hidden
-                              className="shrink-0 text-grayscale-9 transition-transform duration-150 ease-[var(--ease-out-soft)] group-hover:translate-x-0.5"
-                            />
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </section>
-            )}
+            {artistFoldersSection}
             {!note && (
               <div
                 aria-hidden

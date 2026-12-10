@@ -14,6 +14,7 @@ interface AuthContextValue {
   musicHoursScope?: "own" | "all";
   canViewAllMusicHours: boolean;
   isAdmin: boolean;
+  isArtist: boolean;
   isLoading: boolean;
   canAccess: (route: string) => boolean;
   canAccessPersonalTab: (tab: string) => boolean;
@@ -25,6 +26,7 @@ const AuthContext = createContext<AuthContextValue>({
   userName: "",
   canViewAllMusicHours: false,
   isAdmin: false,
+  isArtist: false,
   isLoading: false,
   canAccess: () => true,
   canAccessPersonalTab: () => true,
@@ -107,6 +109,9 @@ export function AuthProvider({
   const personalTabs = userDoc?.personalTabs;
   const musicHoursScope = userDoc?.musicHoursScope;
   const canViewAllMusicHours = isAdmin || musicHoursScope === "all";
+  const isArtist =
+    userDoc?.isArtist === true ||
+    (userDoc?.isArtist !== false && effectiveRole === "artista");
 
   const value = useMemo<AuthContextValue>(() => {
     return {
@@ -118,6 +123,7 @@ export function AuthProvider({
       musicHoursScope,
       canViewAllMusicHours,
       isAdmin,
+      isArtist,
       isLoading,
       canAccessPersonalTab: (tab: string) => {
         if (isAdmin) return true;
@@ -171,7 +177,7 @@ export function AuthProvider({
         return true;
       },
     };
-  }, [effectiveRole, userEmail, userDoc?.name, allowedRoutes, personalTabs, musicHoursScope, canViewAllMusicHours, isAdmin, isLoading]);
+  }, [effectiveRole, userEmail, userDoc?.name, allowedRoutes, personalTabs, musicHoursScope, canViewAllMusicHours, isAdmin, isArtist, isLoading]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
